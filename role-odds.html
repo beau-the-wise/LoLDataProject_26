@@ -1,0 +1,417 @@
+<title>Role Queue Odds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a single column "champ select" console — picker on top, verdict beneath, optimizer and context below. */
+:root {
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --line: #d9dee6;
+  --fg: #142030;
+  --muted: #5a6778;
+  --accent: #0d7480;      /* primary role */
+  --accent-soft: #d5ecee;
+  --gold: #a8720f;        /* secondary role */
+  --gold-soft: #f3e6cb;
+  --auto: #8a93a2;        /* autofill */
+  --love: #0d7480;
+  --t2: #79bcc3;          /* Target 2: lighter step of the Target 1 teal */
+  --avoid: #b4442f;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d131b; --surface: #151e29; --line: #263344; --fg: #e5eaf1; --muted: #93a0b2;
+  --accent: #3fc0cc; --accent-soft: #143840; --gold: #e2b252; --gold-soft: #3a2f17;
+  --auto: #6d7889; --love: #3fc0cc; --t2: #2a7c86; --avoid: #e57a63; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0d131b; --surface: #151e29; --line: #263344; --fg: #e5eaf1; --muted: #93a0b2;
+  --accent: #3fc0cc; --accent-soft: #143840; --gold: #e2b252; --gold-soft: #3a2f17;
+  --auto: #6d7889; --love: #3fc0cc; --t2: #2a7c86; --avoid: #e57a63; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, .num, .chip, .seg button, th { font-family: var(--font-display); }
+h1 { font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 700; letter-spacing: .01em; margin: 0; line-height: 1; text-wrap: balance; }
+h2 { font-size: 1.45rem; font-weight: 600; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 62ch; margin-top: 8px; }
+.meta { font-size: 12.5px; color: var(--muted); margin-top: 10px; letter-spacing: .02em; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 18px; min-width: 0; }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; }
+.label .hint-inline { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; margin-left: 6px; }
+
+/* Segmented role pickers */
+.pick { display: grid; gap: 8px; }
+.seg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.seg button {
+  font-size: 1.1rem; font-weight: 600; letter-spacing: .03em; padding: 10px 4px; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; text-transform: uppercase;
+}
+.seg button:hover:not(:disabled) { border-color: var(--muted); }
+.seg button:focus-visible, .chip:focus-visible, tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg.primary button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.seg.secondary button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--surface); }
+.seg button:disabled { opacity: .35; cursor: not-allowed; }
+.seg.tier { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+.seg.tier button { font-size: 1rem; padding: 7px 4px; }
+.seg.tier button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--surface); }
+.seg.tier button small { display: block; font-family: var(--font-body); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: .75; }
+
+/* Verdict */
+.verdict { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.stat { display: grid; gap: 2px; padding-top: 10px; border-top: 3px solid var(--line); min-width: 0; }
+.stat.p { border-color: var(--accent); } .stat.s { border-color: var(--gold); } .stat.a { border-color: var(--auto); }
+.num { font-size: clamp(2.2rem, 8vw, 3.2rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat .who { font-weight: 600; }
+.stat .range { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.games { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
+.games span { aspect-ratio: 1 / 1.6; border-radius: 3px; max-width: 100%; }
+.g-p { background: var(--accent); } .g-s { background: var(--gold); } .g-a { background: var(--auto); }
+.sentence { color: var(--muted); }
+.sentence b { color: var(--fg); font-weight: 600; }
+
+/* Primary comparison bars */
+.cmp { display: grid; gap: 7px; }
+.cmp-row { display: grid; grid-template-columns: 74px minmax(0, 1fr) 92px; gap: 10px; align-items: center; font-size: 13.5px; }
+.cmp-row .name { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .03em; }
+.track { position: relative; height: 12px; background: var(--bg); border-radius: 6px; }
+.track .fill { position: absolute; inset: 0 auto 0 0; background: var(--auto); border-radius: 6px; opacity: .55; }
+.track .ci { position: absolute; top: 50%; height: 2px; background: var(--fg); opacity: .5; transform: translateY(-50%); }
+.cmp-row.on .fill { background: var(--accent); opacity: 1; }
+.cmp-row .val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.cmp-row.on .val { color: var(--fg); font-weight: 600; }
+
+/* Preference chips */
+.prefs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pref { display: grid; gap: 6px; justify-items: stretch; text-align: center; min-width: 0; }
+.pref .rname { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: .03em; }
+.chip {
+  font-size: 1rem; font-weight: 600; padding: 7px 4px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--fg); cursor: pointer; text-transform: uppercase; letter-spacing: .04em;
+}
+.chip[data-v="target1"] { background: var(--love); border-color: var(--love); color: var(--surface); }
+.chip[data-v="target2"] { background: var(--accent-soft); border-color: var(--love); color: var(--fg); }
+.m-t2 { background: var(--t2); }
+.hint b { color: var(--fg); font-weight: 600; }
+.mini { display: flex; height: 12px; border-radius: 6px; overflow: hidden; min-width: 120px; background: var(--bg); gap: 2px; }
+.mini span { min-width: 0; }
+.m-t { background: var(--love); } .m-n { background: var(--auto); } .m-a { background: var(--avoid); }
+.chip[data-v="avoid"] { background: transparent; border-color: var(--avoid); color: var(--avoid); }
+.hint { font-size: 12.5px; color: var(--muted); }
+
+/* Pair table */
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 520px; }
+th { text-align: left; font-weight: 600; font-size: .95rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 8px; border-bottom: 1px solid var(--line); }
+td.n, th.n { text-align: right; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--bg); }
+tbody tr.sel { background: var(--accent-soft); }
+.tag { display: inline-block; font-family: var(--font-display); font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+.tag.p { color: var(--accent); } .tag.s { color: var(--gold); }
+.bad { color: var(--avoid); }
+td.strong { font-weight: 600; }
+#pair-note:empty { display: none; }
+.rank { color: var(--muted); width: 28px; }
+
+/* Competition chart */
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.comp { display: grid; gap: 12px; }
+.comp-row { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; align-items: center; }
+.bars { display: grid; gap: 4px; }
+.bar { position: relative; height: 14px; }
+.bar .f { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+.bar .ci { position: absolute; top: 50%; height: 2px; background: var(--fg); opacity: .45; transform: translateY(-50%); }
+.bar .t { position: absolute; top: -1px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); padding-left: 6px; }
+.axis { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; font-size: 11.5px; color: var(--muted); }
+.axis .ticks { position: relative; height: 14px; border-top: 1px solid var(--line); }
+.axis .ticks span { position: absolute; top: 2px; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+
+.notes { font-size: 13px; color: var(--muted); display: grid; gap: 6px; max-width: 70ch; }
+.notes b { color: var(--fg); font-weight: 600; }
+.loading { color: var(--muted); }
+
+@media (max-width: 560px) {
+  .seg button { font-size: .95rem; padding: 9px 2px; }
+  .verdict { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .prefs { gap: 5px; }
+  .chip { font-size: .85rem; }
+  .cmp-row { grid-template-columns: 58px minmax(0, 1fr) 80px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .num, .track .fill, .games span { transition: all .25s ease; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Role Queue Odds</h1>
+    <p class="lede">Pick a primary and secondary role to see how often you'd actually play each one. Mark the roles you like to find the pair that gets you onto them most.</p>
+    <p class="meta" id="meta">Loading model estimates…</p>
+  </header>
+
+  <section class="panel" aria-labelledby="h-pick">
+    <h2 id="h-pick">Your queue</h2>
+    <div class="pick">
+      <span class="label" id="l-t">Rank <small class="hint-inline">pick one or more</small></span>
+      <div class="seg tier" role="group" aria-labelledby="l-t" id="seg-t"></div>
+    </div>
+    <div class="pick">
+      <span class="label" id="l-p">Primary</span>
+      <div class="seg primary" role="group" aria-labelledby="l-p" id="seg-p"></div>
+    </div>
+    <div class="pick">
+      <span class="label" id="l-s">Secondary</span>
+      <div class="seg secondary" role="group" aria-labelledby="l-s" id="seg-s"></div>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <div>
+      <div class="games" id="games" aria-hidden="true"></div>
+    </div>
+    <p class="sentence" id="sentence"></p>
+    <div class="pick">
+      <span class="label">Chance a game lands on your primary, by role</span>
+      <div class="cmp" id="cmp"></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-opt">
+    <div>
+      <h2 id="h-opt">Best pair for you</h2>
+      <p class="hint" style="margin-top:4px">Tap each role to set it: <b>Target 1</b> is what you most want to play, <b>Target 2</b> is a good second option, <b>Neutral</b> is fine either way, <b>Avoid</b> is what you'd rather not play. More than one role can share a level. The example targets Mid first and Jungle second; set your own.</p>
+    </div>
+    <div class="prefs" id="prefs"></div>
+    <div class="legend">
+      <span>Chance that a game puts you on a</span>
+      <span><i style="background:var(--love)"></i>Target 1 role</span>
+      <span><i style="background:var(--t2)"></i>Target 2 role</span>
+      <span><i style="background:var(--auto)"></i>neutral role</span>
+      <span><i style="background:var(--avoid)"></i>role you avoid</span>
+    </div>
+    <p class="hint" id="pair-note"></p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th class="rank">#</th><th>Primary</th><th>Secondary</th><th>Split per game</th><th class="n">Target 1</th><th class="n">Target 2</th><th class="n">Neutral</th><th class="n">Avoid</th></tr></thead>
+        <tbody id="pairs"></tbody>
+      </table>
+    </div>
+    <p class="hint">Ranked by priority: a Target 1 game counts fully, a Target 2 game counts half, and an avoided game counts against the pair. Only your highest-priority roles are offered as primary, and avoided roles are never suggested. Click a row to load that pair above.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-comp">
+    <h2 id="h-comp">Who else is queueing</h2>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>Queue it as primary (share of all players)</span>
+      <span><i style="background:var(--gold)"></i>Queue it as secondary (share of two-role players)</span>
+      <span>Line = 95% range</span>
+    </div>
+    <div class="comp" id="comp"></div>
+    <div class="axis"><span></span><div class="ticks" id="ticks"></div></div>
+  </section>
+
+  <section class="notes">
+    <p><b>Where these numbers come from.</b> Riot's API records the role each player ended up in, not what they picked in the lobby. These are estimates from a mixture model fitted to ranked solo queue games. It works out which queue choices best explain the role mixes players actually show. Ranges are 95% bootstrap intervals.</p>
+    <p><b>What the model can't tell you yet.</b> It assumes your chance of getting your primary depends on which role it is, not on which secondary you pick, so changing the secondary only changes where your other games go. Rates also vary by rank, region and time of day, and this sample pools Silver through Diamond.</p>
+  </section>
+</div>
+
+<script>
+const ROLE_KEYS = ["Top", "Jungle", "Mid", "ADC", "Support"];
+const state = { tiers: [], p: 2, s: 1, prefs: ["neutral", "target2", "target1", "avoid", "avoid"] };
+const PREF_ORDER = ["target1", "target2", "neutral", "avoid"];
+const PREF_LABEL = { target1: "Target 1", target2: "Target 2", neutral: "Neutral", avoid: "Avoid" };
+const TIE = 0.01;       // scores within 1 point count as equal
+const WEIGHT_T2 = 0.5;  // a Target 2 game counts half as much as a Target 1 game
+let D = null, M = null;  // D = whole file, M = the selected rank group
+
+// Rank picker: "All tiers" or any mix of tiers. Each mix has its own fit in model_odds.json.
+let TIERS = [];  // tiers with enough players to pick, in ladder order
+const groupFor = sel => D.groups.find(g => g.key === (sel.length ? sel.join("+") : "ALL")) || D.groups[0];
+
+function buildTiers() {
+  const box = document.getElementById("seg-t");
+  TIERS = D.groups[0].tiers || [];
+  box.parentElement.hidden = TIERS.length < 2;  // no rank choice until tiers have enough players
+  const add = (key, label, players, onClick) => {
+    const b = el("button", null, `${label}<small>${players} players</small>`);
+    b.type = "button"; b.dataset.tier = key;
+    b.addEventListener("click", onClick);
+    box.appendChild(b);
+  };
+  add("ALL", "All tiers", D.groups[0].players, () => { state.tiers = []; render(); });
+  for (const t of TIERS) {
+    const single = D.groups.find(g => g.key === t);
+    add(t, single ? single.label : t, single ? single.players : "–", () => {
+      const on = new Set(state.tiers);
+      on.has(t) ? on.delete(t) : on.add(t);
+      state.tiers = TIERS.filter(x => on.has(x));
+      if (state.tiers.length === TIERS.length) state.tiers = [];  // every tier = "All tiers"
+      render();
+    });
+  }
+}
+
+const pct = (x, d = 0) => (100 * x).toFixed(d) + "%";
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+function pairDist(p, s) {
+  const a = M.autofill.est, gp = M.get_primary[p].est;
+  const d = ROLE_KEYS.map(() => a / 3);
+  d[p] = gp; d[s] = 1 - a - gp;
+  return d;
+}
+
+function buildPickers() {
+  for (const [id, key] of [["seg-p", "p"], ["seg-s", "s"]]) {
+    const box = document.getElementById(id);
+    ROLE_KEYS.forEach((r, i) => {
+      const b = el("button", null, r);
+      b.type = "button"; b.id = `${key}-${i}`;
+      b.addEventListener("click", () => {
+        if (key === "p" && i === state.s) state.s = state.p;  // swap instead of blocking
+        state[key] = i; render();
+      });
+      box.appendChild(b);
+    });
+  }
+}
+
+function renderPick() {
+  ROLE_KEYS.forEach((_, i) => {
+    const bp = document.getElementById(`p-${i}`), bs = document.getElementById(`s-${i}`);
+    bp.setAttribute("aria-pressed", i === state.p);
+    bs.setAttribute("aria-pressed", i === state.s);
+    bs.disabled = i === state.p;
+  });
+  const { p, s } = state, a = M.autofill, g = M.get_primary[p];
+  const sec = { est: 1 - a.est - g.est, lo: Math.max(0, 1 - a.est - g.hi), hi: 1 - a.est - g.lo };
+  const others = ROLE_KEYS.filter((_, i) => i !== p && i !== s).join(", ");
+  document.getElementById("verdict").innerHTML = `
+    <div class="stat p"><span class="num">${pct(g.est)}</span><span class="who">${ROLE_KEYS[p]}</span><span class="range">range ${pct(g.lo)}–${pct(g.hi)}</span></div>
+    <div class="stat s"><span class="num">${pct(sec.est)}</span><span class="who">${ROLE_KEYS[s]}</span><span class="range">range ${pct(sec.lo)}–${pct(sec.hi)}</span></div>
+    <div class="stat a"><span class="num">${pct(a.est)}</span><span class="who">Autofill</span><span class="range">range ${pct(a.lo)}–${pct(a.hi)}</span></div>`;
+  const nP = Math.round(20 * g.est), nA = Math.max(0, Math.round(20 * a.est)), nS = 20 - nP - nA;
+  const games = document.getElementById("games"); games.innerHTML = "";
+  [["g-p", nP], ["g-s", nS], ["g-a", nA]].forEach(([c, n]) => { for (let k = 0; k < n; k++) games.appendChild(el("span", c)); });
+  document.getElementById("sentence").innerHTML =
+    `Out of 20 games, expect about <b>${nP} on ${ROLE_KEYS[p]}</b>, <b>${nS} on ${ROLE_KEYS[s]}</b>` +
+    (nA ? ` and <b>${nA} autofilled</b> to ${others}.` : `, with autofill to ${others} rare.`);
+
+  const cmp = document.getElementById("cmp"); cmp.innerHTML = "";
+  M.get_primary.forEach((r, i) => {
+    const row = el("div", "cmp-row" + (i === p ? " on" : ""));
+    row.innerHTML = `<span class="name">${ROLE_KEYS[i]}</span>
+      <div class="track"><div class="fill" style="width:${100 * r.est}%"></div><div class="ci" style="left:${100 * r.lo}%;width:${100 * (r.hi - r.lo)}%"></div></div>
+      <span class="val">${pct(r.est)} <small>(${pct(r.lo)}–${pct(r.hi)})</small></span>`;
+    cmp.appendChild(row);
+  });
+}
+
+function buildPrefs() {
+  const box = document.getElementById("prefs");
+  ROLE_KEYS.forEach((r, i) => {
+    const w = el("div", "pref");
+    w.appendChild(el("span", "rname", r));
+    const c = el("button", "chip"); c.type = "button"; c.id = `pref-${i}`;
+    c.addEventListener("click", () => {
+      state.prefs[i] = PREF_ORDER[(PREF_ORDER.indexOf(state.prefs[i]) + 1) % PREF_ORDER.length];
+      render();
+    });
+    w.appendChild(c); box.appendChild(w);
+  });
+}
+
+function renderPrefs() {
+  state.prefs.forEach((v, i) => {
+    const c = document.getElementById(`pref-${i}`);
+    c.dataset.v = v; c.textContent = PREF_LABEL[v];
+    c.setAttribute("aria-label", `${ROLE_KEYS[i]}: ${PREF_LABEL[v]}. Tap to change.`);
+  });
+  // Primary: only roles at your highest priority level (Target 1, else Target 2, else Neutral).
+  // Secondary: any other role you haven't avoided (avoided only if nothing else is left).
+  const idx = ROLE_KEYS.map((_, i) => i);
+  const open = idx.filter(i => state.prefs[i] !== "avoid");
+  const topLevel = ["target1", "target2", "neutral"].find(v => state.prefs.includes(v));
+  const primaries = topLevel ? idx.filter(i => state.prefs[i] === topLevel) : [];
+  const rows = [];
+  for (const p of primaries) for (let s = 0; s < 5; s++) {
+    if (p === s) continue;
+    if (state.prefs[s] === "avoid" && open.length >= 2) continue;
+    const d = pairDist(p, s);
+    const sum = v => d.reduce((t, x, i) => t + (state.prefs[i] === v ? x : 0), 0);
+    rows.push({ p, s, t1: sum("target1"), t2: sum("target2"), neutral: sum("neutral"), avoid: sum("avoid") });
+  }
+  // Priority score: a Target 1 game is worth 1, a Target 2 game half that, an avoided game costs 1.
+  // Ties (within 1 point) go to the pair with fewer avoided games.
+  const score = r => r.t1 + WEIGHT_T2 * r.t2 - r.avoid;
+  rows.sort((x, y) => (Math.abs(score(x) - score(y)) < TIE ? 0 : score(y) - score(x)) || (x.avoid - y.avoid));
+  const names = list => list.length < 3 ? list.join(" and ") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1];
+  const avoided = ROLE_KEYS.filter((_, i) => state.prefs[i] === "avoid");
+  const primNames = names(primaries.map(i => ROLE_KEYS[i]));
+  const why = { target1: "Target 1", target2: "Target 2 and nothing is Target 1", neutral: "Neutral and nothing is targeted" }[topLevel];
+  document.getElementById("pair-note").textContent =
+    !open.length ? "Every role is set to Avoid. Set at least one role to Target or Neutral to see pairs."
+    : open.length === 1 ? `Only ${ROLE_KEYS[open[0]]} isn't avoided, so it's your primary and the secondary has to be a role you'd rather avoid.`
+    : `${primNames} ${primaries.length > 1 ? "are the primary options" : "is your primary"} because ${primaries.length > 1 ? "they're" : "it's"} ${why}. ` +
+      `Secondary options are the roles you haven't avoided` +
+      (avoided.length ? `; ${names(avoided)} only show${avoided.length > 1 ? "" : "s"} up through autofill.` : ".");
+  const tb = document.getElementById("pairs"); tb.innerHTML = "";
+  const pc = x => (100 * x).toFixed(x > 0 && x < 0.1 ? 1 : 0) + "%";
+  rows.slice(0, 10).forEach((r, k) => {
+    const tr = el("tr", r.p === state.p && r.s === state.s ? "sel" : "");
+    tr.tabIndex = 0;
+    tr.setAttribute("aria-label", `${ROLE_KEYS[r.p]} primary, ${ROLE_KEYS[r.s]} secondary, chance per game: ${pc(r.t1)} Target 1, ${pc(r.t2)} Target 2, ${pc(r.neutral)} neutral, ${pc(r.avoid)} avoided`);
+    tr.innerHTML = `<td class="rank">${k + 1}</td><td><span class="tag p">${ROLE_KEYS[r.p]}</span></td><td><span class="tag s">${ROLE_KEYS[r.s]}</span></td>
+      <td><div class="mini"><span class="m-t" style="flex:${r.t1}"></span><span class="m-t2" style="flex:${r.t2}"></span><span class="m-n" style="flex:${r.neutral}"></span><span class="m-a" style="flex:${r.avoid}"></span></div></td>
+      <td class="n strong">${pc(r.t1)}</td><td class="n">${pc(r.t2)}</td><td class="n">${pc(r.neutral)}</td><td class="n ${r.avoid > 0.1 ? "bad" : ""}">${pc(r.avoid)}</td>`;
+    const load = () => { state.p = r.p; state.s = r.s; render(); document.getElementById("h-pick").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    tr.addEventListener("click", load);
+    tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); load(); } });
+    tb.appendChild(tr);
+  });
+}
+
+function renderComp() {
+  const max = 0.45, box = document.getElementById("comp");
+  box.innerHTML = "";
+  ROLE_KEYS.forEach((r, i) => {
+    const row = el("div", "comp-row");
+    const bar = (v, color) => `<div class="bar"><div class="f" style="width:${100 * v.est / max}%;background:${color}"></div>
+      <div class="ci" style="left:${100 * v.lo / max}%;width:${100 * (v.hi - v.lo) / max}%"></div>
+      <span class="t" style="left:${100 * Math.min(v.hi, max) / max}%">${pct(v.est)}</span></div>`;
+    row.innerHTML = `<span class="name" style="font-family:var(--font-display);font-weight:600;font-size:1.05rem;text-transform:uppercase;letter-spacing:.03em">${r}</span>
+      <div class="bars">${bar(M.primary_share[i], "var(--accent)")}${bar(M.secondary_share[i], "var(--gold)")}</div>`;
+    box.appendChild(row);
+  });
+  const ticks = document.getElementById("ticks");
+  ticks.innerHTML = [0, 0.1, 0.2, 0.3, 0.4].map(t => `<span style="left:${100 * t / max}%">${pct(t)}</span>`).join("");
+}
+
+function render() {
+  M = groupFor(state.tiers);
+  document.querySelectorAll("#seg-t button").forEach(b => b.setAttribute("aria-pressed",
+    b.dataset.tier === "ALL" ? state.tiers.length === 0 : state.tiers.includes(b.dataset.tier)));
+  document.getElementById("meta").textContent =
+    `${M.label}: ${M.players} ${D.platform.join(", ").toUpperCase()} ranked solo players · ${M.games.toLocaleString()} games · patches ${D.patches[0]}–${D.patches[1]} · ${D.date_range[0]} to ${D.date_range[1]}`;
+  renderPick(); renderPrefs(); renderComp();
+}
+
+fetch("model_odds.json").then(r => r.json()).then(data => {
+  D = data;
+  buildTiers(); buildPickers(); buildPrefs(); render();
+}).catch(() => {
+  document.getElementById("meta").textContent = "Couldn't load the model estimates (model_odds.json). Rerun the model and republish the page.";
+});
+</script>

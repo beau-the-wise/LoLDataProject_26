@@ -1,0 +1,44 @@
+{
+  "name": "League Dark",
+  "dataColors": ["#C8AA6E", "#2DBF73", "#0AC8B9", "#E84057", "#9B7BFF", "#F0E6D2", "#5B5A56", "#0397AB"],
+  "background": "#000000",
+  "foreground": "#F0E6D2",
+  "tableAccent": "#C8AA6E",
+  "good": "#2DBF73",
+  "neutral": "#C8AA6E",
+  "bad": "#E84057",
+  "textClasses": {
+    "title":   { "fontFace": "Segoe UI Semibold", "fontSize": 14, "color": "#F0E6D2" },
+    "header":  { "fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#C8AA6E" },
+    "label":   { "fontFace": "Segoe UI", "fontSize": 10, "color": "#A09B8C" },
+    "callout": { "fontFace": "Segoe UI Light", "fontSize": 28, "color": "#F0E6D2" }
+  },
+  "visualStyles": {
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#000000" } }, "transparency": 0 }],
+        "outspace":   [{ "color": { "solid": { "color": "#000000" } }, "transparency": 0 }]
+      }
+    },
+    "*": {
+      "*": {
+        "background":    [{ "show": true, "color": { "solid": { "color": "#000000" } }, "transparency": 0 }],
+        "border":        [{ "show": false }],
+        "dropShadow":    [{ "show": false }],
+        "title":         [{ "fontColor": { "solid": { "color": "#F0E6D2" } } }],
+        "subTitle":      [{ "fontColor": { "solid": { "color": "#A09B8C" } } }],
+        "visualHeader":  [{ "foreground": { "solid": { "color": "#A09B8C" } }, "background": { "solid": { "color": "#000000" } } }],
+        "categoryAxis":  [{ "labelColor": { "solid": { "color": "#A09B8C" } }, "titleColor": { "solid": { "color": "#A09B8C" } } }],
+        "valueAxis":     [{ "labelColor": { "solid": { "color": "#5B5A56" } }, "titleColor": { "solid": { "color": "#A09B8C" } },
+                            "gridlineColor": { "solid": { "color": "#1E2328" } } }],
+        "labels":        [{ "color": { "solid": { "color": "#F0E6D2" } } }]
+      }
+    },
+    "slicer": {
+      "*": {
+        "items":  [{ "fontColor": { "solid": { "color": "#F0E6D2" } }, "background": { "solid": { "color": "#000000" } } }],
+        "header": [{ "fontColor": { "solid": { "color": "#C8AA6E" } } }]
+      }
+    }
+  }
+}

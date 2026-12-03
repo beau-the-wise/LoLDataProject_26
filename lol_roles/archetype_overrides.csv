@@ -1,0 +1,5 @@
+# Optional: change a champion's archetype for comp classification (my_comps.py).
+# archetype must be one of: Tank, Fighter, Assassin, Mage, Marksman, Support
+# Example row (remove the leading # to use it):
+# Pyke,Assassin
+champion_name,archetype

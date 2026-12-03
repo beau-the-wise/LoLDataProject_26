@@ -1,0 +1,19 @@
+# Secrets: the Riot API key lives here
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Data (bronze is ~2.4 GB of raw Riot JSON; regenerate with the pipeline)
+data/
+
+# Run logs and OS / Power BI clutter
+*.log
+.ipynb_checkpoints/
+Thumbs.db
+desktop.ini
+~$*.pbix
