@@ -1,12 +1,39 @@
 # League role lab
 
-**Question 1:** What share of ranked players have each role as their primary / secondary, and
-which roles give you the best odds of playing what you queue for?
+Two League of Legends analytics projects built on Riot's official API, one Python pipeline and one Power BI report
+(`LoL_dash_v1.pbix`):
 
-Riot's API does **not** expose the roles players pick in the lobby. What it does give is
-`teamPosition` for every game played. So this project infers each player's primary and secondary
-role from their last N solo-queue games (most-played = primary, second-most = secondary).
-Read results as "what people end up playing", which is preference after autofill.
+1. **Role selection:** What share of ranked players queue for each role as primary or secondary, and which roles
+   give you the best odds of actually playing what you queue for?
+2. **My champions vs. team comps:** On which champions do I win, and against which kinds of team composition?
+
+| Report page | What it shows |
+|---|---|
+| Role Selection % | Chance of getting your primary role, by role, with 95% intervals and a multi-select rank slicer |
+| My champions | My win rate per champion (8+ games) with 95% ranges, plus every champion in a table |
+| Vs team comps | My win rate vs. enemy comp class, by my own comp class, vs. enemy damage profile, and champion × enemy comp |
+
+## Headline results (Dec 2026 run)
+
+**Role selection** (1,669 players with 5+ games, 28,938 solo-queue games, Silver–Diamond NA, patches 16.15–16.23):
+two-role players get their primary in about **74% of games on ADC**, 69% on Jungle, 66% on Mid and Top, and **63% on
+Support**. Autofill is a steady 7–9% of games in every tier. Most tier-to-tier differences fall inside the intervals;
+Emerald Jungle and ADC are the clearest exceptions (higher than Silver/Gold).
+
+**My champions** (598 ranked games, Jan 2025 – Dec 2026, 48.0% overall): win rate barely moves with the enemy's comp
+class (46–51%, all intervals overlapping). My own team's comp matters more: 55–57% on Dive or Poke teams, 36% on
+Balanced teams, the only result clearly below 50%.
+
+## Design note: Power BI now, Microsoft Fabric-ready by design
+
+This project does **not** write to Microsoft Fabric. The report runs in Power BI Desktop on local CSV files.
+That is deliberate: the data is laid out the way a Fabric lakehouse expects (bronze raw JSON → silver cleaned table →
+gold star schema), and the report is a standard Power BI semantic model, so it can move to Fabric without a redesign:
+
+1. Upload `data/bronze` to a lakehouse's Files area.
+2. Port `build_tables.py`, `mixture.py`, `my_comps.py` and `export_pbi.py` into notebooks that write Delta tables
+   instead of parquet/CSV.
+3. Point the report's queries at the lakehouse tables (or switch the model to Direct Lake).
 
 ## Setup
 
@@ -15,59 +42,57 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env   # then paste your key into .env
+python -m lol_roles.check_key # confirms the key works
 ```
 
-Get a development key at https://developer.riotgames.com. It expires every 24 hours.
+Get a development key at https://developer.riotgames.com. It expires every 24 hours. `.env` and `data/` are
+git-ignored, so the key and the downloaded data never go into the repository.
 
-## Run
+## Project 1: role selection
+
+### Run
 
 ```powershell
-python -m lol_roles.check_key   # confirms the key in .env works
-python -m lol_roles.collect --platform na1 --tiers GOLD PLATINUM EMERALD --players-per-tier 20 --matches 20
-python -m lol_roles.build_tables --min-games 10
+python -m lol_roles.collect                       # ladder + recent solo-queue games, Silver-Diamond, NA
+python -m lol_roles.build_tables --min-games 5    # silver parquet + "what people play" gold tables
+python -m lol_roles.mixture --boot 200            # estimates what people queue for (see below)
+python -m lol_roles.export_pbi                    # flat tables for Power BI
 ```
 
-**Speed:** a dev key allows 100 match requests every 2 minutes. That works out to about
-**140 players/hour at 20 games each** (21 requests per player), so the default 5-tier × 30-player
-run takes a bit over an hour. Runs can be resumed, because already-downloaded
-matches are skipped. For bigger samples, apply for a personal/production key.
+`collect` defaults: `--platform na1 --tiers SILVER GOLD PLATINUM EMERALD DIAMOND --players-per-tier 30 --matches 20`.
 
-## Data layout (shaped for a Fabric lakehouse later)
+**Speed:** a dev key allows 100 match requests every 2 minutes, about **140 players/hour at 20 games each**
+(21 requests per player). Runs resume where they stopped, because already-downloaded matches are skipped.
+For bigger samples, apply for a personal/production key.
 
-| Layer  | Path | Contents |
-|--------|------|----------|
-| bronze | `data/bronze/league_entries/`, `player_matches/`, `matches/` | Raw API JSON, untouched |
-| silver | `data/silver/player_games.parquet` | One row per player-game: tier, patch, position, champion, win |
-| gold   | `data/gold/role_shares.csv` | % of players with each role as primary / secondary, by tier |
-| gold   | `data/gold/primary_concentration.csv` | For each role's mains: average share of games on that role, % one-tricks |
-| gold   | `data/gold/player_roles.csv` | Per-player primary/secondary and role shares |
+### Why a model is needed
 
-Moving to Fabric: upload `data/bronze` to a lakehouse's Files area, then port `build_tables.py`
-into a notebook that writes Delta tables instead of parquet/CSV. Power BI reads the gold tables.
+Riot's API does **not** expose the roles players pick in the lobby. It gives `teamPosition` for every game played,
+which is what people *end up* playing after autofill and secondary-role games. `build_tables` reports that directly
+(most-played role = "primary"). `mixture.py` goes further and estimates what players actually *queue for*.
 
-## Estimating what players *select* (mixture model)
+### Estimating what players select (mixture model)
 
-```powershell
-python -m lol_roles.mixture --min-games 5 --boot 200
-```
-
-`build_tables` only reports what players ended up playing. `mixture.py` treats each player's
-queued (primary, secondary) pair as hidden and fits a model in which each game lands on:
-the primary with probability (1−a)·q[primary], the secondary with probability (1−a)·(1−q[primary]),
-and any other role with probability a/3 (autofill). It estimates, with 95% bootstrap intervals:
+`mixture.py` treats each player's queued (primary, secondary) pair as hidden and fits an EM mixture model in which
+each game lands on the primary with probability (1−a)·q[primary], the secondary with probability (1−a)·(1−q[primary]),
+and any other role with probability a/3 (autofill). With 95% bootstrap intervals, it estimates:
 
 - the share of players queueing each role as primary and as secondary, and each of the 20 pairs
-- per primary role, the share of games you actually get on your primary vs. your secondary
+- per primary role, the share of games you actually get on your primary
 - the overall autofill rate
 
-It also fits each tier separately when that tier has at least `--min-tier-players` players (default 60).
-`gold/model_odds.json` holds the pooled fit plus each tier's fit, and `role-odds.html` reads it.
-Other outputs: `gold/model_roles.csv`, `gold/model_pairs.csv`, `gold/model_fit_check.csv`. The fit check
-compares how concentrated players' role mixes actually are with what the fitted model would generate.
-If the model is right, the two columns should match.
+It fits every combination of tiers that have at least `--min-tier-players` players (default 60), so the report's rank
+slicer can pick any mix of ranks. Fits run in parallel on `--jobs` processes (default 4; more can run out of memory).
 
-**Validation:** on simulated players with known truth, about 150 players recovers selection
-shares to within roughly ±3–4 points with no meaningful bias, and 600 players to roughly ±1–2.
+Outputs: `gold/model_odds.json` (every fitted group; `role-odds.html` reads it), `gold/model_roles.csv`,
+`gold/model_pairs.csv` and `gold/model_fit_check.csv`. The fit check compares how concentrated players' role mixes
+really are with what the fitted model would generate; if the model is right, the two columns match.
+
+**Reading the printout:** the pooled `games_on_it_when_primary` column includes one-role mains, who always get their
+role. The per-tier table and the Power BI report use two-role players only, so compare like with like.
+
+**Validation:** on simulated players with known truth, about 150 players recovers selection shares to within
+roughly ±3–4 points with no meaningful bias, and 600 players to roughly ±1–2.
 
 **Assumptions:**
 - Each player keeps the same queue pair across their recent games.
@@ -75,14 +100,61 @@ shares to within roughly ±3–4 points with no meaningful bias, and 600 players
 - A weak prior leans that chance towards 75%, because Riot's matchmaker tries the primary first.
   The prior also decides which role counts as primary when a player's split is near 50/50.
 
-## Power BI (no Fabric needed)
+### Reading the "what people play" tables
+
+- `role_shares.csv` → **pct_most_played** is roughly demand for a role, by tier.
+- `primary_concentration.csv` → **play_concentration** is how much of their play a role's mains actually get on it.
+  A low value means those mains get pushed onto their secondary or autofilled often.
+- A good queue pairing combines the role you want most with an under-demanded role
+  (high play_concentration, low pct_most_played). The model's `get_primary` estimates answer this more directly.
+
+### Known biases
+
+- The sample comes from page 1 of each division on the ladder, not a random draw from the whole tier.
+- Inferring roles from the last 20 games mixes primary, secondary and autofill games, and duo partners can skew it.
+- `teamPosition` is Riot's post-game guess and is occasionally wrong, for example on lane swaps.
+
+## Project 2: my champions vs. team compositions
 
 ```powershell
-python -m lol_roles.export_pbi
+python -m lol_roles.my_history --riot-id "Name#TAG"   # your ranked solo + flex history via match-v5
+python -m lol_roles.my_comps                          # classify comps, win rates, and the Power BI table
 ```
 
-This writes flat CSVs to `data/gold/powerbi/`. In Power BI Desktop, use **Get data → Text/CSV** for each file
-(or **Folder** on that directory), then set these relationships in Model view (all many-to-one, single direction):
+- **Collect:** `my_history` downloads every ranked solo and flex match Riot still returns for your account
+  (roughly the last two years; this run reached back to Jan 2025). Re-running only downloads new games.
+  op.gg-style sites aren't used, because scraping them breaks their terms.
+- **Classify comps:** each champion's archetype is its first Data Dragon tag (Tank, Fighter, Assassin, Mage,
+  Marksman, Support); override any champion in `lol_roles/archetype_overrides.csv`. Each 5-champion team is classed by
+  ordered rules on its archetype counts (`COMP_RULES` in `my_comps.py`), first match wins:
+  Engage (2+ tanks) → Skirmish (3+ fighters) → Dive (2+ assassins, or 3+ assassins/fighters with ≤1 tank)
+  → Poke (3+ mages/marksmen, no tank) → Protect the carry (marksman + Support-tagged champion) → Balanced.
+  Each team also gets a damage profile (AP-heavy / Mixed / AD-heavy) from Data Dragon's attack/magic ratings.
+- **Analyse:** win rate by champion, by champion × enemy comp and by your own comp, each with a 95% Wilson interval.
+  Remakes (early surrender or under 5 minutes) are dropped.
+- **Outputs:** `silver/my_games.parquet`; `gold/my_champ_winrates.csv`, `my_wr_by_enemy_comp.csv`,
+  `my_wr_by_my_comp.csv`, `my_champ_vs_enemy_comp.csv`; `gold/powerbi/fact_my_game.csv`.
+- **Caveat:** two years of ranked is only a few hundred games, so most champion × comp cells are small. Read the
+  intervals, not just the point estimates.
+
+## Data layout (medallion: bronze → silver → gold)
+
+| Layer  | Path | Contents |
+|--------|------|----------|
+| bronze | `data/bronze/league_entries/`, `player_matches/`, `matches/` | Raw API JSON, untouched |
+| bronze | `data/bronze/my_history/`, `ddragon/` | My match-id list; cached Data Dragon champion data |
+| silver | `data/silver/player_games.parquet` | One row per player-game: tier, patch, position, champion, win |
+| silver | `data/silver/my_games.parquet` | One row per game I played, with both teams' comp classes |
+| gold   | `data/gold/*.csv`, `model_odds.json` | Role shares, model estimates, my win-rate tables |
+| gold   | `data/gold/powerbi/` | Flat star-schema tables the Power BI report reads |
+
+## Power BI report
+
+`LoL_dash_v1.pbix` reads every table from `data/gold/powerbi/`. After re-running the pipeline, open it and click
+**Refresh**. If the project lives in a different folder, repoint the sources first: **Transform data → Data source
+settings → Change Source**, giving each table its own `.csv` file (not the folder).
+
+**Model.** Relationships (many-to-one, single direction):
 
 | From (many) | To (one) |
 |---|---|
@@ -95,12 +167,11 @@ This writes flat CSVs to `data/gold/powerbi/`. In Power BI Desktop, use **Get da
 | `fact_group_pair[group_key]` | `dim_rank_group[group_key]` |
 | `fact_group_pair[primary_role_code]` | `dim_role[role_code]` |
 
-Sort `dim_role[role]` by `role_order`, `dim_tier[tier]` by `tier_order` and `dim_patch[patch]` by `patch_order`
-(Column tools → Sort by column). Format the `_est/_lo/_hi` columns as percentages.
+`fact_my_game` (Project 2) stands alone. Its comp and damage columns sort by hidden `*_order` columns so classes
+appear in rule order.
 
-**Multi-select rank slicer.** The model was fitted for every combination of tiers, so a tier slicer should pick the
-matching fitted group, not average tiers. Leave `fact_group_*` unrelated to `dim_tier`, put `dim_tier[tier]` in
-a slicer, and use these measures:
+**Multi-select rank slicer (Role Selection %).** The model was fitted for every combination of tiers, so the tier
+slicer picks the matching fitted group instead of averaging tiers:
 
 ```DAX
 Selected Group Key =
@@ -115,55 +186,20 @@ RETURN
 Chance of Primary =
 VAR k = [Selected Group Key]
 RETURN CALCULATE ( AVERAGE ( fact_group_role[get_primary_est] ), fact_group_role[group_key] = k )
-
-Chance of Primary Low =
-VAR k = [Selected Group Key]
-RETURN CALCULATE ( AVERAGE ( fact_group_role[get_primary_lo] ), fact_group_role[group_key] = k )
-
-Chance of Primary High =
-VAR k = [Selected Group Key]
-RETURN CALCULATE ( AVERAGE ( fact_group_role[get_primary_hi] ), fact_group_role[group_key] = k )
-
-Queue Pair Share =
-VAR k = [Selected Group Key]
-RETURN CALCULATE ( AVERAGE ( fact_group_pair[pair_share_est] ), fact_group_pair[group_key] = k )
 ```
 
-Put `dim_role[role]` on an axis with `Chance of Primary` (and Low/High as error bars) to get the page's main chart.
-Game-level visuals (win rate, champion pools, role mix by patch) come straight from `fact_game`. `dim_player[in_model]`
-marks the players with 5+ games that the model used.
+`Chance of Primary Low` / `High` do the same with `get_primary_lo` / `get_primary_hi` and drive the error bars.
 
-## Project 2 (started): my champions vs. team compositions
+**Win-rate measures (My champions, Vs team comps).** `My Games`, `My Wins`, `My Win Rate`, and a 95% Wilson interval:
 
-**Question:** On which champions do I win, and against which kinds of team composition?
+```DAX
+My WR Low =
+VAR n = [My Games]
+VAR p = [My Win Rate]
+VAR z = 1.96
+RETURN IF ( n > 0, ( p + z*z / ( 2*n ) - z * SQRT ( p * ( 1 - p ) / n + z*z / ( 4*n*n ) ) ) / ( 1 + z*z / n ) )
+```
 
-1. **Collect** (done as code, not yet run): `python -m lol_roles.my_history --riot-id "Name#TAG"`
-   downloads your ranked solo and flex match history through match-v5. Riot keeps about two years of history,
-   so this covers about two seasons. op.gg-style sites aren't used, because scraping them breaks their terms.
-2. **Classify comps** and 3. **Analyse**: `python -m lol_roles.my_comps`
-   - Each champion's archetype is its first Data Dragon tag (Tank, Fighter, Assassin, Mage, Marksman, Support).
-     Override any champion in `lol_roles/archetype_overrides.csv`.
-   - Each 5-champion team is classed by ordered rules on its archetype counts (`COMP_RULES` in `my_comps.py`):
-     Engage (2+ tanks) → Skirmish (3+ fighters) → Dive (2+ assassins, or 3+ assassins/fighters with ≤1 tank)
-     → Poke (3+ mages/marksmen, no tank) → Protect the carry (marksman + Support-tagged champion) → Balanced.
-     Each team also gets a damage profile (AP-heavy / Mixed / AD-heavy) from Data Dragon's attack/magic ratings.
-   - Outputs: `silver/my_games.parquet`; `gold/my_champ_winrates.csv`, `my_wr_by_enemy_comp.csv`,
-     `my_wr_by_my_comp.csv`, `my_champ_vs_enemy_comp.csv`; `gold/powerbi/fact_my_game.csv`.
-     Win rates carry 95% Wilson intervals. Remakes are dropped.
-   - Two years of ranked is often only a few hundred games, so most champion × comp cells are small. Read the
-     intervals, not just the point estimates.
-4. **Report**: new silver/gold tables plus Power BI pages, reusing the same bronze → silver → gold layout.
-
-## Reading the results for role choice
-
-- **pct_primary** is roughly demand for a role. High-demand roles such as Mid are harder to land as primary.
-- **avg_share_on_primary** is how much of their play a role's mains actually get on it. A low
-  value means those mains get pushed onto their secondary or autofilled often.
-- A good queue pairing combines the role you want most with a role that is under-demanded
-  (high avg_share_on_primary, low pct_primary).
-
-## Known biases
-
-- The sample comes from page 1 of each division on the ladder, not a random draw from the whole tier.
-- Inferring roles from the last 20 games mixes primary, secondary and autofill games, and duo partners can skew it.
-- `teamPosition` is Riot's post-game guess and is occasionally wrong, for example on lane swaps.
+`My WR High` uses `+` in place of the `-` before `z * SQRT`. `Champ Win Rate` shows only champions with 8+ games, and
+`Cell Win Rate` shows matrix cells with 5+ games. `Win Rate Color` turns a bar green when its whole interval is above
+50%, red when it is entirely below, and gold otherwise.
