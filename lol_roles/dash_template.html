@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0e13; --surface-1: #11161d; --surface-2: #18202a; --line: #263240;
+    --text-primary: #eef1f4; --text-secondary: #9aa6b2; --gold: #c8aa6e;
+    --series-1: #338ced; --series-2: #e76624; --ref: #6b7785;
+    --good: #0aac23; --critical: #dc3c3d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+         font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  header { padding: 28px 32px 8px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 26px; letter-spacing: .5px; color: var(--gold); font-weight: 600; }
+  .sub { color: var(--text-secondary); margin-top: 4px; }
+  main { padding: 16px 32px 48px; max-width: 1280px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-start; padding: 16px 0;
+             position: sticky; top: 0; background: var(--bg); z-index: 5; border-bottom: 1px solid var(--line); }
+  .fgroup { display: flex; flex-direction: column; gap: 6px; }
+  .flabel { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--line);
+          border-radius: 999px; padding: 5px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+  .chip[aria-pressed="true"] { color: var(--text-primary); border-color: var(--gold); background: #2a2417; }
+  .chip:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  select, input[type=number] { background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--line);
+           border-radius: 6px; padding: 5px 8px; font: inherit; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 20px 0 8px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .tile .k { font-size: 12px; color: var(--text-secondary); }
+  .tile .v { font-size: 28px; font-weight: 600; margin-top: 2px; }
+  .tile .n { font-size: 12px; color: var(--text-secondary); }
+  section { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px;
+            padding: 18px 20px; margin-top: 18px; }
+  h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+  .note { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } main, header { padding-left: 16px; padding-right: 16px; } }
+  h3 { font-size: 13px; margin: 6px 0 8px; color: var(--text-secondary); font-weight: 600;
+       text-transform: uppercase; letter-spacing: .8px; }
+  /* interval bars */
+  .bars { display: flex; flex-direction: column; gap: 6px; }
+  .brow { display: grid; grid-template-columns: 150px 1fr 120px; gap: 10px; align-items: center; min-height: 26px; }
+  .blabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track { position: relative; height: 22px; cursor: default; }
+  .track .ref { position: absolute; top: -3px; bottom: -3px; left: 50%; border-left: 1px dashed var(--ref); }
+  .track .bar { position: absolute; top: 5px; height: 12px; left: 0; border-radius: 0 4px 4px 0; background: var(--series-1); }
+  .track .ci { position: absolute; top: 10px; height: 2px; background: var(--text-primary); opacity: .75; }
+  .track .ci::before, .track .ci::after { content: ""; position: absolute; top: -4px; height: 10px; border-left: 2px solid var(--text-primary); }
+  .track .ci::before { left: 0; } .track .ci::after { right: 0; }
+  .grid2 .brow, .grid2 .axis { grid-template-columns: 96px 1fr 190px; }
+  .bval { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bval small { color: var(--text-secondary); }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; margin-left: 4px; border: 1px solid; }
+  .tag.up { color: var(--good); border-color: var(--good); }
+  .tag.down { color: var(--critical); border-color: var(--critical); }
+  .axis { display: grid; grid-template-columns: 150px 1fr 120px; gap: 10px; font-size: 11px; color: var(--text-secondary); }
+  .axis .ticks { display: flex; justify-content: space-between; }
+  /* tables */
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--text-secondary); font-weight: 600;
+       cursor: pointer; user-select: none; white-space: nowrap; }
+  th.num, td.num { text-align: right; }
+  tbody tr:hover { background: var(--surface-2); }
+  .muted { color: var(--text-secondary); }
+  .scroll { max-height: 460px; overflow: auto; }
+  .matrix td.num { min-width: 78px; white-space: nowrap; }
+  .cell-up { color: var(--good); } .cell-down { color: var(--critical); }
+  /* spotlight */
+  .spot-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .verdict { background: var(--surface-2); border-left: 3px solid var(--gold); padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
+  .key { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+  .legend { display: flex; gap: 18px; font-size: 12.5px; color: var(--text-secondary); margin-bottom: 8px; }
+  #tip { position: fixed; pointer-events: none; background: #05080b; border: 1px solid var(--line); border-radius: 6px;
+         padding: 7px 10px; font-size: 12.5px; display: none; z-index: 20; max-width: 280px; }
+  #tip strong { display: block; font-size: 14px; }
+  .takeaways { border-color: var(--gold); }
+  .verdict:empty { display: none; }
+  footer { color: var(--text-secondary); font-size: 12px; margin-top: 28px; }
+  .empty { color: var(--text-secondary); padding: 10px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="sub" id="subtitle"></div>
+</header>
+<main>
+  <div class="filters" role="region" aria-label="Filters">
+    <div class="fgroup"><span class="flabel">Account</span><div class="chips" id="f-account"></div></div>
+    <div class="fgroup"><span class="flabel">Position</span><div class="chips" id="f-position"></div></div>
+    <div class="fgroup"><span class="flabel">Queue</span><div class="chips" id="f-queue"></div></div>
+    <div class="fgroup"><span class="flabel">Time</span>
+      <select id="f-time" aria-label="Time range">
+        <option value="all">All history</option>
+        <option value="365">Last 12 months</option>
+        <option value="180">Last 6 months</option>
+        <option value="90">Last 90 days</option>
+        <option value="30">Last 30 days</option>
+      </select></div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="takeaways">
+    <h2>Key takeaways</h2>
+    <p class="note">Patterns in the games matching your filters. They update when you change a filter. A pattern can run both ways (losing games also mean more deaths), so read these as things to watch, not proof.</p>
+    <div class="grid2">
+      <div><h3>Win rate by deaths</h3><div id="tk-deaths"></div><p class="verdict" id="tk-deaths-note"></p></div>
+      <div><h3>Win rate by game length</h3><div id="tk-length"></div><p class="verdict" id="tk-length-note"></p></div>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <div><h3 id="tk-best-title">Best lane matchups</h3><div id="tk-best"></div></div>
+      <div><h3 id="tk-worst-title">Hardest lane matchups</h3><div id="tk-worst"></div></div>
+    </div>
+    <p class="verdict" id="tk-comp-note"></p>
+  </section>
+
+  <section>
+    <h2>Accounts</h2>
+    <p class="note">Each account on its own, plus the combined total. Uses every filter except Account.</p>
+    <div id="accounts"></div>
+  </section>
+
+  <section>
+    <h2>Win rate by position</h2>
+    <p class="note">Bar = win rate, whiskers = 95% range (Wilson interval), dashed line = 50%. A tag appears only when the whole range sits above or below 50%.</p>
+    <div id="positions"></div>
+  </section>
+
+  <section>
+    <h2>Champion by position</h2>
+    <p class="note">How one champion does in each lane it's played in. Ignores the Position filter so the lanes can be compared.</p>
+    <div class="spot-head">
+      <label>Champion <select id="spot-champ"></select></label>
+      <label>Compare <select id="spot-a"></select> vs <select id="spot-b"></select></label>
+    </div>
+    <div class="legend" id="spot-legend"></div>
+    <div id="spot-bars"></div>
+    <div class="verdict" id="spot-verdict"></div>
+    <div id="spot-table"></div>
+    <div class="grid2" style="margin-top:14px">
+      <div><h3 id="opp-a-title"></h3><div id="opp-a"></div></div>
+      <div><h3 id="opp-b-title"></h3><div id="opp-b"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Champions</h2>
+    <p class="note">Click a column to sort. <label>Minimum games <input type="number" id="champ-min" value="5" min="1" style="width:64px"></label></p>
+    <div class="scroll" id="champs"></div>
+  </section>
+
+  <section>
+    <h2>Team comps</h2>
+    <p class="note">Each 5-champion team is classed from its champions' Data Dragon tags, first rule that matches:
+      Engage (2+ tanks) → Skirmish (3+ fighters) → Dive (2+ assassins, or 3+ assassins/fighters with ≤1 tank) →
+      Poke (3+ mages/marksmen, no tank) → Protect the carry (marksman + support). Teams that match none of these
+      are split by who plays support: Tank support (a lone engage support), Mage support, or Other balanced.</p>
+    <div class="grid2">
+      <div><h3>Vs enemy comp</h3><div id="comp-enemy"></div></div>
+      <div><h3>With my team's comp</h3><div id="comp-mine"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:18px">
+      <div><h3>Vs enemy damage profile</h3><div id="dmg-enemy"></div></div>
+      <div><h3>Champion × enemy comp <span class="muted" style="text-transform:none;letter-spacing:0">(win rate, games; cells with 3+ games)</span></h3><div class="scroll" id="comp-matrix"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Recent games</h2>
+    <p class="note">The 25 most recent games matching the filters.</p>
+    <div class="scroll" id="recent"></div>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const PAYLOAD = /*__DATA__*/null;
+
+// ---------- data ----------
+const COLS = PAYLOAD.columns;
+const GAMES = PAYLOAD.rows.map(r => Object.fromEntries(COLS.map((c, i) => [c, r[i]])));
+GAMES.forEach(g => { g.t = Date.parse(g.game_date); g.win = !!g.win; });
+const POS_ORDER = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY", "UNKNOWN"];
+const POS_LABEL = { TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Support", UNKNOWN: "Unknown" };
+const COMP_ORDER = PAYLOAD.comp_order;
+const DMG_ORDER = ["AP-heavy", "Mixed", "AD-heavy"];
+const accounts = [...new Set(GAMES.map(g => g.account))].sort();
+const queues = [...new Set(GAMES.map(g => g.queue))].sort();
+const positions = POS_ORDER.filter(p => GAMES.some(g => g.position === p));
+const latest = Math.max(...GAMES.map(g => g.t));
+
+const state = { accounts: new Set(accounts), positions: new Set(positions), queues: new Set(queues),
+                time: "all", champSort: ["games", -1] };
+
+// ---------- helpers ----------
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return e;
+}
+function wilson(w, n, z = 1.96) {
+  if (!n) return [NaN, NaN];
+  const p = w / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d;
+  const h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+  return [c - h, c + h];
+}
+function stats(gs) {
+  const n = gs.length, w = gs.filter(g => g.win).length;
+  const sum = k => gs.reduce((a, g) => a + (g[k] || 0), 0);
+  const [lo, hi] = wilson(w, n);
+  return { n, w, wr: n ? w / n : NaN, lo, hi,
+           kda: n ? (sum("kills") + sum("assists")) / Math.max(1, sum("deaths")) : NaN,
+           k: sum("kills") / n, d: sum("deaths") / n, a: sum("assists") / n,
+           cs: sum("cs_per_min") / n, dmg: sum("damage_per_min") / n, gold: sum("gold_per_min") / n,
+           vis: sum("vision_score") / n, len: sum("duration_min") / n };
+}
+const pct = x => isFinite(x) ? (x * 100).toFixed(1) + "%" : "–";
+const f1 = x => isFinite(x) ? x.toFixed(1) : "–";
+const f2 = x => isFinite(x) ? x.toFixed(2) : "–";
+function groupBy(gs, key) {
+  const m = new Map();
+  for (const g of gs) { const k = typeof key === "function" ? key(g) : g[key]; (m.get(k) || m.set(k, []).get(k)).push(g); }
+  return m;
+}
+function verdictTag(s) {
+  if (s.n < 5) return null;
+  if (s.lo > 0.5) return el("span", { class: "tag up" }, "▲ above 50%");
+  if (s.hi < 0.5) return el("span", { class: "tag down" }, "▼ below 50%");
+  return null;
+}
+
+// ---------- tooltip ----------
+const tip = document.getElementById("tip");
+function attachTip(node, lines) {
+  const show = ev => {
+    tip.replaceChildren(el("strong", {}, lines[0]), ...lines.slice(1).map(l => el("div", {}, l)));
+    tip.style.display = "block";
+    const r = node.getBoundingClientRect();
+    const x = ev && ev.clientX ? ev.clientX : r.left + r.width / 2, y = ev && ev.clientY ? ev.clientY : r.top;
+    tip.style.left = Math.min(x + 14, innerWidth - 290) + "px"; tip.style.top = (y + 14) + "px";
+  };
+  node.addEventListener("pointermove", show); node.addEventListener("focus", () => show());
+  node.addEventListener("pointerleave", () => tip.style.display = "none");
+  node.addEventListener("blur", () => tip.style.display = "none");
+  node.tabIndex = 0;
+}
+
+// ---------- interval bar chart ----------
+function intervalBars(items, { color = "var(--series-1)", minGames = 1 } = {}) {
+  const shown = items.filter(it => it.s.n >= minGames);
+  if (!shown.length) return el("div", { class: "empty" }, "No games for this selection.");
+  const rows = shown.map(it => {
+    const s = it.s, track = el("div", { class: "track" },
+      el("div", { class: "ref" }),
+      el("div", { class: "bar", style: `width:${s.wr * 100}%;background:${it.color || color}` }),
+      el("div", { class: "ci", style: `left:${s.lo * 100}%;width:${(s.hi - s.lo) * 100}%` }));
+    attachTip(track, [pct(s.wr) + " win rate", it.label, `${s.n} games (${s.w}W ${s.n - s.w}L)`,
+                      `95% range ${pct(s.lo)} – ${pct(s.hi)}`]);
+    return el("div", { class: "brow" }, el("div", { class: "blabel", title: it.label }, it.label), track,
+      el("div", { class: "bval" }, pct(s.wr), " ", el("small", {}, `· ${s.n}g`), verdictTag(s)));
+  });
+  const axis = el("div", { class: "axis" }, el("span"),
+    el("div", { class: "ticks" }, ...["0%", "25%", "50%", "75%", "100%"].map(t => el("span", {}, t))), el("span"));
+  return el("div", { class: "bars" }, ...rows, axis);
+}
+
+// ---------- tables ----------
+function table(cols, rows, { sortState, onSort } = {}) {
+  const head = el("tr", {}, ...cols.map(c => {
+    const arrow = sortState && sortState[0] === c.key ? (sortState[1] < 0 ? " ↓" : " ↑") : "";
+    return el("th", { class: c.num ? "num" : "", onclick: onSort ? () => onSort(c.key) : null }, c.label + arrow);
+  }));
+  const body = rows.map(r => el("tr", {}, ...cols.map(c => {
+    const v = c.fmt ? c.fmt(r) : r[c.key];
+    return el("td", { class: (c.num ? "num " : "") + (c.cls ? c.cls(r) : "") }, v instanceof Node ? v : (v ?? ""));
+  })));
+  return el("table", {}, el("thead", {}, head), el("tbody", {}, ...body));
+}
+
+// ---------- filters ----------
+function chipGroup(id, values, set, label = v => v) {
+  const box = document.getElementById(id);
+  const all = el("button", { class: "chip" }, "All");
+  const chips = values.map(v => el("button", { class: "chip" }, label(v)));
+  const sync = () => {
+    all.setAttribute("aria-pressed", set.size === values.length);
+    chips.forEach((c, i) => c.setAttribute("aria-pressed", set.has(values[i]) && set.size !== values.length));
+  };
+  all.onclick = () => { values.forEach(v => set.add(v)); sync(); render(); };
+  chips.forEach((c, i) => c.onclick = () => {
+    const v = values[i];
+    if (set.size === values.length) { set.clear(); set.add(v); }          // from "All", pick just this one
+    else if (set.has(v)) { set.delete(v); if (!set.size) values.forEach(x => set.add(x)); }
+    else set.add(v);
+    sync(); render();
+  });
+  box.replaceChildren(all, ...chips); sync();
+}
+function filtered({ ignore = [] } = {}) {
+  const cutoff = state.time === "all" ? -Infinity : latest - Number(state.time) * 864e5;
+  return GAMES.filter(g => g.t >= cutoff && state.queues.has(g.queue)
+    && (ignore.includes("account") || state.accounts.has(g.account))
+    && (ignore.includes("position") || state.positions.has(g.position)));
+}
+
+// ---------- sections ----------
+function renderTiles(gs) {
+  const s = stats(gs);
+  const tile = (k, v, n) => el("div", { class: "tile" }, el("div", { class: "k" }, k), el("div", { class: "v" }, v), el("div", { class: "n" }, n));
+  document.getElementById("tiles").replaceChildren(
+    tile("Games", s.n, `${s.w}W ${s.n - s.w}L`),
+    tile("Win rate", pct(s.wr), `95% range ${pct(s.lo)} – ${pct(s.hi)}`),
+    tile("KDA", f2(s.kda), `${f1(s.k)} / ${f1(s.d)} / ${f1(s.a)}`),
+    tile("CS / min", f1(s.cs), `${f1(s.gold * 1)} gold / min`),
+    tile("Damage / min", Math.round(s.dmg) || "–", "to champions"),
+    tile("Avg game", f1(s.len) + " min", `vision ${f1(s.vis)}`));
+}
+
+function renderAccounts() {
+  const gs = filtered({ ignore: ["account"] });
+  const rows = accounts.map(a => {
+    const ag = gs.filter(g => g.account === a), s = stats(ag);
+    const champs = [...groupBy(ag, "champion")].sort((x, y) => y[1].length - x[1].length).slice(0, 3)
+      .map(([c, l]) => `${c} (${l.length})`).join(", ");
+    const pos = [...groupBy(ag, "position")].sort((x, y) => y[1].length - x[1].length)[0];
+    return { account: a, ...s, champs, main: pos ? POS_LABEL[pos[0]] : "–" };
+  });
+  rows.push({ account: "All accounts", ...stats(gs), champs: "", main: "", total: true });
+  document.getElementById("accounts").replaceChildren(table([
+    { key: "account", label: "Account", fmt: r => r.total ? el("strong", {}, r.account) : r.account },
+    { key: "n", label: "Games", num: true },
+    { key: "wr", label: "Win rate", num: true, fmt: r => pct(r.wr) },
+    { key: "lo", label: "95% range", num: true, fmt: r => r.n ? `${pct(r.lo)} – ${pct(r.hi)}` : "–" },
+    { key: "kda", label: "KDA", num: true, fmt: r => f2(r.kda) },
+    { key: "cs", label: "CS/min", num: true, fmt: r => f1(r.cs) },
+    { key: "main", label: "Main lane" },
+    { key: "champs", label: "Top champions", cls: () => "muted" },
+  ], rows));
+}
+
+function renderPositions(gs) {
+  const items = POS_ORDER.filter(p => state.positions.has(p))
+    .map(p => ({ label: POS_LABEL[p], s: stats(gs.filter(g => g.position === p)) }));
+  document.getElementById("positions").replaceChildren(intervalBars(items));
+}
+
+// champion spotlight
+const spotChamp = document.getElementById("spot-champ"), spotA = document.getElementById("spot-a"), spotB = document.getElementById("spot-b");
+function fillSpotChamps() {
+  const gs = filtered({ ignore: ["position"] });
+  const byChamp = [...groupBy(gs, "champion")].sort((x, y) => y[1].length - x[1].length);
+  const keep = spotChamp.value;
+  spotChamp.replaceChildren(...byChamp.map(([c, l]) => {
+    const lanes = new Set(l.map(g => g.position)).size;
+    return el("option", { value: c }, `${c} (${l.length} games, ${lanes} lane${lanes > 1 ? "s" : ""})`);
+  }));
+  if (keep && byChamp.some(([c]) => c === keep)) spotChamp.value = keep;
+  else if (byChamp.some(([c]) => c === PAYLOAD.spotlight)) spotChamp.value = PAYLOAD.spotlight;
+  fillSpotLanes();
+}
+function fillSpotLanes() {
+  const gs = filtered({ ignore: ["position"] }).filter(g => g.champion === spotChamp.value);
+  const lanes = [...groupBy(gs, "position")].sort((x, y) => y[1].length - x[1].length).map(([p]) => p);
+  const opts = () => POS_ORDER.filter(p => p !== "UNKNOWN").map(p =>
+    el("option", { value: p }, `${POS_LABEL[p]} (${gs.filter(g => g.position === p).length})`));
+  const a = spotA.value, b = spotB.value;
+  spotA.replaceChildren(...opts()); spotB.replaceChildren(...opts());
+  // Prefer Top vs Mid when both were played; otherwise the two most-played lanes.
+  let pa = "TOP", pb = "MIDDLE";
+  if (!(lanes.includes("TOP") && lanes.includes("MIDDLE"))) { pa = lanes[0] || "TOP"; pb = lanes[1] || (pa === "MIDDLE" ? "TOP" : "MIDDLE"); }
+  spotA.value = a && spotA.dataset.champ === spotChamp.value ? a : pa;
+  spotB.value = b && spotB.dataset.champ === spotChamp.value ? b : pb;
+  spotA.dataset.champ = spotB.dataset.champ = spotChamp.value;
+}
+function renderSpotlight() {
+  const champ = spotChamp.value, A = spotA.value, B = spotB.value;
+  const gs = filtered({ ignore: ["position"] }).filter(g => g.champion === champ);
+  const ga = gs.filter(g => g.position === A), gb = gs.filter(g => g.position === B);
+  const sa = stats(ga), sb = stats(gb);
+  const la = POS_LABEL[A], lb = POS_LABEL[B];
+  document.getElementById("spot-legend").replaceChildren(
+    el("span", {}, el("span", { class: "key", style: "background:var(--series-1)" }), `${champ} ${la}`),
+    el("span", {}, el("span", { class: "key", style: "background:var(--series-2)" }), `${champ} ${lb}`));
+  document.getElementById("spot-bars").replaceChildren(intervalBars([
+    { label: `${champ} ${la}`, s: sa, color: "var(--series-1)" },
+    { label: `${champ} ${lb}`, s: sb, color: "var(--series-2)" }]));
+
+  let text;
+  if (!champ) text = "No games for this selection.";
+  else if (sa.n < 5 || sb.n < 5) text = `Not enough games to compare yet: ${sa.n} on ${la}, ${sb.n} on ${lb}. Five or more in each lane gives a first read; 20+ is better.`;
+  else {
+    const diff = (sa.wr - sb.wr) * 100, better = diff >= 0 ? la : lb;
+    const overlap = !(sa.lo > sb.hi || sb.lo > sa.hi);
+    text = `${champ} wins ${pct(sa.wr)} on ${la} (${sa.n} games) and ${pct(sb.wr)} on ${lb} (${sb.n} games), `
+         + `${Math.abs(diff).toFixed(1)} points better on ${better}. `
+         + (overlap ? "The 95% ranges overlap, so this could still be noise; more games will tell."
+                    : `The 95% ranges don't overlap, so ${better} looks genuinely stronger.`);
+  }
+  document.getElementById("spot-verdict").textContent = text;
+
+  const metric = (label, fa, fb, fmt, higherBetter = true) => {
+    const va = fa(sa), vb = fb(sb);
+    const cls = (v, o) => !isFinite(v) || !isFinite(o) || sa.n < 5 || sb.n < 5 || v === o ? "" :
+      ((v > o) === higherBetter ? "cell-up" : "");
+    return { label, a: fmt(va), b: fmt(vb), ca: cls(va, vb), cb: cls(vb, va) };
+  };
+  const rows = [
+    metric("Games", s => s.n, s => s.n, v => v, true),
+    metric("Win rate", s => s.wr, s => s.wr, pct),
+    metric("KDA", s => s.kda, s => s.kda, f2),
+    metric("Kills / Deaths / Assists", s => s.k, s => s.k, () => "", true),
+    metric("CS / min", s => s.cs, s => s.cs, f1),
+    metric("Damage / min", s => s.dmg, s => s.dmg, v => isFinite(v) ? Math.round(v) : "–"),
+    metric("Gold / min", s => s.gold, s => s.gold, v => isFinite(v) ? Math.round(v) : "–"),
+    metric("Vision score", s => s.vis, s => s.vis, f1),
+    metric("Avg game length (min)", s => s.len, s => s.len, f1, false),
+  ];
+  rows[3].a = `${f1(sa.k)} / ${f1(sa.d)} / ${f1(sa.a)}`; rows[3].b = `${f1(sb.k)} / ${f1(sb.d)} / ${f1(sb.a)}`; rows[3].ca = rows[3].cb = "";
+  rows[0].ca = rows[0].cb = ""; rows[8].ca = rows[8].cb = "";
+  document.getElementById("spot-table").replaceChildren(table([
+    { key: "label", label: "" },
+    { key: "a", label: la, num: true, cls: r => r.ca },
+    { key: "b", label: lb, num: true, cls: r => r.cb },
+  ], rows));
+
+  const opp = (list, boxId, titleId, lane) => {
+    document.getElementById(titleId).textContent = `Most-faced ${lane} opponents`;
+    const o = [...groupBy(list.filter(g => g.lane_opponent), "lane_opponent")]
+      .map(([c, l]) => ({ c, ...stats(l) })).sort((x, y) => y.n - x.n).slice(0, 8);
+    document.getElementById(boxId).replaceChildren(o.length ? table([
+      { key: "c", label: "Opponent" }, { key: "n", label: "Games", num: true },
+      { key: "wr", label: "Win rate", num: true, fmt: r => pct(r.wr) },
+      { key: "kda", label: "KDA", num: true, fmt: r => f2(r.kda) }], o) : el("div", { class: "empty" }, "No games."));
+  };
+  opp(ga, "opp-a", "opp-a-title", la); opp(gb, "opp-b", "opp-b-title", lb);
+}
+
+function renderChamps(gs) {
+  const min = Math.max(1, Number(document.getElementById("champ-min").value) || 1);
+  let rows = [...groupBy(gs, "champion")].map(([c, l]) => {
+    const lanes = [...groupBy(l, "position")].sort((x, y) => y[1].length - x[1].length)
+      .map(([p, pl]) => `${POS_LABEL[p]} ${pl.length}`).join(", ");
+    return { champion: c, lanes, ...stats(l) };
+  }).filter(r => r.n >= min);
+  const [k, dir] = state.champSort;
+  rows.sort((a, b) => (typeof a[k] === "string" ? a[k].localeCompare(b[k]) : a[k] - b[k]) * dir);
+  const onSort = key => { state.champSort = [key, state.champSort[0] === key ? -state.champSort[1] : -1]; renderChamps(filtered()); };
+  const wrCell = r => {
+    const s = el("span", {}, pct(r.wr)); const t = verdictTag(r); return t ? el("span", {}, s, t) : s;
+  };
+  document.getElementById("champs").replaceChildren(rows.length ? table([
+    { key: "champion", label: "Champion" }, { key: "n", label: "Games", num: true },
+    { key: "wr", label: "Win rate", num: true, fmt: wrCell },
+    { key: "lo", label: "95% range", num: true, fmt: r => `${pct(r.lo)} – ${pct(r.hi)}` },
+    { key: "kda", label: "KDA", num: true, fmt: r => f2(r.kda) },
+    { key: "cs", label: "CS/min", num: true, fmt: r => f1(r.cs) },
+    { key: "dmg", label: "Dmg/min", num: true, fmt: r => Math.round(r.dmg) },
+    { key: "lanes", label: "Lanes", cls: () => "muted" },
+  ], rows, { sortState: state.champSort, onSort }) : el("div", { class: "empty" }, `No champion has ${min}+ games in this selection.`));
+}
+
+function renderComps(gs) {
+  const by = (key, order) => order.map(c => ({ label: c, s: stats(gs.filter(g => g[key] === c)) }));
+  document.getElementById("comp-enemy").replaceChildren(intervalBars(by("enemy_comp", COMP_ORDER)));
+  document.getElementById("comp-mine").replaceChildren(intervalBars(by("my_comp", COMP_ORDER)));
+  document.getElementById("dmg-enemy").replaceChildren(intervalBars(by("enemy_damage", DMG_ORDER)));
+  const top = [...groupBy(gs, "champion")].sort((x, y) => y[1].length - x[1].length).slice(0, 10);
+  const rows = top.map(([c, l]) => {
+    const r = { champion: c };
+    COMP_ORDER.forEach(k => { r[k] = stats(l.filter(g => g.enemy_comp === k)); });
+    return r;
+  });
+  document.getElementById("comp-matrix").replaceChildren(rows.length ? el("div", { class: "matrix" }, table([
+    { key: "champion", label: "Champion" },
+    ...COMP_ORDER.map(k => ({ key: k, label: k, num: true,
+      fmt: r => r[k].n >= 3 ? `${pct(r[k].wr)} · ${r[k].n}` : (r[k].n ? el("span", { class: "muted" }, `${r[k].n}g`) : ""),
+      cls: r => r[k].n >= 5 && r[k].lo > .5 ? "cell-up" : r[k].n >= 5 && r[k].hi < .5 ? "cell-down" : "" })),
+  ], rows)) : el("div", { class: "empty" }, "No games."));
+}
+
+function renderRecent(gs) {
+  const rows = [...gs].sort((a, b) => b.t - a.t).slice(0, 25);
+  document.getElementById("recent").replaceChildren(rows.length ? table([
+    { key: "game_date", label: "Date" }, { key: "account", label: "Account" },
+    { key: "champion", label: "Champion" }, { key: "position", label: "Lane", fmt: r => POS_LABEL[r.position] },
+    { key: "win", label: "Result", fmt: r => r.win ? "Win" : "Loss", cls: r => r.win ? "cell-up" : "cell-down" },
+    { key: "kda", label: "K / D / A", num: true, fmt: r => `${r.kills} / ${r.deaths} / ${r.assists}` },
+    { key: "lane_opponent", label: "Vs", cls: () => "muted" },
+    { key: "enemy_comp", label: "Enemy comp", cls: () => "muted" },
+    { key: "duration_min", label: "Min", num: true },
+  ], rows) : el("div", { class: "empty" }, "No games."));
+}
+
+
+function bucketItems(gs, buckets, key) {
+  return buckets.map(([label, lo, hi]) => ({ label, s: stats(gs.filter(g => g[key] >= lo && g[key] < hi)) }));
+}
+function renderTakeaways(gs) {
+  // deaths
+  const dItems = bucketItems(gs, [["0–2 deaths", 0, 3], ["3–4 deaths", 3, 5], ["5–6 deaths", 5, 7],
+                                  ["7–8 deaths", 7, 9], ["9+ deaths", 9, 1e9]], "deaths");
+  document.getElementById("tk-deaths").replaceChildren(intervalBars(dItems));
+  const low = stats(gs.filter(g => g.deaths <= 4)), high = stats(gs.filter(g => g.deaths >= 5));
+  const cliff = dItems.find(it => it.s.n >= 10 && it.s.wr < 0.5);
+  document.getElementById("tk-deaths-note").textContent = gs.length < 30 ? "" :
+    `With 4 or fewer deaths: ${pct(low.wr)} win rate (${low.n} games). With 5 or more: ${pct(high.wr)} (${high.n} games). `
+    + (cliff ? `Win rate first drops below 50% at ${cliff.label}. Once you're near that, look for safe plays with the team instead of the solo kill.` : "");
+  // game length
+  const lItems = bucketItems(gs, [["Under 20 min", 0, 20], ["20–25 min", 20, 25], ["25–30 min", 25, 30],
+                                  ["30–35 min", 30, 35], ["35–40 min", 35, 40], ["40+ min", 40, 1e9]], "duration_min");
+  document.getElementById("tk-length").replaceChildren(intervalBars(lItems));
+  const early = stats(gs.filter(g => g.duration_min < 25)), late = stats(gs.filter(g => g.duration_min >= 35));
+  let lnote = "";
+  if (early.n >= 15 && late.n >= 15) {
+    const gap = (early.wr - late.wr) * 100;
+    lnote = `Games under 25 minutes: ${pct(early.wr)} (${early.n} games). Games of 35+ minutes: ${pct(late.wr)} (${late.n} games). `
+      + (gap >= 8 ? "When ahead, push the lead and end early instead of letting the game drag."
+         : gap <= -8 ? "Long games go better than short ones, so stay patient when behind early."
+         : "Game length doesn't change much here.");
+  }
+  document.getElementById("tk-length-note").textContent = lnote;
+  // matchups
+  let minG = 8;
+  let opp = [...groupBy(gs.filter(g => g.lane_opponent), "lane_opponent")].map(([c, l]) => ({ c, ...stats(l) }));
+  if (opp.filter(o => o.n >= minG).length < 6) minG = 5;
+  opp = opp.filter(o => o.n >= minG);
+  const cols = [{ key: "c", label: "Opponent" }, { key: "n", label: "Games", num: true },
+                { key: "wr", label: "Win rate", num: true, fmt: r => pct(r.wr) },
+                { key: "kda", label: "KDA", num: true, fmt: r => f2(r.kda) }];
+  const best = [...opp].sort((a, b) => b.wr - a.wr || b.n - a.n).slice(0, 5);
+  const worst = [...opp].sort((a, b) => a.wr - b.wr || b.n - a.n).filter(o => !best.includes(o)).slice(0, 5);
+  document.getElementById("tk-best-title").textContent = `Best lane matchups (${minG}+ games)`;
+  document.getElementById("tk-worst-title").textContent = `Hardest lane matchups (${minG}+ games)`;
+  document.getElementById("tk-best").replaceChildren(best.length ? table(cols, best) : el("div", { class: "empty" }, "Not enough games yet."));
+  document.getElementById("tk-worst").replaceChildren(worst.length ? table(cols, worst) : el("div", { class: "empty" }, "Not enough games yet."));
+  // comps
+  const comp = (key) => COMP_ORDER.map(c => ({ c, ...stats(gs.filter(g => g[key] === c)) })).filter(x => x.n >= 30)
+    .sort((a, b) => b.wr - a.wr);
+  const mine = comp("my_comp"), theirs = comp("enemy_comp");
+  const parts = [];
+  if (mine.length >= 2) parts.push(`Best with a ${mine[0].c} team (${pct(mine[0].wr)}, ${mine[0].n} games), worst with ${mine.at(-1).c} (${pct(mine.at(-1).wr)}, ${mine.at(-1).n} games).`);
+  if (theirs.length >= 2) parts.push(`Best against ${theirs[0].c} comps (${pct(theirs[0].wr)}), hardest against ${theirs.at(-1).c} (${pct(theirs.at(-1).wr)}).`);
+  document.getElementById("tk-comp-note").textContent = parts.length
+    ? "Team comps (30+ games each): " + parts.join(" ") + " Matchup and comp gaps are small samples, so treat them as leans." : "";
+}
+
+function render() {
+  const gs = filtered();
+  renderTiles(gs); renderTakeaways(gs); renderAccounts(); renderPositions(gs);
+  fillSpotChamps(); renderSpotlight(); renderChamps(gs); renderComps(gs); renderRecent(gs);
+}
+
+// ---------- boot ----------
+document.getElementById("title").textContent = PAYLOAD.title;
+document.title = PAYLOAD.title;
+const first = new Date(Math.min(...GAMES.map(g => g.t))).toISOString().slice(0, 10);
+document.getElementById("subtitle").textContent =
+  `${GAMES.length} ranked games across ${accounts.length} account${accounts.length > 1 ? "s" : ""} · ${first} to ${new Date(latest).toISOString().slice(0, 10)}`;
+document.getElementById("footer").textContent =
+  `Built ${PAYLOAD.built} from Riot's official match API (ranked solo/duo and flex; remakes removed). `
+  + "Win-rate ranges are 95% Wilson intervals — with few games they are wide, so read the range, not just the number. "
+  + "Not endorsed by Riot Games.";
+chipGroup("f-account", accounts, state.accounts);
+chipGroup("f-position", positions, state.positions, p => POS_LABEL[p]);
+chipGroup("f-queue", queues, state.queues);
+document.getElementById("f-time").onchange = e => { state.time = e.target.value; render(); };
+document.getElementById("champ-min").oninput = () => renderChamps(filtered());
+spotChamp.onchange = () => { fillSpotLanes(); renderSpotlight(); };
+spotA.onchange = spotB.onchange = () => renderSpotlight();
+render();
+</script>
+</body>
+</html>

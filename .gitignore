@@ -11,6 +11,9 @@ __pycache__/
 # Data (bronze is ~2.4 GB of raw Riot JSON; regenerate with the pipeline)
 data/
 
+# Shareable player dashboards carry account names and match data
+*_league_dashboard.html
+
 # Run logs and OS / Power BI clutter
 *.log
 .ipynb_checkpoints/

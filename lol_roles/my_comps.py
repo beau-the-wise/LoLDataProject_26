@@ -2,6 +2,7 @@
 
     python -m lol_roles.my_comps                # uses the newest file in data/bronze/my_history/na1/
     python -m lol_roles.my_comps --min-games 5  # hide champions / cells with fewer games in the printout
+    python -m lol_roles.my_comps --label brother  # someone stored with my_history --label, all accounts combined
 
 Inputs:  data/bronze/my_history/<platform>/*.json (from my_history.py) and data/bronze/matches/.
          Data Dragon champion data, downloaded once to data/bronze/ddragon/<version>/champion.json.
@@ -19,6 +20,8 @@ How a comp is classified
    Support). To change a champion, add a row to lol_roles/archetype_overrides.csv (champion_name, archetype).
 2. A team's archetype counts are run through COMP_RULES below, in order; the first rule that matches
    gives the class. Edit the rules to suit your own idea of each comp type.
+   Teams that match none of them (the old "Balanced" catch-all) are split by who plays support
+   (BALANCED_SPLIT): Tank support, Mage support, or Other balanced.
 3. Separately, each team gets a damage profile (AP-heavy / Mixed / AD-heavy) from Data Dragon's
    attack vs. magic ratings, averaged over the five champions.
 Remakes (early surrender or under 5 minutes) are dropped.
@@ -50,9 +53,15 @@ COMP_RULES = [
      lambda c: c["Mage"] + c["Marksman"] >= 3 and c["Tank"] == 0),
     ("Protect the carry", "a marksman plus a Support-tagged champion",
      lambda c: c["Marksman"] >= 1 and c["Support"] >= 1),
-    ("Balanced",          "anything else",                                        lambda c: True),
+    ("Balanced",          "anything else (split below by the support's archetype)", lambda c: True),
 ]
-COMP_ORDER = [name for name, _, _ in COMP_RULES]
+# "Balanced" is a leftover, not a plan, so it is split by the archetype of the team's UTILITY player.
+# Tank support: a lone engage support (Leona, Nautilus...) with no second tank, since 2+ tanks is Engage.
+# Mage support: Lux, Brand, Swain... with no Support-tagged enchanter, so no peel for a marksman.
+BALANCED_SPLIT = {"Tank": "Tank support", "Mage": "Mage support"}
+BALANCED_OTHER = "Other balanced"
+COMP_ORDER = ([name for name, _, _ in COMP_RULES if name != "Balanced"]
+              + list(BALANCED_SPLIT.values()) + [BALANCED_OTHER])
 
 
 def load_ddragon() -> dict[int, dict]:
@@ -86,11 +95,16 @@ def load_ddragon() -> dict[int, dict]:
     return out
 
 
-def classify(team: list[int], champs: dict[int, dict]) -> tuple[str, str, Counter]:
+def classify(team: list[int], champs: dict[int, dict],
+             support: int | None = None) -> tuple[str, str, Counter]:
+    """support: championId of the team's UTILITY player, used only to split "Balanced"."""
     counts = Counter({a: 0 for a in ARCHETYPES})
     for cid in team:
         counts[champs.get(cid, {}).get("archetype", "Unknown")] += 1
     comp = next(name for name, _, rule in COMP_RULES if rule(counts))
+    if comp == "Balanced":
+        sup_arch = champs.get(support, {}).get("archetype") if support is not None else None
+        comp = BALANCED_SPLIT.get(sup_arch, BALANCED_OTHER)
     ap = sum(champs.get(cid, {}).get("ap_share", 0.5) for cid in team) / len(team)
     dmg = "AP-heavy" if ap >= 0.55 else "AD-heavy" if ap <= 0.40 else "Mixed"
     return comp, dmg, counts
@@ -113,61 +127,110 @@ def summarise(df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
                          ascending=[True] * (len(by) - 1) + [False])
 
 
+EXTRA_COLS = ["account", "kills", "deaths", "assists", "cs", "cs_per_min", "damage_per_min",
+              "gold_per_min", "vision_score", "lane_opponent"]
+POSITION_LABELS = {"TOP": "Top", "JUNGLE": "Jungle", "MIDDLE": "Mid", "BOTTOM": "ADC",
+                   "UTILITY": "Support", "UNKNOWN": "Unknown"}
+
+
+def load_histories(args) -> list[dict]:
+    """Each history file is one account: {riot_id, puuid, match_ids}."""
+    if args.label:
+        folder = BRONZE / "players" / args.label / args.platform
+        files = sorted(folder.glob("*.json"))
+        if not files:
+            raise SystemExit(f"No history in {folder} - run my_history --label {args.label} first")
+    else:
+        newest = args.history or max((BRONZE / "my_history" / args.platform).glob("*.json"),
+                                     key=lambda p: p.stat().st_mtime, default=None)
+        if not newest:
+            raise SystemExit("No history file - run python -m lol_roles.my_history first")
+        files = [newest]
+    return [json.loads(f.read_text(encoding="utf-8")) for f in files]
+
+
+def game_row(mid: str, info: dict, me: dict, champs: dict, account: str) -> dict:
+    parts = info["participants"]
+    mine = [p["championId"] for p in parts if p["teamId"] == me["teamId"]]
+    theirs = [p["championId"] for p in parts if p["teamId"] != me["teamId"]]
+    support = lambda mine_side: next((p["championId"] for p in parts if p["teamPosition"] == "UTILITY"
+                                      and (p["teamId"] == me["teamId"]) == mine_side), None)
+    my_comp, my_dmg, _ = classify(mine, champs, support(True))
+    en_comp, en_dmg, en_counts = classify(theirs, champs, support(False))
+    minutes = info["gameDuration"] / 60
+    position = me["teamPosition"] or "UNKNOWN"
+    opp = next((p for p in parts if p["teamId"] != me["teamId"] and p["teamPosition"] == position
+                and position != "UNKNOWN"), None)
+    name = lambda cid, fallback="": champs.get(cid, {}).get("name", fallback or str(cid))
+    return {
+        "match_id": mid,
+        "game_date": pd.to_datetime(info["gameCreation"], unit="ms").date(),
+        "queue": {420: "Solo/Duo", 440: "Flex"}.get(info["queueId"], str(info["queueId"])),
+        "patch": ".".join(info["gameVersion"].split(".")[:2]),
+        "duration_min": round(minutes, 1),
+        "champion": name(me["championId"], me["championName"]),
+        "my_archetype": champs.get(me["championId"], {}).get("archetype", "Unknown"),
+        "position": position,
+        "win": bool(me["win"]),
+        "my_comp": my_comp, "my_damage": my_dmg,
+        "enemy_comp": en_comp, "enemy_damage": en_dmg,
+        **{f"enemy_n_{a.lower()}": en_counts[a] for a in ARCHETYPES},
+        "my_team": ", ".join(name(c) for c in mine),
+        "enemy_team": ", ".join(name(c) for c in theirs),
+        # Extra detail, used only for labelled players (your own outputs keep their old columns).
+        "account": account,
+        "kills": me.get("kills", 0), "deaths": me.get("deaths", 0), "assists": me.get("assists", 0),
+        "cs": me.get("totalMinionsKilled", 0) + me.get("neutralMinionsKilled", 0),
+        "cs_per_min": round((me.get("totalMinionsKilled", 0) + me.get("neutralMinionsKilled", 0)) / minutes, 2),
+        "damage_per_min": round(me.get("totalDamageDealtToChampions", 0) / minutes, 1),
+        "gold_per_min": round(me.get("goldEarned", 0) / minutes, 1),
+        "vision_score": me.get("visionScore", 0),
+        "lane_opponent": name(opp["championId"], opp["championName"]) if opp else "",
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--platform", default="na1")
     ap.add_argument("--history", type=Path, help="a my_history JSON file (default: newest for the platform)")
+    ap.add_argument("--label", help="a player stored with my_history --label; combines all their accounts "
+                                    "and writes to data/{silver,gold}/players/<label>/")
     ap.add_argument("--min-games", type=int, default=5, help="minimum games to show a row in the printout")
     args = ap.parse_args()
 
-    hist_path = args.history or max((BRONZE / "my_history" / args.platform).glob("*.json"),
-                                    key=lambda p: p.stat().st_mtime, default=None)
-    if not hist_path:
-        raise SystemExit("No history file - run python -m lol_roles.my_history first")
-    hist = json.loads(hist_path.read_text(encoding="utf-8"))
-    puuid = hist["puuid"]
+    histories = load_histories(args)
     champs = load_ddragon()
 
-    rows, missing = [], 0
-    for mid in dict.fromkeys(hist["match_ids"]):
-        f = BRONZE / "matches" / f"{mid}.json"
-        if not f.exists():
-            missing += 1
-            continue
-        info = json.loads(f.read_text(encoding="utf-8"))["info"]
-        parts = info["participants"]
-        me = next((p for p in parts if p["puuid"] == puuid), None)
-        if me is None or info["gameDuration"] < 300 or me.get("gameEndedInEarlySurrender"):
-            continue
-        mine = [p["championId"] for p in parts if p["teamId"] == me["teamId"]]
-        theirs = [p["championId"] for p in parts if p["teamId"] != me["teamId"]]
-        my_comp, my_dmg, _ = classify(mine, champs)
-        en_comp, en_dmg, en_counts = classify(theirs, champs)
-        rows.append({
-            "match_id": mid,
-            "game_date": pd.to_datetime(info["gameCreation"], unit="ms").date(),
-            "queue": {420: "Solo/Duo", 440: "Flex"}.get(info["queueId"], str(info["queueId"])),
-            "patch": ".".join(info["gameVersion"].split(".")[:2]),
-            "duration_min": round(info["gameDuration"] / 60, 1),
-            "champion": champs.get(me["championId"], {}).get("name", me["championName"]),
-            "my_archetype": champs.get(me["championId"], {}).get("archetype", "Unknown"),
-            "position": me["teamPosition"] or "UNKNOWN",
-            "win": bool(me["win"]),
-            "my_comp": my_comp, "my_damage": my_dmg,
-            "enemy_comp": en_comp, "enemy_damage": en_dmg,
-            **{f"enemy_n_{a.lower()}": en_counts[a] for a in ARCHETYPES},
-            "my_team": ", ".join(champs.get(c, {}).get("name", str(c)) for c in mine),
-            "enemy_team": ", ".join(champs.get(c, {}).get("name", str(c)) for c in theirs),
-        })
+    rows, missing, seen = [], 0, set()
+    for hist in histories:
+        puuid, account = hist["puuid"], hist.get("riot_id", "")
+        for mid in dict.fromkeys(hist["match_ids"]):
+            if (mid, puuid) in seen:
+                continue
+            seen.add((mid, puuid))
+            f = BRONZE / "matches" / f"{mid}.json"
+            if not f.exists():
+                missing += 1
+                continue
+            info = json.loads(f.read_text(encoding="utf-8"))["info"]
+            me = next((p for p in info["participants"] if p["puuid"] == puuid), None)
+            if me is None or info["gameDuration"] < 300 or me.get("gameEndedInEarlySurrender"):
+                continue
+            rows.append(game_row(mid, info, me, champs, account))
     if not rows:
         raise SystemExit("No usable games found.")
     df = pd.DataFrame(rows).sort_values("game_date")
     for col in ("my_comp", "enemy_comp"):
         df[col] = pd.Categorical(df[col], COMP_ORDER, ordered=True)
 
-    SILVER.mkdir(parents=True, exist_ok=True)
-    (GOLD / "powerbi").mkdir(parents=True, exist_ok=True)
-    df.to_parquet(SILVER / "my_games.parquet", index=False)
+    if args.label:
+        silver, gold = SILVER / "players" / args.label, GOLD / "players" / args.label
+    else:
+        silver, gold = SILVER, GOLD
+        df = df.drop(columns=EXTRA_COLS)  # keep your own files exactly as LoL_dash_v1.pbix expects
+    silver.mkdir(parents=True, exist_ok=True)
+    (gold / "powerbi").mkdir(parents=True, exist_ok=True)
+    df.to_parquet(silver / "my_games.parquet", index=False)
 
     tables = {
         "my_champ_winrates": summarise(df, ["champion"]),
@@ -175,14 +238,31 @@ def main() -> None:
         "my_wr_by_my_comp": summarise(df, ["my_comp"]).sort_values("my_comp"),
         "my_champ_vs_enemy_comp": summarise(df, ["champion", "enemy_comp"]),
     }
+    if args.label:
+        tables |= {
+            "wr_by_account": summarise(df, ["account"]),
+            "wr_by_position": summarise(df, ["position"]),
+            "champ_by_position": summarise(df, ["champion", "position"]),
+            "account_champ_position": summarise(df, ["account", "champion", "position"]),
+        }
     for name, t in tables.items():
-        t.round(4).to_csv(GOLD / f"{name}.csv", index=False)
+        t.round(4).to_csv(gold / f"{name}.csv", index=False)
+    # Base columns first, in their original order, so a copy of LoL_dash_v1.pbix can read the file;
+    # labelled players get the extra columns appended at the end.
     df.drop(columns=["my_team", "enemy_team"]).assign(win=df["win"].astype(int)).to_csv(
-        GOLD / "powerbi" / "fact_my_game.csv", index=False)
+        gold / "powerbi" / "fact_my_game.csv", index=False)
 
     pct = lambda t: t.assign(**{c: (t[c] * 100).round(1) for c in ("win_rate", "wr_lo", "wr_hi")})
     print(f"{len(df)} games ({df['game_date'].min()} to {df['game_date'].max()}), "
           f"overall win rate {df['win'].mean():.1%}; {missing} match files not downloaded yet\n")
+    if args.label:
+        print("By account (top champions show which account is which):")
+        for acct, g in df.groupby("account"):
+            top = ", ".join(f"{c} {n}" for c, n in g["champion"].value_counts().head(3).items())
+            print(f"  {acct}: {len(g)} games, {g['win'].mean():.1%} - {top}")
+        print()
+        print("By position:")
+        print(pct(tables["wr_by_position"]).to_string(index=False), "\n")
     print("Enemy comp classes (rules in COMP_RULES):")
     print(pct(tables["my_wr_by_enemy_comp"]).to_string(index=False), "\n")
     print("My own comp class:")
@@ -193,7 +273,9 @@ def main() -> None:
     cell = tables["my_champ_vs_enemy_comp"]
     print(f"Champion x enemy comp cells with >= {args.min_games} games:")
     print(pct(cell[cell["games"] >= args.min_games]).to_string(index=False))
-    print(f"\nTables written to {GOLD}")
+    print(f"\nTables written to {gold}")
+    if args.label:
+        print(f"Next: python -m lol_roles.player_dash --label {args.label}")
 
 
 if __name__ == "__main__":

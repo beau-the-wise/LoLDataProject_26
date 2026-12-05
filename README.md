@@ -21,8 +21,9 @@ Support**. Autofill is a steady 7–9% of games in every tier. Most tier-to-tier
 Emerald Jungle and ADC are the clearest exceptions (higher than Silver/Gold).
 
 **My champions** (598 ranked games, Jan 2025 – Dec 2026, 48.0% overall): win rate barely moves with the enemy's comp
-class (46–51%, all intervals overlapping). My own team's comp matters more: 55–57% on Dive or Poke teams, 36% on
-Balanced teams, the only result clearly below 50%.
+class (46–51%, all intervals overlapping). My own team's comp matters more: 55–57% on Dive or Poke teams, 34% with
+a lone tank support (Tank support, the only result clearly below 50%) and 38% with a mage support. These two split
+the old "Balanced" catch-all (36%), so the weakness is a team with no peel, whichever kind of support it has.
 
 ## Design note: Power BI now, Microsoft Fabric-ready by design
 
@@ -128,7 +129,9 @@ python -m lol_roles.my_comps                          # classify comps, win rate
   Marksman, Support); override any champion in `lol_roles/archetype_overrides.csv`. Each 5-champion team is classed by
   ordered rules on its archetype counts (`COMP_RULES` in `my_comps.py`), first match wins:
   Engage (2+ tanks) → Skirmish (3+ fighters) → Dive (2+ assassins, or 3+ assassins/fighters with ≤1 tank)
-  → Poke (3+ mages/marksmen, no tank) → Protect the carry (marksman + Support-tagged champion) → Balanced.
+  → Poke (3+ mages/marksmen, no tank) → Protect the carry (marksman + Support-tagged champion). Teams that match
+  none of these (formerly one "Balanced" class) are split by the archetype of their UTILITY player: Tank support
+  (a lone engage support, since 2+ tanks is Engage), Mage support, or Other balanced.
   Each team also gets a damage profile (AP-heavy / Mixed / AD-heavy) from Data Dragon's attack/magic ratings.
 - **Analyse:** win rate by champion, by champion × enemy comp and by your own comp, each with a 95% Wilson interval.
   Remakes (early surrender or under 5 minutes) are dropped.
@@ -137,12 +140,65 @@ python -m lol_roles.my_comps                          # classify comps, win rate
 - **Caveat:** two years of ranked is only a few hundred games, so most champion × comp cells are small. Read the
   intervals, not just the point estimates.
 
+## Project 2b: the same analysis for someone else (several accounts)
+
+`--label` keeps another player's data completely separate from yours, so your own tables and
+`LoL_dash_v1.pbix` are never overwritten. One label can hold several accounts; they're analysed per account and
+combined.
+
+```powershell
+python -m lol_roles.my_history --label brother --riot-id "Account One#NA1" "Account Two#NA1" "Account Three#NA1"
+python -m lol_roles.my_comps   --label brother
+python -m lol_roles.player_dash --label brother --title "Brother's League Lab" --spotlight Akali
+
+# The same dashboard for me (your own unlabelled tables stay as LoL_dash_v1.pbix expects)
+python -m lol_roles.my_history  --label me --riot-id "Beau the Wise#NA1"
+python -m lol_roles.my_comps    --label me
+python -m lol_roles.player_dash --label me --title "Beau's League Lab" --spotlight Senna
+```
+
+- **Checking the Riot IDs:** `my_history` prints `! Name#TAG: no account found` for any ID it can't resolve and
+  carries on with the rest. Fix the spelling and re-run; finished downloads are kept. Spaces around `#` are ignored
+  and capitalisation doesn't matter. `my_comps` then prints each account's top champions, which is a quick way to
+  confirm which account is which.
+- **Adding an account later:** re-run `my_history --label brother --riot-id "New Name#NA1"` (only that ID), then
+  `my_comps` and `player_dash` again. Every account file in the label's folder is included.
+- **Time:** roughly 1.2 s per new match on a dev key, so about 10–15 minutes per account with two years of
+  history. Matches already downloaded (for example games you played together) are skipped.
+- **Extra columns** for labelled players: `account`, `kills`, `deaths`, `assists`, `cs`, `cs_per_min`,
+  `damage_per_min`, `gold_per_min`, `vision_score`, and `lane_opponent` (the enemy in the same `teamPosition`).
+  Extra tables: `wr_by_account.csv`, `wr_by_position.csv`, `champ_by_position.csv`, `account_champ_position.csv`.
+- **Outputs:** `data/silver/players/<label>/my_games.parquet`, `data/gold/players/<label>/*.csv`,
+  `data/gold/players/<label>/powerbi/fact_my_game.csv`, and the dashboard
+  `data/gold/players/<label>/<label>_league_dashboard.html`. All of it is under `data/`, so none of it is committed.
+
+**The HTML dashboard** is one file with the data built in. It opens in any browser with no internet connection,
+Python or Power BI, so you can just send it. It has filters for account, position, queue and time range, and
+sections for key takeaways (win rate by deaths and by game length, best/hardest lane matchups, comp leans), accounts, win rate by position, one champion compared across two lanes (Top vs Mid by default, with
+KDA, CS, damage, gold, vision and most-faced lane opponents), champions, team comps (vs enemy comp, own comp,
+enemy damage profile, champion × enemy comp) and recent games.
+
+**A Power BI copy of your report:** the player's `fact_my_game.csv` keeps your file's columns in the same order and
+adds the extra columns at the end.
+
+1. Open `LoL_dash_v1.pbix` and **File → Save as** `LoL_dash_<label>.pbix`. From here on, work only in the copy.
+2. **Transform data → Data source settings → Change Source** for `fact_my_game`, and point it at
+   `data/gold/players/<label>/powerbi/fact_my_game.csv`.
+3. To get the new columns, open the query's **Source** step in Power Query. If it has `Columns=19`, change it to
+   `Columns=29`, or delete that option, then **Close & Apply**.
+4. Add an `account` slicer and a `position` slicer to the My champions and Vs team comps pages. The existing
+   measures work unchanged. For the lane comparison, put a matrix on a new page: rows `champion`, columns
+   `position`, values `My Games` / `My Win Rate` / `My WR Low` / `My WR High`, with a champion slicer.
+
+To open a `.pbix`, your brother needs Power BI Desktop (free, Windows). The HTML file has no such requirement.
+
 ## Data layout (medallion: bronze → silver → gold)
 
 | Layer  | Path | Contents |
 |--------|------|----------|
 | bronze | `data/bronze/league_entries/`, `player_matches/`, `matches/` | Raw API JSON, untouched |
 | bronze | `data/bronze/my_history/`, `ddragon/` | My match-id list; cached Data Dragon champion data |
+| bronze | `data/bronze/players/<label>/<platform>/` | One match-id list per account of a labelled player |
 | silver | `data/silver/player_games.parquet` | One row per player-game: tier, patch, position, champion, win |
 | silver | `data/silver/my_games.parquet` | One row per game I played, with both teams' comp classes |
 | gold   | `data/gold/*.csv`, `model_odds.json` | Role shares, model estimates, my win-rate tables |
