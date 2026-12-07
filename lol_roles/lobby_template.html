@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lobby rubric</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0e13; --surface-1: #11161d; --surface-2: #18202a; --line: #263240;
+    --text-primary: #eef1f4; --text-secondary: #9aa6b2; --gold: #c8aa6e;
+    --series-1: #338ced; --good: #0aac23; --critical: #dc3c3d; --warn: #e0a526;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text-primary);
+         font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  header { padding: 24px 32px 10px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 26px; color: var(--gold); font-weight: 600; letter-spacing: .5px; }
+  .sub { color: var(--text-secondary); margin-top: 4px; font-size: 13px; }
+  main { padding: 12px 32px 48px; max-width: 1280px; }
+  section { background: var(--surface-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-top: 16px; }
+  h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+  h3 { font-size: 12px; margin: 4px 0 8px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: .8px; }
+  .note { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 10px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 12px 0;
+         position: sticky; top: 0; background: var(--bg); z-index: 5; border-bottom: 1px solid var(--line); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { background: var(--surface-2); color: var(--text-secondary); border: 1px solid var(--line); border-radius: 999px;
+          padding: 5px 14px; cursor: pointer; font: inherit; font-size: 13px; }
+  .chip[aria-pressed="true"] { color: var(--text-primary); border-color: var(--gold); background: #2a2417; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  input, select { background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--line); border-radius: 6px;
+                  padding: 5px 8px; font: inherit; font-size: 13px; }
+  .slots input, .bans input { width: 100%; min-width: 0; }
+  section { overflow-x: auto; }
+  input.bad { border-color: var(--critical); }
+  input.ok { border-color: #3a5a3f; }
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .slots { display: grid; grid-template-columns: 74px 104px 1fr; gap: 6px 8px; align-items: center; }
+  .slots .pk { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .slots .pk b { color: var(--text-primary); }
+  .slots select.dup { border-color: var(--critical); }
+  .slots .mine-row { color: var(--gold); }
+  .timing { margin-top: 10px; padding: 10px 14px; border-radius: 8px; background: var(--surface-2); border-left: 3px solid var(--series-1); }
+  .slots label { color: var(--text-secondary); font-size: 12.5px; }
+  .slots .you { color: var(--gold); font-weight: 600; font-size: 13px; padding: 5px 8px; border: 1px dashed var(--gold); border-radius: 6px; }
+  .bans { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .status { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: var(--surface-2); border-left: 3px solid var(--gold); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--text-secondary); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .6px;
+       border-bottom: 1px solid var(--line); padding: 6px 8px; }
+  td { padding: 6px 8px; border-bottom: 1px solid #1a222c; vertical-align: top; }
+  tr.off td { opacity: .38; }
+  tr.top td:first-child { box-shadow: inset 3px 0 var(--gold); }
+  .num { text-align: right; }
+  .pos { color: var(--good); } .neg { color: var(--critical); }
+  .tier { display: inline-block; width: 22px; text-align: center; border-radius: 4px; font-weight: 700; font-size: 12px; }
+  .tS { background: #c8aa6e; color: #111; } .tA { background: #338ced; color: #fff; } .tB { background: #3a4756; }
+  .tC { background: #2a2f36; color: var(--text-secondary); } .tD { background: #1c1f24; color: #6b7785; }
+  .parts { display: flex; flex-wrap: wrap; gap: 4px; }
+  .part { font-size: 11.5px; padding: 1px 6px; border-radius: 4px; background: var(--surface-2); color: var(--text-secondary); white-space: nowrap; }
+  .part b { font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .mine td { background: #1d1a12; }
+  ol.rules { margin: 6px 0 0; padding-left: 20px; } ol.rules li { margin: 4px 0; }
+  details summary { cursor: pointer; color: var(--text-secondary); }
+  .weights { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; font-size: 12.5px; color: var(--text-secondary); }
+  .weights input { width: 64px; }
+  .muted { color: var(--text-secondary); }
+  @media (max-width: 900px) { .board, .grid2 { grid-template-columns: 1fr; } main, header { padding-left: 14px; padding-right: 14px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Lobby rubric</h1>
+  <div class="sub" id="sub"></div>
+</header>
+<main>
+  <div class="bar">
+    <div><h3 style="margin:0 0 4px">I was given</h3>
+      <div class="chips" id="roleChips" role="group" aria-label="Assigned role"></div></div>
+    <div><h3 style="margin:0 0 4px">Side</h3>
+      <div class="chips" id="sideChips" role="group" aria-label="Side"></div></div>
+    <div><h3 style="margin:0 0 4px">My pick</h3>
+      <div class="chips" id="pickChips" role="group" aria-label="My pick number"></div></div>
+    <button class="chip" id="clear" type="button">Clear lobby</button>
+    <span class="muted" style="font-size:12.5px">Set your side and pick slot, fill in your teammates' roles (shown in champ select), then type bans and picks as they lock in.
+      Enemy roles fill in from each champion's usual role; correct them if needed. Traded picks? Change My pick.</span>
+  </div>
+
+  <section>
+    <h2>Lobby</h2>
+    <div class="board">
+      <div><h3>Your team</h3><div class="slots" id="allySlots"></div></div>
+      <div><h3>Enemy team</h3><div class="slots" id="enemySlots"></div></div>
+    </div>
+    <h3 style="margin-top:14px">Bans (both teams)</h3>
+    <div class="bans" id="banSlots"></div>
+    <div class="timing" id="timing"></div>
+    <div class="status" id="status"></div>
+    <datalist id="champs"></datalist>
+  </section>
+
+  <section>
+    <h2>Ban</h2>
+    <p class="note">The win-rate points a ban saves you per game, on average: how often the champion ends up on the enemy team
+      times how much your champion's win rate drops when it does (small samples shrunk towards the champion's general strength).
+      Bans are small edges, a few tenths of a point each, so spend yours on the top of this list.</p>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+      <label class="muted">Ban for <select id="banFor"></select></label>
+      <label class="muted"><input type="checkbox" id="laneOnly"> bot lane threats only</label>
+    </div>
+    <p class="note" id="banTip" style="margin-top:0"></p>
+    <table><thead><tr><th>#</th><th>Ban</th><th>Usual role</th><th class="num">Your champ's WR vs it</th><th class="num">Adjusted effect</th>
+      <th class="num">In game when open</th><th class="num">Pts saved</th></tr></thead><tbody id="banBody"></tbody></table>
+  </section>
+
+  <section>
+    <h2>Pick</h2>
+    <p class="note">Your pool ranked for this lobby. Score ≈ expected win rate (the pieces are added, so read it as a ranking, not a promise): base (current patches) + your own record + lane-partner synergy
+      + matchups vs enemy picks + comp fit + variety + a blind-pick penalty scaled by how likely an enemy bot laner still picks after your slot.
+      Greyed rows are banned or taken.</p>
+    <table><thead><tr><th>#</th><th>Champion</th><th>Tier</th><th class="num">Score</th><th>Why</th><th class="num">Played / target</th></tr></thead>
+      <tbody id="pickBody"></tbody></table>
+    <details style="margin-top:10px"><summary>Weights</summary>
+      <div class="weights">
+        <label>Your record × <input type="number" id="wMe" value="1" step="0.25" min="0"></label>
+        <label>Variety (pts at full gap) <input type="number" id="wVar" value="2" step="0.5" min="0"></label>
+        <label>Chance an enemy laner who picks after you counters you <input type="number" id="wBlind" value="0.5" step="0.05" min="0" max="1"></label>
+        <label>Non-lane enemy matchup weight <input type="number" id="wOff" value="0.5" step="0.1" min="0" max="1"></label>
+      </div></details>
+  </section>
+
+  <section>
+    <h2>Rubric</h2>
+    <div class="grid2">
+      <div><h3>Before picks (bans)</h3><ol class="rules" id="rulesBan"></ol></div>
+      <div><h3>Your pick</h3><ol class="rules" id="rulesPick"></ol></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tier list (from your data)</h2>
+    <p class="note" id="tierNote"></p>
+    <div class="grid2">
+      <div><h3>Support</h3><table><thead><tr><th>Tier</th><th>Champion</th><th class="num">WR (adj)</th><th class="num">Pick</th><th class="num">Ban</th></tr></thead><tbody id="tierU"></tbody></table></div>
+      <div><h3>ADC</h3><table><thead><tr><th>Tier</th><th>Champion</th><th class="num">WR (adj)</th><th class="num">Pick</th><th class="num">Ban</th></tr></thead><tbody id="tierB"></tbody></table></div>
+    </div>
+  </section>
+</main>
+<script>
+const D = __DATA__;
+const ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
+const RL = {TOP: "Top", JUNGLE: "Jungle", MIDDLE: "Mid", BOTTOM: "ADC", UTILITY: "Support"};
+const PARTNER = {UTILITY: "BOTTOM", BOTTOM: "UTILITY"};
+const TIERS = ["S", "A", "B", "C", "D"];
+const SP = D.spotlight;
+const norm = s => (s || "").toLowerCase().replace(/[^a-z]/g, "");
+const byNorm = Object.fromEntries(D.champions.map(c => [norm(c), c]));
+const $ = id => document.getElementById(id);
+const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
+const pts = x => (x >= 0 ? "+" : "") + (x * 100).toFixed(1);
+const cls = x => x > 0.0005 ? "pos" : x < -0.0005 ? "neg" : "";
+let role = "UTILITY";
+
+$("title").textContent = `${SP} lobby rubric`;
+$("sub").textContent = `${D.games.toLocaleString()} ranked games, Silver–Diamond NA, patches ${D.patches[0]}–${D.patches.at(-1)} ` +
+  `(tiers and base win rates from ${D.recent.join(", ")}). Built ${D.built}.`;
+$("champs").innerHTML = D.champions.map(c => `<option value="${c}">`).join("");
+
+const ORDER = ["B1", "R1", "R2", "B2", "B3", "R3", "R4", "B4", "B5", "R5"];
+const ORD = n => ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"][n];
+let side = "B", myPick = 1;
+const slotsOf = sd => ORDER.filter(x => x[0] === sd);           // e.g. ["B1","B2",...] in pick order
+const overall = slot => ORDER.indexOf(slot);                       // 0-based overall pick number
+
+function makeInput(id, label, onInput = update) {
+  const i = document.createElement("input");
+  i.id = id; i.setAttribute("list", "champs"); i.setAttribute("aria-label", label); i.autocomplete = "off";
+  i.addEventListener("input", onInput);
+  return i;
+}
+function roleSelect(id, label) {
+  const s = document.createElement("select");
+  s.id = id; s.setAttribute("aria-label", label);
+  s.innerHTML = `<option value="">Role…</option>` + ROLES.map(r => `<option value="${r}">${RL[r]}</option>`).join("");
+  s.addEventListener("input", update);
+  return s;
+}
+function buildSlots() {
+  const keep = {};
+  document.querySelectorAll(".slots input, .slots select:not(:disabled)").forEach(el => keep[el.dataset.key] = el.value);
+  const enemySide = side === "B" ? "R" : "B";
+  for (const [team, sd] of [["ally", side], ["enemy", enemySide]]) {
+    const box = $(team + "Slots"); box.innerHTML = "";
+    slotsOf(sd).forEach((slot, i) => {
+      const me = team === "ally" && i + 1 === myPick;
+      const pk = document.createElement("div"); pk.className = "pk" + (me ? " mine-row" : "");
+      pk.innerHTML = `<b>${slot}</b> · ${ORD(overall(slot))}`; box.append(pk);
+      const sel = roleSelect(`${team}_role_${i}`, `${team} pick ${slot} role`); sel.dataset.key = `${team}_role_${i}`;
+      if (me) { sel.value = role; sel.disabled = true; } else sel.value = keep[sel.dataset.key] || "";
+      box.append(sel);
+      if (me) { const y = document.createElement("div"); y.className = "you"; y.textContent = "You"; box.append(y); }
+      else {
+        const inp = makeInput(`${team}_champ_${i}`, `${team} pick ${slot} champion`, () => autoRole(team, i));
+        inp.dataset.key = `${team}_champ_${i}`; inp.value = keep[inp.dataset.key] || ""; box.append(inp);
+      }
+    });
+  }
+}
+// Enemy roles aren't shown in champ select: fill the role from the champion's usual position if that role is free.
+function autoRole(team, i) {
+  const c = byNorm[norm($(`${team}_champ_${i}`).value)], sel = $(`${team}_role_${i}`);
+  if (c && !sel.value) {
+    const used = new Set([...Array(5).keys()].filter(j => j !== i).map(j => $(`${team}_role_${j}`).value));
+    if (!used.has(D.main_pos[c])) sel.value = D.main_pos[c];
+  }
+  update();
+}
+const bansBox = $("banSlots");
+for (let i = 0; i < 10; i++) bansBox.append(makeInput("ban_" + i, `Ban ${i + 1}`));
+
+function read(id) {
+  const el = $(id); if (!el) return null;
+  const v = el.value.trim(); el.classList.remove("bad", "ok");
+  if (!v) return null;
+  const c = byNorm[norm(v)];
+  el.classList.add(c ? "ok" : "bad");
+  return c || null;
+}
+function lobby() {
+  const ally = {}, enemy = {}, extraEnemy = [], rows = {ally: [], enemy: []};
+  const enemySide = side === "B" ? "R" : "B";
+  for (const [team, sd] of [["ally", side], ["enemy", enemySide]]) {
+    const seen = {};
+    slotsOf(sd).forEach((slot, i) => {
+      const me = team === "ally" && i + 1 === myPick;
+      const sel = $(`${team}_role_${i}`), r = sel.value || null;
+      const champ = me ? null : read(`${team}_champ_${i}`);
+      sel.classList.toggle("dup", !!r && !!seen[r]); if (r) seen[r] = true;
+      rows[team].push({slot, n: overall(slot), role: r, champ, me});
+      if (me || !champ) return;
+      if (team === "ally") { if (r) ally[r] = champ; }
+      else if (r) enemy[r] = champ; else extraEnemy.push(champ);
+    });
+  }
+  const bans = [...Array(10).keys()].map(i => read("ban_" + i)).filter(Boolean);
+  const mine = overall(side + myPick);
+  // Enemy picks you won't see before locking in, and the chance an unrevealed enemy bot laner is among them.
+  const hidden = rows.enemy.filter(r => !r.champ), after = hidden.filter(r => r.n > mine).length;
+  const knownLane = ["BOTTOM", "UTILITY"].filter(r => enemy[r]).length, u = 2 - knownLane, h = hidden.length;
+  const choose2 = x => x * (x - 1) / 2;
+  const pCounter = h === 0 || u === 0 ? 0 : u === 1 ? after / h : 1 - (h >= 2 ? choose2(h - after) / choose2(h) : 1 - after / h);
+  return {ally, enemy, extraEnemy, bans, rows, mine, after, pCounter};
+}
+function counts(list) {
+  const c = {Tank: 0, Fighter: 0, Assassin: 0, Mage: 0, Marksman: 0, Support: 0};
+  list.forEach(n => { const a = D.archetype[n]; if (a in c) c[a]++; });
+  return c;
+}
+const W = () => ({me: +$("wMe").value, vari: +$("wVar").value / 100, blind: +$("wBlind").value, off: +$("wOff").value});
+
+function score(e, L) {
+  const w = W(), parts = [];
+  let s = e.base;
+  parts.push(["base", e.base, true]);
+  if (e.tier !== e.data_tier && TIERS.includes(e.tier) && TIERS.includes(e.data_tier)) {
+    const t = (TIERS.indexOf(e.data_tier) - TIERS.indexOf(e.tier)) * 0.005; s += t; parts.push(["tier override", t]);
+  }
+  if (e.my_games) { const m = e.my_delta * w.me; s += m; parts.push([`you ${e.my_wins}/${e.my_games}`, m]); }
+  const partner = L.ally[PARTNER[role]];
+  if (partner) { const v = e.synergy[partner] || 0; s += v; parts.push([`with ${partner}`, v]); }
+  for (const r of ROLES) {
+    const n = L.enemy[r]; if (!n) continue;
+    const lane = r === "BOTTOM" || r === "UTILITY";
+    const v = (e.matchup[n] || 0) * (lane ? 1 : w.off);
+    if (Math.abs(v) >= 0.001) { s += v; parts.push([`vs ${n}`, v]); }
+  }
+  L.extraEnemy.forEach(n => { const v = (e.matchup[n] || 0) * w.off; if (Math.abs(v) >= 0.001) { s += v; parts.push([`vs ${n}`, v]); } });
+  const allies = Object.values(L.ally).filter(Boolean), enemies = [...Object.values(L.enemy), ...L.extraEnemy].filter(Boolean);
+  if (allies.length >= 3) {
+    const k = counts(allies).Tank === 0 ? "no_frontline" : "frontline";
+    const v = e.context[k] || 0; s += v; parts.push([D.contexts[k].replace("Your team has", "team:"), v]);
+  }
+  if (enemies.length >= 3) {
+    const c = counts(enemies);
+    const keys = [c.Tank >= 2 && "enemy_engage", c.Fighter + c.Assassin >= 3 && "enemy_dive", c.Mage + c.Marksman >= 3 && "enemy_poke"].filter(Boolean);
+    keys.forEach(k => { const v = e.context[k] || 0; s += v; parts.push([k.replace("enemy_", "vs ") + " comp", v]); });
+  }
+  const gap = Math.max(0, e.target_share - e.recent_share);
+  if (gap > 0 && e.target_share > 0) { const v = w.vari * gap / e.target_share; s += v; parts.push(["variety", v]); }
+  if (L.pCounter > 0) { const v = w.blind * L.pCounter * e.blind_risk; s += v; parts.push([`blind (${pct(L.pCounter, 0)} a laner picks after you)`, v]); }
+  return {s, parts};
+}
+
+function update() {
+  const L = lobby();
+  const taken = new Set([...Object.values(L.ally), ...Object.values(L.enemy), ...L.extraEnemy].filter(Boolean));
+  timing(L);
+  const banned = new Set(L.bans);
+  const pool = D.pool[role] || [];
+
+  // Status line about the spotlight champion.
+  const allySP = Object.entries(L.ally).find(([, n]) => n === SP);
+  const enemySP = Object.entries(L.enemy).find(([, n]) => n === SP) || (L.extraEnemy.includes(SP) ? ["?", SP] : null);
+  let st;
+  if (banned.has(SP)) st = `<b>${SP} is banned.</b> Pivot: the top available row in Pick.`;
+  else if (enemySP) st = `<b>Enemy ${RL[enemySP[0]] || ""} took ${SP}.</b> Pivot, and the Pick list already counts the ${SP} matchup.`;
+  else if (allySP) st = `<b>Your ${RL[allySP[0]]} took ${SP}.</b> ` + (allySP[0] === PARTNER[role]
+      ? `They're your lane partner, so the Pick list now scores the synergy with ${SP}.` : "Pick from the rest of your pool.");
+  else st = `<b>${SP} is open.</b> ` + (role === "UTILITY" ? "Blind-pickable support." : `${SP} ADC: check the score against your other ADCs.`);
+  $("status").innerHTML = st;
+
+  // Ban table.
+  const banFor = $("banFor").value || SP;
+  const e = banFor === "__pool" ? poolBans(pool) : pool.find(x => x.champion === banFor) || pool[0];
+  const early = L.after >= 3;
+  $("banTip").innerHTML = early
+    ? `You pick early (${L.after} enemy picks after you): ban for the champion you'll blind-pick and protect its lane, so try “bot lane threats only”.`
+    : `You pick late (${L.after} enemy pick${L.after === 1 ? "" : "s"} after you): you can dodge bad matchups at pick time, so ban for “Whole pool” instead of one champion.`;
+  const rows = (e ? e.bans : []).filter(b => !banned.has(b.name) && !taken.has(b.name) && b.ban_value > 0)
+    .filter(b => !$("laneOnly").checked || b.main_pos === "BOTTOM" || b.main_pos === "UTILITY").slice(0, 8);
+  const poolNames = new Set(pool.map(x => x.champion));
+  $("banBody").innerHTML = rows.map((b, i) => `<tr class="${i < 1 ? "top" : ""}"><td>${i + 1}</td><td>${b.name}${poolNames.has(b.name) ? ' <span class="muted">(in your pool)</span>' : ""}</td>
+    <td>${RL[b.main_pos] || b.main_pos}</td><td class="num">${pct(b.raw_wr)} <span class="muted">(${b.games})</span></td>
+    <td class="num ${cls(b.delta)}">${pts(b.delta)}</td><td class="num">${pct(b.in_game)}</td><td class="num"><b>${(b.ban_value * 100).toFixed(2)}</b></td></tr>`).join("")
+    || `<tr><td colspan="7" class="muted">Nothing left worth banning.</td></tr>`;
+
+  // Pick table.
+  const scored = pool.map(e => {
+    const why = banned.has(e.champion) ? "banned" : taken.has(e.champion) ? "taken" : null;
+    return {e, why, ...score(e, L)};
+  }).sort((a, b) => (!!a.why - !!b.why) || b.s - a.s);
+  $("pickBody").innerHTML = scored.map((r, i) => `<tr class="${r.why ? "off" : i === 0 ? "top" : ""}">
+    <td>${r.why ? "–" : i + 1}</td><td><b>${r.e.champion}</b> <span class="muted">${r.e.style}</span>${r.why ? ` <span class="neg">${r.why}</span>` : ""}</td>
+    <td><span class="tier t${r.e.tier}">${r.e.tier}</span></td><td class="num"><b>${pct(r.s)}</b></td>
+    <td><div class="parts">${r.parts.map(([k, v, abs]) => `<span class="part">${k} <b class="${abs ? "" : cls(v)}">${abs ? pct(v) : pts(v)}</b></span>`).join("")}</div></td>
+    <td class="num">${pct(r.e.recent_share, 0)} / ${pct(r.e.target_share, 0)}</td></tr>`).join("");
+}
+
+// Ban list for a late pick: average ban value across every pool champion in the role.
+function poolBans(pool) {
+  const agg = {};
+  pool.forEach(p => p.bans.forEach(b => {
+    const a = agg[b.name] ||= {...b, ban_value: 0, delta: 0, raw_wr: 0, games: 0};
+    a.ban_value += b.ban_value / pool.length; a.delta += b.delta / pool.length;
+    a.raw_wr += b.raw_wr * b.games; a.games += b.games;
+  }));
+  return {bans: Object.values(agg).map(a => ({...a, raw_wr: a.games ? a.raw_wr / a.games : 0})).sort((x, y) => y.ban_value - x.ban_value)};
+}
+function timing(L) {
+  const before = ORDER.slice(0, L.mine).join(", ") || "nobody";
+  const partnerRow = L.rows.ally.find(r => r.role === PARTNER[role]);
+  let partner = "";
+  if (partnerRow) partner = partnerRow.n < L.mine
+    ? ` Your ${RL[PARTNER[role]]} picks before you (${partnerRow.slot})${partnerRow.champ ? `: ${partnerRow.champ}, synergy is in the scores.` : ", so wait for their pick and the synergy is scored."}`
+    : ` Your ${RL[PARTNER[role]]} picks after you (${partnerRow.slot}): pick something that works with most partners, or ask what they'll play.`;
+  const risk = L.pCounter >= 0.6 ? "high" : L.pCounter >= 0.25 ? "some" : L.pCounter > 0 ? "low" : "none";
+  $("timing").innerHTML = `<b>You pick ${side}${myPick}, ${ORD(L.mine)} of 10.</b> Picks before you: ${before}. ` +
+    `<b>${L.after}</b> enemy pick${L.after === 1 ? "" : "s"} still hidden after yours: chance an enemy bot laner counters you is <b>${risk}</b> (${pct(L.pCounter, 0)} that one picks after you).` + partner;
+}
+
+function rules() {
+  const u = D.pool.UTILITY || [], b = D.pool.BOTTOM || [];
+  const sU = u.find(x => x.champion === SP), sB = b.find(x => x.champion === SP);
+  const top = (e, n = 3) => e ? e.bans.slice(0, n).map(x => x.name).join(", ") : "–";
+  const lane = e => e ? e.bans.filter(x => x.main_pos === "BOTTOM" || x.main_pos === "UTILITY").slice(0, 3).map(x => x.name).join(", ") : "–";
+  const safest = list => [...list].sort((a, b) => b.blind_risk - a.blind_risk).slice(0, 3).map(x => x.champion).join(", ");
+  const best = list => [...list].filter(x => x.champion !== SP).sort((a, b) => b.base - a.base).slice(0, 3).map(x => x.champion).join(", ");
+  const ctxTop = (list, k, worst = false) => [...list].sort((a, b) => worst ? (a.context[k] || 0) - (b.context[k] || 0) : (b.context[k] || 0) - (a.context[k] || 0))
+    .slice(0, worst ? 2 : 3).map(x => x.champion).join(", ");
+  const common = r => new Set(D.tiers[r].filter(t => t.pick_rate >= 0.02).map(t => t.name));
+  const synTop = (e, n = 3) => e ? Object.entries(e.synergy).filter(([k]) => common(PARTNER[e === sU ? "UTILITY" : "BOTTOM"]).has(k)).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k).join(", ") : "–";
+  $("rulesBan").innerHTML = `
+    <li><b>${SP} support:</b> ban ${top(sU)}. Lane-only: ${lane(sU)}.</li>
+    <li><b>${SP} ADC:</b> ban ${top(sB)}. Lane-only: ${lane(sB)}. (Only ${sB ? sB.games : 0} ${SP} ADC games, so these lean on general strength.)</li>
+    <li>Not playing ${SP}? Switch “Ban for” to the champion you're likeliest to play; each has its own list.</li>
+    <li>Don't ban ${SP} yourself: she's your main (${sU ? pct(sU.base) : "–"} base as support, you're ${sU ? sU.my_wins + "/" + sU.my_games : "–"} on her).</li>`;
+  $("rulesPick").innerHTML = `
+    <li><b>${SP} open, enemy bot lane unknown:</b> take ${SP} if she's the top Pick row. Safest blind picks in your support pool: ${safest(u)}; ADC pool: ${safest(b)}.</li>
+    <li><b>${SP} banned or taken by the enemy:</b> support pivots, strongest this patch: ${best(u)}. ADC pivots: ${best(b)}.</li>
+    <li><b>Your ADC picks first:</b> enter them; ${SP} support pairs best with ${synTop(sU)} (among common ADCs).</li>
+    <li><b>You're on ADC (~1 in 4 games):</b> ${SP} ADC pairs best with ${synTop(sB)} as support (among common supports); otherwise use the ADC ranking.</li>
+    <li><b>Team has no tank after 3 allies:</b> comp fit favours ${ctxTop(u, "no_frontline")} and marks down ${ctxTop(u, "no_frontline", true)} (your own record is weakest with no frontline).</li>
+    <li><b>Enemy dive (3+ fighters/assassins):</b> ${ctxTop(u, "enemy_dive")} on support, ${ctxTop(b, "enemy_dive")} on ADC. <b>Enemy poke:</b> ${ctxTop(u, "enemy_poke")} / ${ctxTop(b, "enemy_poke")}.</li>
+    <li><b>Variety:</b> champions you've played under their target share in your last games get up to +${$("wVar").value} pts, so Galio, Braum, Nami and the rest come up some of the time.</li>`;
+}
+
+function tiers() {
+  const mine = new Set([...(D.pool.UTILITY || []), ...(D.pool.BOTTOM || [])].map(x => x.champion));
+  for (const [r, id] of [["UTILITY", "tierU"], ["BOTTOM", "tierB"]]) {
+    $(id).innerHTML = D.tiers[r].filter(t => t.pick_rate >= 0.01 || mine.has(t.name)).slice(0, 30).map(t =>
+      `<tr class="${mine.has(t.name) ? "mine" : ""}"><td><span class="tier t${t.tier}">${t.tier}</span>${t.override ? ' <span class="muted">set</span>' : ""}</td>
+       <td>${t.name}</td><td class="num">${pct(t.wr_adj)}</td><td class="num">${pct(t.pick_rate)}</td><td class="num">${pct(t.ban_rate)}</td></tr>`).join("");
+  }
+  $("tierNote").textContent = `Tiers come from each champion's win rate on the newest patches (${D.recent.join(", ")}), shrunk towards its longer-run rate so small samples can't jump to S: ` +
+    `top 10% S, next 20% A, middle 40% B, then C and D. Champions picked in at least 1% of games, plus your pool (highlighted). ` +
+    `Hand-set tiers from tier_overrides.csv show “set”. Re-run collect, draft_data and lobby each patch to refresh.`;
+}
+
+function setRole(r) {
+  role = r;
+  document.querySelectorAll("#roleChips .chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.role === r));
+  $("banFor").innerHTML = (D.pool[r] || []).map(e => `<option ${e.champion === SP ? "selected" : ""}>${e.champion}</option>`).join("") +
+    `<option value="__pool">Whole pool (late pick)</option>`;
+  buildSlots(); update();
+}
+$("roleChips").innerHTML = ["UTILITY", "BOTTOM"].map(r => `<button class="chip" type="button" data-role="${r}">${RL[r]}</button>`).join("");
+document.querySelectorAll("#roleChips .chip").forEach(c => c.addEventListener("click", () => setRole(c.dataset.role)));
+["banFor", "laneOnly", "wMe", "wVar", "wBlind", "wOff"].forEach(id => $(id).addEventListener("input", () => { update(); rules(); }));
+$("clear").addEventListener("click", () => { document.querySelectorAll("main input[list], .slots select:not(:disabled)").forEach(i => i.value = ""); update(); });
+function drawDraftChips() {
+  $("sideChips").innerHTML = [["B", "Blue (first pick)"], ["R", "Red"]].map(([k, t]) =>
+    `<button class="chip" type="button" data-side="${k}" aria-pressed="${k === side}">${t}</button>`).join("");
+  $("pickChips").innerHTML = slotsOf(side).map((slot, i) =>
+    `<button class="chip" type="button" data-pick="${i + 1}" aria-pressed="${i + 1 === myPick}" title="${ORD(overall(slot))} pick overall">${slot} · ${ORD(overall(slot))}</button>`).join("");
+  document.querySelectorAll("#sideChips .chip").forEach(c => c.addEventListener("click", () => { side = c.dataset.side; resetSlots(); }));
+  document.querySelectorAll("#pickChips .chip").forEach(c => c.addEventListener("click", () => { myPick = +c.dataset.pick; drawDraftChips(); buildSlots(); update(); }));
+}
+function resetSlots() { document.querySelectorAll(".slots input, .slots select").forEach(el => el.value = ""); drawDraftChips(); buildSlots(); update(); }
+drawDraftChips(); rules(); tiers(); setRole("UTILITY");
+</script>
+</body>
+</html>

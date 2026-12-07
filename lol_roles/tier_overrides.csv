@@ -1,0 +1,7 @@
+# Hand-set tiers that sit on top of the data-driven tier list (lobby.py), e.g. from a current tier-list video.
+# role: TOP, JUNGLE, MIDDLE, BOTTOM or UTILITY. tier: S, A, B, C or D. Remove the leading # to use a row.
+# Each step above the data's own tier adds 0.5 win-rate points in the picker (each step below takes 0.5 off).
+# Delete rows once a patch is out of date: the data-driven tiers update every time you re-run collect + lobby.
+role,champion,tier
+# UTILITY,Nami,S
+# BOTTOM,Jinx,S

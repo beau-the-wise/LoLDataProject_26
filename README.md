@@ -192,6 +192,33 @@ adds the extra columns at the end.
 
 To open a `.pbix`, your brother needs Power BI Desktop (free, Windows). The HTML file has no such requirement.
 
+## Project 3: lobby rubric (bans, picks and pivots for your pool)
+
+```powershell
+python -m lol_roles.draft_data     # all 10 picks + bans of every downloaded game -> silver/draft_*.parquet
+python -m lol_roles.lobby          # rubric for --label me; --spotlight Senna by default
+```
+
+Open `data/gold/players/me/me_lobby_rubric.html` in champ select (one file, works offline). Pick your assigned role,
+your side (Blue = first pick) and your pick slot (B1 = 1st; R1–R2 = 2nd–3rd; B2–B3; R3–R4; B4–B5; R5 = 10th). Set your
+teammates' roles, then type bans and picks as they lock in. Enemy roles fill in from each champion's usual position. It ranks:
+
+- **Bans** for the champion you plan to play (Senna support and Senna ADC each get their own list): win-rate points
+  saved per game = P(champion on the enemy team) × your champion's win-rate drop when it is.
+- **Picks** from your pool (`lol_roles/lobby_pool.csv`): base win rate on the newest patches + your own record +
+  lane-partner synergy + matchups vs enemy picks + comp fit (frontline / enemy engage, dive, poke) + a variety bonus
+  for champions you've played under their `target_share` + a blind-pick penalty scaled by the chance that an enemy
+  bot laner picks after your slot (100% at B1 with nothing revealed, 0% at R5).
+- **Pick order:** early slots get a "ban for the champion you'll blind-pick" tip; late slots get "Whole pool" bans
+  (average ban value across your pool), since you can dodge bad matchups when you pick. It also says whether your
+  lane partner picks before or after you. Riot's match data has no pick order, so this part is reasoning, not fitted data.
+- **Tier list:** data-driven S–D per role from the newest `--tier-patches` patches (default 3), refreshed every run.
+  Hand-set tiers (from a current tier-list video, say) go in `lol_roles/tier_overrides.csv`.
+
+All small samples are shrunk towards sensible priors, so a 4-0 record can't top a list. The pieces are added, so read the
+score as a ranking, not a promise. Senna ADC has only a few hundred games in the sample, so her ADC numbers lean
+on general champion strength. Re-run `collect`, `draft_data` and `lobby` each patch.
+
 ## Data layout (medallion: bronze → silver → gold)
 
 | Layer  | Path | Contents |

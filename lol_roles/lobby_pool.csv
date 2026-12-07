@@ -1,0 +1,22 @@
+# Your champion pool for the lobby rubric (lobby.py). Edit freely, then re-run python -m lol_roles.lobby.
+# role: UTILITY (support) or BOTTOM (ADC). champion: display name as in the client (Miss Fortune, Kai'Sa).
+# target_share: roughly how often you WANT to play it in that role (each role should sum to about 1).
+#   Champions you have played less than their target recently get a small "variety" bonus in the picker.
+# style: shown in the page and used for the comp-fit hints (Enchanter, Engage, Peel tank, Ranged, Hypercarry, Lane bully, Utility).
+role,champion,target_share,style
+UTILITY,Senna,0.35,Ranged
+UTILITY,Nami,0.15,Enchanter
+UTILITY,Braum,0.10,Peel tank
+UTILITY,Leona,0.10,Engage
+UTILITY,Rell,0.10,Engage
+UTILITY,Galio,0.10,Peel tank
+UTILITY,Milio,0.05,Enchanter
+UTILITY,Lulu,0.05,Enchanter
+BOTTOM,Senna,0.25,Utility
+BOTTOM,Jinx,0.20,Hypercarry
+BOTTOM,Caitlyn,0.15,Lane bully
+BOTTOM,Ashe,0.15,Utility
+BOTTOM,Xayah,0.10,Hypercarry
+BOTTOM,Samira,0.05,Lane bully
+BOTTOM,Lucian,0.05,Lane bully
+BOTTOM,Miss Fortune,0.05,Lane bully
