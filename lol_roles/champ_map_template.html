@@ -1,0 +1,199 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Champion map</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a scouting map you read in a few seconds before queueing
+   IDEA a survey map: tiers are contour bands, champions are plotted sites, your pool is ringed
+   PICTURE per-role scatter, height = tier (SkillCapped first), left-right = blind safety
+   COLOUR land, contour brown bands, AP blue, AD magenta, Mixed brown; night = deep sea
+   TYPE Overpass 800 + Overpass
+   LAYOUT title row; role tabs and situation chips; map left, diagnosis and champion card right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3eef2);--mute:light-dark(#5b6b72,#93a8b1);--band:light-dark(#efeee0,#132833);--band2:light-dark(#f6f5ea,#0f222c);--contour:light-dark(#a8551b,#d9874a);--panel:light-dark(#ffffff,#122a35);--line:light-dark(#d9d6c3,#24414f);--ap:light-dark(#2a5fd6,#7fa6ff);--ad:light-dark(#d6127e,#ff6fb5);--mx:light-dark(#a8551b,#e0a06a);--good:light-dark(#1d7a4c,#5fd39a);--bad:light-dark(#b8322f,#ff8a80);--sea:light-dark(#bfe3ee,#173b4a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;margin:0}
+.wrap{max-width:1320px;margin:0 auto;padding:20px max(3vw,16px) 40px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:14px}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.05}
+.meta{color:var(--mute);font-size:14px;max-width:60ch}
+.tabs,.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tabs{margin-bottom:10px}
+button{font:inherit;color:inherit;cursor:pointer}
+.tab{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:800;font-size:17px}
+.tab small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab[aria-pressed=true] small{color:inherit;opacity:.8}
+.chips{margin-bottom:6px}
+.chip{background:transparent;border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;min-height:40px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--contour);border-color:var(--contour);color:#fff}
+.chip:focus-visible,.tab:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.grp{font-size:13px;color:var(--mute);margin:8px 0 4px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;margin-top:12px;align-items:start}
+.mapbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+.fig{position:relative;height:clamp(460px,64vh,680px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);padding:8px 6px 2px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.side{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h3{font-size:20px;margin-bottom:6px}
+.chk{display:grid;gap:6px;font-size:14px;margin:0;padding:0;list-style:none}
+.chk li{display:grid;grid-template-columns:1.3em minmax(0,1fr);gap:6px}
+.ok{color:var(--good);font-weight:800}.no{color:var(--bad);font-weight:800}
+.rank{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:14px}
+.rank li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer}
+.rank li:hover{background:var(--band)}
+.rank b{font-weight:600}
+.pool{border:1.5px solid var(--ink);border-radius:99px;padding:0 6px;font-size:12px;margin-left:6px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.tier{font-weight:800;font-size:13px;padding:1px 7px;border-radius:6px;background:var(--band);white-space:nowrap}
+.tier.sc{background:var(--contour);color:#fff}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font-size:14px;margin:8px 0}
+.dl dt{color:var(--mute)}.dl dd{margin:0;font-variant-numeric:tabular-nums}
+.sit{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.4em;gap:6px;align-items:center;font-size:13px}
+.sit .bar{position:relative;height:10px;background:var(--band);border-radius:3px}
+.sit .bar:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--mute)}
+.sit .bar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.mus{font-size:13px;display:grid;gap:2px;margin-top:6px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}.fig{height:520px}.tab{padding:6px 10px;font-size:15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1 id="title">Champion map</h1><div class="meta" id="meta"></div></div></header>
+<div class="tabs" id="tabs" role="group" aria-label="Role"></div>
+<div class="grp">What does this game need?</div>
+<div class="chips" id="needs" role="group" aria-label="Situation"></div>
+<div class="main">
+<div class="mapbox"><div class="fig"><svg id="map" role="img" aria-label="Champion map"></svg></div>
+<div class="legend"><span><i style="background:var(--ap)"></i>AP</span><span><i style="background:var(--ad)"></i>AD</span><span><i style="background:var(--mx)"></i>Mixed</span><span>■ tank</span><span>◯ ringed = your pool, bigger = more of your games</span><span>Height: tier (brown label = SkillCapped), higher within a band = higher win rate</span></div></div>
+<div class="side">
+<div class="card" id="diag"></div>
+<div class="card" id="list"></div>
+<div class="card" id="detail"><h3>Pick a champion</h3><p class="hint">Click any dot or list row for tiers, your record, matchups and situations.</p></div>
+</div></div>
+<p class="hint" id="foot"></p>
+</div>
+<script>
+{
+const D = __DATA__;
+const ROLES=[["TOP","Top"],["JUNGLE","Jungle"],["MIDDLE","Mid"],["BOTTOM","Bot"],["UTILITY","Support"]];
+const TIERS=["OP","S","A","B","C","D"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=x=>(x*100).toFixed(1)+"%";
+const tr=c=>TIERS.indexOf(c.tier);
+const score=c=>(5-tr(c))*3+(c.tier_src==="SkillCapped"?1:0)+(c.strength-.5)*100+(c.blind-.85)*15-(c.small_sample&&c.tier_src!=="SkillCapped"?2:0);
+const NEEDS=[["any","Anything strong",c=>0],["blind","Blind pick",c=>(c.blind-.85)*30],["tank","Tank / frontline",null,c=>c.tank],["ap","AP damage",null,c=>c.dmg!=="AD"],["ad","AD damage",null,c=>c.dmg!=="AP"]]
+  .concat(Object.entries(D.situations).map(([k,l])=>[k,l,c=>c.sits[k]??0]));
+let st={role:"BOTTOM",need:"any",sel:null};
+try{const s=JSON.parse(localStorage.getItem("champmap")||"{}");if(s.role)st.role=s.role;if(s.need)st.need=s.need}catch(e){}
+const save=()=>{try{localStorage.setItem("champmap",JSON.stringify({role:st.role,need:st.need}))}catch(e){}};
+const need=()=>NEEDS.find(n=>n[0]===st.need)||NEEDS[0];
+const fit=c=>{const n=need();if(n[3]&&!n[3](c))return null;return score(c)+(n[2]?n[2](c):0)};
+const champs=()=>D.champs.filter(c=>c.role===st.role);
+
+document.getElementById("title").textContent=`Champion map · patch ${D.patch}`;
+document.getElementById("meta").textContent=`SkillCapped tiers for ${D.sc_patch||"no patch yet"} (${D.sc_count} listed; the rest from data). Crawl: ${D.crawl[2].toLocaleString()} Silver–Diamond NA games, patches ${D.crawl[0]}–${D.crawl[1]}. Built ${D.built}.`;
+document.getElementById("foot").textContent="Situation chips add the champion's measured win-rate change in that situation (shrunk toward zero; most real effects are 1–3 points). Blind safety = share of its games not spent in lane matchups it wins under 45% of the time.";
+
+function tabs(){document.getElementById("tabs").innerHTML=ROLES.map(([k,l])=>{const r=D.record[k];return `<button class="tab" data-r="${k}" aria-pressed="${st.role===k}">${l}<small>${r?`you ${r[1]}-${r[0]-r[1]}`:""}</small></button>`}).join("");
+document.getElementById("needs").innerHTML=NEEDS.map(([k,l])=>`<button class="chip" data-n="${k}" aria-pressed="${st.need===k}">${esc(l)}</button>`).join("")}
+
+const svg=document.getElementById("map");
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight; if(!W||!H)return;
+  const cs=champs(), small=W<520, L=small?34:46, R=14, T=12, B=small?40:44;
+  const bands=TIERS.filter(t=>cs.some(c=>c.tier===t)), bh=(H-T-B)/bands.length;
+  const xs=cs.map(c=>c.blind), x0=Math.min(.6,Math.floor(Math.min(...xs)*20)/20), x1=1;
+  const X=v=>L+(v-x0)/(x1-x0)*(W-L-R);
+  const pos={};
+  bands.forEach((t,i)=>{const g=cs.filter(c=>c.tier===t).sort((a,b)=>a.strength-b.strength),n=g.length;
+    g.forEach((c,j)=>{pos[c.champion]=[X(c.blind),T+i*bh+bh-10-(n>1?j/(n-1):.5)*(bh-20)]})});
+  const col=c=>c.dmg==="AP"?"var(--ap)":c.dmg==="AD"?"var(--ad)":"var(--mx)";
+  const f=Object.fromEntries(cs.map(c=>[c.champion,fit(c)]));
+  const top=new Set(cs.filter(c=>f[c.champion]!==null).sort((a,b)=>f[b.champion]-f[a.champion]).slice(0,6).map(c=>c.champion));
+  let s="";
+  bands.forEach((t,i)=>{const y=T+i*bh,isSc=cs.some(c=>c.tier===t&&c.tier_src==="SkillCapped");
+    s+=`<rect x="${L}" y="${y}" width="${W-L-R}" height="${bh}" fill="var(${i%2?"--band2":"--band"})"/><line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--contour)" stroke-width=".8" stroke-dasharray="3 4"/>
+    <text x="${L-8}" y="${y+bh/2+5}" text-anchor="end" font-weight="800" font-size="${small?14:17}" fill="var(--contour)">${t}</text>`});
+  const ticks=[];for(let v=Math.ceil(x0*20)/20;v<=1.0001;v+=.05)ticks.push(+v.toFixed(2));
+  ticks.forEach((v,i)=>{if(small&&i%2)return;s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--line)" stroke-width=".6"/><text x="${X(v)}" y="${H-B+16}" text-anchor="middle" font-size="12" fill="var(--mute)">${Math.round(v*100)}%</text>`});
+  s+=`<text x="${L}" y="${H-6}" font-size="13" fill="var(--mute)">← counterpick only</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="13" fill="var(--mute)">safe to blind →</text>`;
+  const order=[...cs].sort((a,b)=>(a.in_pool-b.in_pool)||(a.my_games-b.my_games));
+  const boxes=[];const labels=[];
+  order.forEach(c=>{const [x,y]=pos[c.champion],r=5+Math.min(c.my_games,40)/6,dim=f[c.champion]===null||(st.need!=="any"&&!top.has(c.champion)&&!c.in_pool);
+    const d=st.need!=="any"&&need()[2]&&c.sits?(need()[2](c)):0;
+    const halo=d>=1?"var(--good)":d<=-1?"var(--bad)":"none";
+    const op=dim?.22:1, sel=st.sel===c.champion;
+    s+=`<g class="dot" data-c="${esc(c.champion)}" opacity="${op}" style="cursor:pointer">`;
+    if(halo!=="none"&&!dim)s+=`<circle cx="${x}" cy="${y}" r="${r+6}" fill="none" stroke="${halo}" stroke-width="2.5"/>`;
+    s+=c.tank?`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" rx="2" fill="${col(c)}"/>`:`<circle cx="${x}" cy="${y}" r="${r}" fill="${col(c)}"/>`;
+    if(c.in_pool)s+=`<circle cx="${x}" cy="${y}" r="${r+3}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    if(sel)s+=`<circle cx="${x}" cy="${y}" r="${r+9}" fill="none" stroke="var(--contour)" stroke-width="3"/>`;
+    s+=`<title>${esc(c.champion)} · ${c.tier} · ${pct(c.wr_raw)} over ${c.games}</title></g>`;
+    if(!dim&&(c.in_pool||c.tier_src==="SkillCapped"||top.has(c.champion)||sel||tr(c)<=1))labels.push([c,x,y,r]);});
+  labels.sort((a,b)=>(b[0].in_pool-a[0].in_pool)||(top.has(b[0].champion)-top.has(a[0].champion))||(tr(a[0])-tr(b[0])));
+  labels.forEach(([c,x,y,r])=>{const w=c.champion.length*7.4+4,h=15;
+    for(const [dx,anc] of [[r+5,"start"],[-(r+5),"end"]]){const bx=anc==="start"?x+dx:x+dx-w,by=y-h/2;
+      if(bx<L||bx+w>W-R)continue;
+      if(boxes.some(b=>bx<b[0]+b[2]&&bx+w>b[0]&&by<b[1]+b[3]&&by+h>b[1]))continue;
+      boxes.push([bx,by,w,h]);s+=`<text x="${x+dx}" y="${y+4.5}" text-anchor="${anc}" font-size="13" font-weight="${c.in_pool?800:600}" fill="var(--ink)" pointer-events="none">${esc(c.champion)}</text>`;break}});
+  svg.innerHTML=s;
+}
+svg.addEventListener("click",e=>{const g=e.target.closest(".dot");if(g){st.sel=g.dataset.c;render()}});
+
+function diag(){
+  const cs=champs(),P=cs.filter(c=>c.in_pool),out=cs.filter(c=>!c.in_pool).sort((a,b)=>score(b)-score(a));
+  const best=fn=>out.find(fn);
+  const checks=[
+    ["A blind pick (A tier+, safe to blind)",c=>tr(c)<=2&&c.blind>=.87],
+    ["An OP or S tier pick",c=>tr(c)<=1],
+    ...(st.role==="BOTTOM"?[]:[["A tank / frontline",c=>c.tank]]),
+    ...(st.role==="UTILITY"?[]:[["An AP option",c=>c.dmg!=="AD"],["An AD option",c=>c.dmg!=="AP"]]),
+    ["A counterpick (beats 3 matchups at 58%+)",c=>c.best.filter(b=>b[1]>=58).length>=3]];
+  const rows=checks.map(([l,fn])=>{const have=P.filter(fn).sort((a,b)=>score(b)-score(a))[0],add=have?null:best(fn);
+    return `<li><span class="${have?"ok":"no"}">${have?"✓":"✗"}</span><span>${esc(l)}: ${have?`<b>${esc(have.champion)}</b>`:add?`add <b class="pick" data-c="${esc(add.champion)}" style="cursor:pointer;text-decoration:underline">${esc(add.champion)}</b> (${add.tier})`:"none in data"}</span></li>`}).join("");
+  const adds=out.slice(0,3).map(c=>`<b class="pick" data-c="${esc(c.champion)}" style="cursor:pointer;text-decoration:underline">${esc(c.champion)}</b>`).join(", ");
+  document.getElementById("diag").innerHTML=`<h3>Your ${ROLES.find(r=>r[0]===st.role)[1].toLowerCase()} pool</h3>
+  <p class="hint" style="margin:0 0 8px">${P.length?P.map(c=>esc(c.champion)).join(", "):"No champion with 5+ games here yet."}</p><ul class="chk">${rows}</ul>
+  <p class="hint">Strongest champions you don't play yet: ${adds||"none"}.</p>`;
+}
+function list(){
+  const n=need(),cs=champs().filter(c=>fit(c)!==null).sort((a,b)=>fit(b)-fit(a)).slice(0,10);
+  const extra=c=>st.need==="blind"?`${Math.round(c.blind*100)}% safe`:n[2]&&c.sits&&st.need in D.situations?`${(c.sits[st.need]??0)>0?"+":""}${(c.sits[st.need]??0).toFixed(1)} pts`:pct(c.wr_raw);
+  document.getElementById("list").innerHTML=`<h3>Best for: ${esc(n[1].toLowerCase())}</h3><ol class="rank">${cs.map(c=>`<li data-c="${esc(c.champion)}"><span><b>${esc(c.champion)}</b>${c.in_pool?'<span class="pool">pool</span>':""}</span><span class="num">${extra(c)}</span><span class="tier ${c.tier_src==="SkillCapped"?"sc":""}">${c.tier}</span></li>`).join("")}</ol>`;
+}
+function detail(){
+  const c=champs().find(x=>x.champion===st.sel);const el=document.getElementById("detail");
+  if(!c){el.innerHTML=`<h3>Pick a champion</h3><p class="hint">Click any dot or list row for tiers, your record, matchups and situations.</p>`;return}
+  const sits=Object.entries(D.situations).filter(([k])=>k in c.sits).map(([k,l])=>{const v=c.sits[k],w=Math.min(Math.abs(v)/6,1)*50;
+    return `<div class="sit"><span>${esc(l)}</span><span class="bar"><i style="${v>=0?`left:50%;width:${w}%;background:var(--good)`:`right:50%;width:${w}%;background:var(--bad)`}"></i></span><span class="num">${v>0?"+":""}${v.toFixed(1)}</span></div>`}).join("");
+  const mu=a=>a.map(m=>`${esc(m[0])} ${m[1]}% (${m[2]})`).join(", ")||"not enough games";
+  el.innerHTML=`<h3>${esc(c.champion)} <span class="tier ${c.tier_src==="SkillCapped"?"sc":""}">${c.tier}</span></h3>
+  <dl class="dl"><dt>Tier source</dt><dd>${c.tier_src==="SkillCapped"?"SkillCapped "+esc(D.sc_patch):"Data (crawl percentile)"}${c.sc_tier?` · data says ${c.data_tier}`:""}${c.small_sample?" · small sample, capped at B":""}</dd>
+  <dt>Crawl</dt><dd>${pct(c.wr_raw)} over ${c.games.toLocaleString()} games · ${pct(c.pick_rate)} pick rate</dd>
+  <dt>Blind safety</dt><dd>${Math.round(c.blind*100)}%</dd><dt>Type</dt><dd>${c.dmg} · ${c.ranged?"ranged":"melee"} · ${esc(c.tags.replace("/"," / "))}</dd>
+  <dt>You</dt><dd>${c.my_games?`${c.my_wins}-${c.my_games-c.my_wins}`:"no games"}${c.in_pool?" · in your pool":""}</dd></dl>
+  <div class="mus"><span style="color:var(--good)">Good into: ${mu(c.best)}</span><span style="color:var(--bad)">Avoid: ${mu(c.worst)}</span></div>
+  <div class="grp">Win-rate change by situation (points)</div><div style="display:grid;gap:4px">${sits||'<span class="hint">Not enough games.</span>'}</div>`;
+}
+function render(){tabs();draw();diag();list();detail();save()}
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(b){st.role=b.dataset.r;st.sel=null;render()}});
+document.getElementById("needs").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(b){st.need=b.dataset.n;render()}});
+document.querySelector(".side").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b){st.sel=b.dataset.c;render()}});
+const ro=new ResizeObserver(draw);ro.observe(svg);
+render();
+}
+</script>
+</body>
+</html>

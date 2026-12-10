@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live champ select</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: glanceable in a 30-second pick timer, sits beside the client
+   IDEA a scout's field card from the champion map: same land and contour colours, one live reading
+   PICTURE the top three picks as large cards with their reasons, score bars under each
+   COLOUR land/sea night palette from the champion map, AP blue, AD magenta, contour brown for SkillCapped
+   TYPE Overpass 800 + Overpass
+   LAYOUT narrow column by default (fits ~420px beside the client); two columns when the window is wide */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3eef2);--mute:light-dark(#5b6b72,#93a8b1);--band:light-dark(#efeee0,#132833);--panel:light-dark(#ffffff,#122a35);--line:light-dark(#d9d6c3,#24414f);--contour:light-dark(#a8551b,#d9874a);--ap:light-dark(#2a5fd6,#7fa6ff);--ad:light-dark(#d6127e,#ff6fb5);--mx:light-dark(#a8551b,#e0a06a);--good:light-dark(#1d7a4c,#5fd39a);--bad:light-dark(#b8322f,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Overpass,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:12px 14px 28px}
+.hud{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;border-bottom:2px solid var(--contour);padding-bottom:8px;margin-bottom:10px}
+.hud h1{font-size:30px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+.hud .sub{color:var(--mute);font-size:14px}
+.timer{margin-left:auto;font-weight:800;font-size:26px;font-variant-numeric:tabular-nums}
+.status{padding:20px;border:1.5px dashed var(--line);border-radius:12px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:820px){.cols{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+h2{font-size:17px;margin:0 0 6px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--band);border:1px solid var(--line)}
+.chip.on{background:var(--contour);border-color:var(--contour);color:#fff}
+.top3{display:grid;gap:8px;margin-bottom:10px}
+.big{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--mx);border-radius:12px;padding:10px 12px}
+.big.AP{border-left-color:var(--ap)}.big.AD{border-left-color:var(--ad)}
+.big .h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.big .nm{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.big .why{font-size:13px;color:var(--mute);margin-top:3px}
+.tier{font-weight:800;font-size:12px;padding:1px 7px;border-radius:6px;background:var(--band);white-space:nowrap}
+.tier.sc{background:var(--contour);color:#fff}
+.pool{font-size:11px;border:1.5px solid var(--ink);border-radius:99px;padding:0 6px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rows{display:grid;gap:3px;margin:0 0 12px;padding:0;list-style:none}
+.rows li{display:grid;grid-template-columns:minmax(0,1fr) 5.5em 2.4em;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.bar{height:6px;border-radius:3px;background:var(--band);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--contour);border-radius:3px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.team{display:grid;gap:3px;font-size:14px;margin:0 0 6px;padding:0;list-style:none}
+.team li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:6px}
+.team .r{color:var(--mute)}
+.team .opp{font-weight:800;color:var(--bad)}
+.hint{font-size:12px;color:var(--mute);margin:4px 0 0}
+.banlist li{grid-template-columns:minmax(0,1fr) auto 2.4em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="hud"><h1 id="h1">Live champ select</h1><span class="sub" id="sub">connecting…</span><span class="timer" id="timer"></span></div>
+<div id="app"><div class="status">Starting…</div></div>
+</div>
+<script>
+{
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RN={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support","?":"?"};
+const app=document.getElementById("app");
+const tierTag=x=>`<span class="tier ${x.sc?"sc":""}">${esc(x.tier)}</span>`;
+function big(x){return `<div class="big ${esc(x.dmg)}"><div class="h"><span class="nm">${esc(x.champion)}</span>${tierTag(x)}${x.pool?'<span class="pool">pool</span>':""}<span class="num" style="color:var(--mute);font-size:13px">${(x.wr*100).toFixed(1)}% · ${esc(x.dmg)}${x.tank?" · tank":""}${x.me[0]?` · you ${x.me[1]}-${x.me[0]-x.me[1]}`:""}</span></div><div class="why">${x.why.map(esc).join(" · ")}</div></div>`}
+function rows(list,max){return `<ul class="rows">${list.map(x=>`<li><span><b>${esc(x.champion)}</b> ${x.pool?'<span class="pool">pool</span>':""}</span><span class="bar"><i style="width:${Math.max(4,Math.min(100,(x.score/max)*100))}%"></i></span>${tierTag(x)}</li>`).join("")}</ul>`}
+function render(S){
+  document.getElementById("sub").textContent=`patch ${S.patch}${S.demo?" · demo draft":""}${S.at?" · "+S.at:""}`;
+  const d=S.draft;
+  if(!d){document.getElementById("h1").textContent="Live champ select";document.getElementById("timer").textContent="";
+    app.innerHTML=`<div class="status">${S.status==="client"?"League client not found. Open League; this page connects by itself.":S.status==="idle"?"Client connected. Waiting for champ select…":"Status: "+esc(S.status)}</div>`;return}
+  document.getElementById("h1").textContent=`${RN[d.role]} · ${d.slot}${d.my_pick?" · locked "+d.my_pick:d.intent?" · hovering "+d.intent:""}`;
+  document.getElementById("timer").textContent=d.time_left?d.time_left+"s":"";
+  const max=Math.max(...d.picks.map(x=>x.score),1);
+  const ctx=[d.opp?`Your lane opponent: ${d.opp}`:`Lane opponent unknown · ${Math.round(d.p_blind*100)}% chance they pick after you`].concat(d.needs);
+  const banBox=d.phase==="BAN"&&d.bans_suggested.length?`<div class="card"><h2>Ban now</h2><ul class="rows banlist">${d.bans_suggested.map(b=>`<li><span><b>${esc(b.champion)}</b></span><span class="num" style="font-size:13px;color:var(--mute)">${b.hurt>0?"-"+b.hurt.toFixed(1)+" pts to your pool":""}</span>${tierTag(b)}</li>`).join("")}</ul><p class="hint">Strong in your lane and worst for your pool's top picks.</p></div>`:"";
+  const team=(arr,isEnemy)=>`<ul class="team">${arr.map(p=>`<li><span class="r">${esc(RN[p.role]||p.role)}</span><span class="${isEnemy&&p.champion===d.opp?"opp":""}">${esc(p.champion||(p.intent?p.intent+" (hover)":"—"))}</span></li>`).join("")||'<li><span class="r">—</span><span>no picks yet</span></li>'}</ul>`;
+  app.innerHTML=`<div class="chips">${ctx.map(c=>`<span class="chip">${esc(c)}</span>`).join("")}${d.active.map(c=>`<span class="chip on">${esc(c)}</span>`).join("")}</div>
+  <div class="cols"><div>${banBox}<h2>${d.my_pick?"Your options":"Pick now"}</h2><div class="top3">${d.picks.slice(0,3).map(big).join("")}</div>
+  ${rows(d.picks.slice(3),max)}</div>
+  <div><div class="card"><h2>From your pool</h2>${d.pool.length?rows(d.pool,max):'<p class="hint">No pool champions for this role yet.</p>'}</div>
+  <div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
+  <h2 style="margin-top:8px">Bans</h2><p class="hint" style="font-size:14px;color:var(--ink)">${d.bans.map(esc).join(", ")||"none yet"}</p></div></div></div>`;
+}
+async function tick(){try{const r=await fetch("/state",{cache:"no-store"});render(await r.json())}catch(e){document.getElementById("sub").textContent="lost connection to live_lobby.py"}}
+tick();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>

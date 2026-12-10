@@ -219,6 +219,54 @@ All small samples are shrunk towards sensible priors, so a 4-0 record can't top 
 score as a ranking, not a promise. Senna ADC has only a few hundred games in the sample, so her ADC numbers lean
 on general champion strength. Re-run `collect`, `draft_data` and `lobby` each patch.
 
+## Project 4: champion map (every role, every patch, SkillCapped as the source of truth)
+
+```powershell
+python -m lol_roles.patch_update --check                          # new patch out? SkillCapped tiers in yet?
+python -m lol_roles.patch_update --riot-id "Beau the Wise#NA1"    # full refresh: crawl, your games, map, rubric
+python -m lol_roles.patch_update --no-collect                     # rebuild the pages from local data only
+python -m lol_roles.champ_map                                     # just the map
+```
+
+Open `data/gold/players/me/me_champ_map.html` (one file, works offline). One chart per role:
+
+- **Height = tier.** SkillCapped's tier when `lol_roles/skillcapped_tiers.csv` lists the champion (brown tier
+  badges), otherwise a data tier from the crawl's win-rate percentile. OP is SkillCapped's only; data tiers stop at S,
+  and champions under 200 games in the role are capped at B. Higher within a band = higher crawl win rate.
+- **Left to right = blind safety:** the share of the champion's games *not* spent in lane matchups it wins under
+  45% of the time. Right = safe to pick first; left = counterpick only.
+- **Dots:** colour = AP / AD / Mixed, square = tank (primary class Tank), ring = your pool (10+ games in the role,
+  5+ with a winning record, or a row in `lobby_pool.csv`), size = your games.
+- **"What does this game need?" chips:** blind pick, tank, AP, AD, and ten measured situations (enemy has 3+ melee,
+  enemy is AP-heavy, your team has no other tank, ...). Situation chips add each champion's win-rate change in that
+  situation (shrunk hard towards 0) and ring it green or red; the list ranks the best picks for that need.
+- **Your pool panel** checks the role for a blind pick, an OP/S pick, a tank, an AP and an AD option and a counterpick,
+  and names the best champion to add for each gap. Click any champion for tiers, your record, matchups and situations.
+
+**Each patch:** when SkillCapped posts their tier list, add rows to `lol_roles/skillcapped_tiers.csv` (copy it from
+`skillcapped_tiers.example.csv` the first time; it is git-ignored because their list is members-only)
+(`patch,role,champion,tier`, tiers OP/S/A/B/C/D), then run `patch_update`. Their full grid is members-only on
+skill-capped.com (and on screen in their YouTube video); champions you leave out fall back to data tiers. Riot's API
+calls 2026 patches 16.x; the map shows the client's 26.x. Outputs: `data/gold/players/<label>/champ_map/champions.csv`,
+`situations.csv` and `live.json` (for live champ select).
+
+### Live champ select (reads the League client while you draft)
+
+```powershell
+python -m lol_roles.live_lobby          # then open http://127.0.0.1:8833 beside the client
+python -m lol_roles.live_lobby --demo   # replay a scripted ranked draft, no client needed
+```
+
+The League client runs a local HTTPS API (the "LCU" API that Porofessor, Mobalytics and Blitz read); its port and
+password sit in the `lockfile` in the League install folder while the client is open. `live_lobby` polls
+`/lol-champ-select/v1/session` on 127.0.0.1 once a second: no Riot servers, no API key, no player names. As picks
+and bans lock in, the page shows your role and pick slot, the timer, ban suggestions while bans are open (strong in
+your lane and worst for your pool), the top picks with their reasons, your best pool picks, and both teams with each
+enemy champion's likely role. Scores add up: tier (SkillCapped first) and win rate, blind safety weighted by the
+chance your lane opponent still picks after you, the real matchup once they lock, +1.5 for your pool, and measured
+situation effects that are already true. Use `--role` in blind/normal drafts where the client assigns no role, and
+`--lockfile` if League is installed somewhere other than `C:\Riot Games\League of Legends`.
+
 ## Data layout (medallion: bronze → silver → gold)
 
 | Layer  | Path | Contents |
