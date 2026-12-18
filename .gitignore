@@ -26,3 +26,6 @@ lol_roles/skillcapped_tiers.csv
 
 # Pilot tracker holds teams' contacts (template: pilot/tracker.example.csv)
 pilot/tracker.csv
+
+# Pick sheet built from SkillCapped's members-only tiers and LoLalytics data: keep local
+lane_pick_pools.html
