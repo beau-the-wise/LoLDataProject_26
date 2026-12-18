@@ -35,6 +35,11 @@
   anything paid: free Team Draft Prep reports for 3–5 Clash/collegiate teams or coaches, success criteria, outreach
   and findings-post drafts (`outreach.md`), the feedback survey, a tracker template, and a ladder-only
   `sample_roster.csv` for a public sample report (no player data).
+  - Done (2026-12-17): sample report hosted as a private claude.ai artifact for the DMs; findings post's role
+    numbers now match `role-odds.html` (two-role players: 63–74% get their primary; `model_roles.csv`'s 70–82%
+    includes single-role mains, a different measure).
+  - Not done: `team_prep --fetch` on real Riot IDs is untested (key expired 2026-12-17). Hosting `role-odds.html`
+    on GitHub Pages, sending the DMs and posting are yours.
 
 ## Roadmap (next steps, in order)
 0. **Run the pilot** ([pilot/README.md](pilot/README.md)): send the offer to 3–5 teams, post the findings piece,
@@ -50,7 +55,6 @@
 ## Open decisions
 - **Untracked:** `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04), not in git yet.
 - Keep or ignore `lol_roles/role_queue_odds/`? (see Roadmap 1)
-- Primary-role rates: `linkedin/linkedin_refresh_2026-12.md` says ~74% ADC / ~63% Support, `model_roles.csv` says 79% / 82%. Which is current?
 
 ## How to run (PowerShell, project root)
 ```powershell

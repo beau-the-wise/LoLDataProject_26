@@ -59,10 +59,11 @@ Edit these in your own voice before sending. Fill the `<...>` parts. Every numbe
 > **48.1%** (42.9–53.4%, 349 games). [draft_eval personal history] One player, so take it as one data point, but
 > it's what pushed me to look at the team level instead.
 >
-> **3. Mid is the hardest role to actually play.** Riot doesn't record which roles you queued for, so I fitted a
-> mixture model to 1,669 players' role histories. Players who queue Mid as primary land Mid in about **70%** of
-> games; every other role is **79–82%**. Only about **12%** of mid mains get Mid every game, against **58%** of
-> support mains. [mixture model, 95% bootstrap intervals in the link] Interactive version: <role-odds link>
+> **3. Queueing two roles, you get your primary about two games in three.** Riot doesn't record which roles you
+> queued for, so I fitted a mixture model to 1,669 Silver–Diamond players' role histories (28,328 games). For players
+> who queue a primary and a secondary, the primary lands in **74%** of games for ADC, **66–69%** for Top, Jungle
+> and Mid, and **63%** for Support; about **8%** of games are autofill. [mixture model, 95% bootstrap intervals in
+> the link] Interactive version, where you pick your pair: <role-odds link>
 >
 > **What I take from it:** at this level, the champion is a small lever. What seemed to matter more in my data was
 > the team's comp (my worst spot was a team with no peel) and not having a pool that two bans can empty.
@@ -91,5 +92,6 @@ subreddit's rules on self-promotion; if the last paragraph breaks them, cut it a
 > I'm now testing the team report with a few Clash and collegiate rosters. If you coach or captain one, I'd like
 > to hear from you.
 
-Note: `linkedin/linkedin_refresh_2026-12.md` quotes primary-role rates of ~74% (ADC) and ~63% (Support). The
-current model output (`data/gold/model_roles.csv`) says 79% and 82%. Settle which is right before reusing either.
+Point 3 uses the same numbers as `role-odds.html` and the LinkedIn draft (`get_primary` in
+`data/gold/model_odds.json`, two-role players). `data/gold/model_roles.csv`'s `games_on_it_when_primary` column is a
+different measure: it includes mains who only ever play their role (70–82%), so don't quote it next to the page.

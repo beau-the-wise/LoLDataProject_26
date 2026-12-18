@@ -36,6 +36,8 @@ Show this sample before asking for anything. It uses ladder data only, no player
 python -m lol_roles.team_prep --roster pilot/sample_roster.csv --team public_sample --title "Sample Clash Team: Draft Prep"
 start data\gold\teams\public_sample\public_sample_team_prep.html
 ```
+A hosted copy of this sample exists as a private claude.ai artifact ("Sample Clash Team: Draft Prep"); share it
+from its page on claude.ai and put that link in the DMs. Rebuild and re-upload it when the crawl moves to a new patch.
 
 ## Running one team
 1. **Get consent.** Every player whose Riot ID goes in the roster agrees to it. Their match history is public
