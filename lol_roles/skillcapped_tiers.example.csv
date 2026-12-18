@@ -3,5 +3,7 @@
 # patch: in-game patch (26.24). role: TOP, JUNGLE, MIDDLE, BOTTOM or UTILITY.
 # tier: OP, S, A, B, C or D. champion: display name as in the client (Miss Fortune, Cho'Gath).
 # Champions not listed for a role get a data-driven tier from the ladder crawl, marked "data" in the map.
-# Copy this file to skillcapped_tiers.csv (git-ignored) and add rows. Their grid is members-only on skill-capped.com.
-patch,role,champion,tier
+# Easiest: let python -m lol_roles.sc_tiers create and update skillcapped_tiers.csv (git-ignored) for you.
+# Or copy this file to skillcapped_tiers.csv and add rows. Their grid is members-only on skill-capped.com.
+# updated (optional): date of the video the tier came from; patch_update --check uses it to spot newer videos.
+patch,role,champion,tier,updated

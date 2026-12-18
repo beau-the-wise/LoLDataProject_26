@@ -23,3 +23,6 @@ desktop.ini
 
 # SkillCapped tier lists are members-only: keep your copy local (template: skillcapped_tiers.example.csv)
 lol_roles/skillcapped_tiers.csv
+
+# Pilot tracker holds teams' contacts (template: pilot/tracker.example.csv)
+pilot/tracker.csv

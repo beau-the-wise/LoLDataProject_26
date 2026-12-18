@@ -1,0 +1,14 @@
+# 5-player roster config for lol_roles.team_prep
+# Copy to e.g. data/gold/teams/my_team/roster.csv or pass --roster path/to/roster.csv
+# Columns:
+#   role      TOP, JUNGLE, MIDDLE, BOTTOM, UTILITY
+#   player    display name shown in the team report
+#   label     optional player label from `my_history --label <label>` (auto-derived from player if omitted)
+#   pool      optional semicolon-separated planned champions (merged with ranked history)
+#   riot_ids  optional semicolon-separated Riot IDs (used when running `team_prep --fetch`)
+role,player,label,pool,riot_ids
+TOP,TopLaner,me,Ornn;Kayle;Mordekaiser,
+JUNGLE,Jungler,brother,Kayn;Ekko;Kindred,
+MIDDLE,MidLaner,brother,Akali;Ekko;Yone,
+BOTTOM,BotLaner,me,Jinx;Caitlyn;Ashe;Xayah;Senna,
+UTILITY,Support,me,Senna;Nami;Braum;Rell;Leona,

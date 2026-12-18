@@ -39,8 +39,13 @@ HERE = Path(__file__).resolve().parent
 PAGE = HERE / "live_template.html"
 ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"]
 POS = {"top": "TOP", "jungle": "JUNGLE", "middle": "MIDDLE", "bottom": "BOTTOM", "utility": "UTILITY"}
+SCORING_VERSION = "v2"
 TIER_PTS = {"OP": 5, "S": 4, "A": 3, "B": 2, "C": 1, "D": 0}
 POOL_BONUS = 1.5   # comfort: a champion you know plays better than its crawl numbers say
+K_ME = 25          # personal record shrinkage towards champion strength
+W_PERSONAL = 1.0   # weight on shrunk personal win-rate delta (in points)
+W_SYN = 0.5        # weight on ally bot/support lane synergy (in points)
+PARTNER = {"BOTTOM": "UTILITY", "UTILITY": "BOTTOM"}
 LOCKFILES = [Path(r"C:\Riot Games\League of Legends\lockfile"), Path(r"D:\Riot Games\League of Legends\lockfile"),
              Path(r"C:\Program Files\Riot Games\League of Legends\lockfile")]
 
@@ -174,10 +179,10 @@ class Scorer:
         my_pick = picks.get(me)
         e_roles = self.assign_enemy_roles(enemy)
         opp = next((n for n, r in e_roles.items() if r == my_role), None)
-        enemy_after = sum(1 for a in order[my_idx + 1:] if a["actorCellId"] not in ally_cells)
+        enemy_after = sum(1 for a in order[my_idx + 1:] if a["actorCellId"] not in ally_cells and not a["completed"])
         enemy_left = 5 - len(enemy)
         # chance the enemy laner is still unknown when you lock: share of remaining enemy picks that come after you
-        p_blind = 0.0 if opp else (enemy_after / enemy_left if enemy_left else 0.0)
+        p_blind = 0.0 if opp else (min(1.0, enemy_after / enemy_left) if enemy_left else 0.0)
         allies_after = sum(1 for a in order[my_idx + 1:] if a["actorCellId"] in ally_cells)
         ac = self.counts([n for n in allies.values() if n])
         ec = self.counts(enemy)
@@ -192,6 +197,9 @@ class Scorer:
         if ac["ap"] >= 3: active.append("ally_ap")
         taken = set(bans) | set(picks.values())
         mu = self.L["matchups"].get(my_role, {})
+        syn_role = self.L.get("synergy", {}).get(my_role, {})
+        partner_role = PARTNER.get(my_role)
+        partner = next((picks.get(c) for c in allies if POS.get((mine[c].get("assignedPosition") or "").lower()) == partner_role and picks.get(c)), None) if partner_role else None
         out = []
         for name, c in self.by_role[my_role].items():
             if name in taken and name != my_pick:
@@ -208,10 +216,22 @@ class Scorer:
                 if m:
                     d = (m[0] - c["strength"]) * 100
                     s_ += d
-                    if abs(d) >= 1: why.append(f"{'+' if d > 0 else ''}{d:.1f} vs {opp} ({m[1]} games)")
+                    if abs(d) >= 0.8: why.append(f"{'+' if d > 0 else ''}{d:.1f} vs {opp} ({m[1]} games)")
+            if partner:
+                sy = syn_role.get(name, {}).get(partner)
+                if sy:
+                    d_syn = (sy[0] - c["strength"]) * 100 * W_SYN
+                    s_ += d_syn
+                    if abs(d_syn) >= 0.5: why.append(f"{'+' if d_syn > 0 else ''}{d_syn:.1f} with {partner} ({sy[1]} games)")
             if c["in_pool"]:
                 s_ += POOL_BONUS
                 why.append(f"your pool (+{POOL_BONUS})")
+            if c["my_games"] >= 5:
+                p_wr = (c["my_wins"] + K_ME * c["strength"]) / (c["my_games"] + K_ME)
+                d_me = (p_wr - c["strength"]) * 100 * W_PERSONAL
+                s_ += d_me
+                if abs(d_me) >= 0.5:
+                    why.append(f"{'+' if d_me > 0 else ''}{d_me:.1f} your record ({c['my_wins']}-{c['my_games'] - c['my_wins']})")
             for k in active:
                 d = c["sits"].get(k)
                 if d:
@@ -221,15 +241,21 @@ class Scorer:
                         "wr": c["wr_raw"], "blind": c["blind"], "dmg": c["dmg"], "tank": c["tank"], "pool": c["in_pool"],
                         "me": [c["my_games"], c["my_wins"]], "why": why})
         out.sort(key=lambda x: -x["score"])
-        # bans: champions in your lane that hurt your pool most, while bans are still open
+        # bans: champions in your lane weighted by how often they appear and how much they hurt your pool
         pool = [x for x in out if x["pool"]][:4]
         threats = []
         for name, c in self.by_role[my_role].items():
             if name in taken or not pool or c["in_pool"]:
                 continue
-            hurt = sum(max(0.0, self.by_role[my_role][p["champion"]]["strength"] - mu.get(p["champion"], {}).get(name, [0.5])[0])
-                       for p in pool) / len(pool) * 100
-            threats.append({"champion": name, "score": round((c["strength"] - 0.5) * 100 + hurt + c["pick_rate"] * 20, 2),
+            hurt = sum(
+                max(0.0, self.by_role[my_role][p["champion"]]["strength"]
+                    - mu.get(p["champion"], {}).get(name, [self.by_role[my_role][p["champion"]]["strength"]])[0])
+                for p in pool
+            ) / len(pool) * 100
+            p_enemy = 0.5 * c["pick_rate"]
+            tier_threat = TIER_PTS.get(c["tier"], 2) * 0.5
+            ban_score = p_enemy * (max(0.0, (c["strength"] - 0.5) * 100) + hurt + tier_threat) * 10
+            threats.append({"champion": name, "score": round(ban_score, 2),
                             "hurt": round(hurt, 1), "tier": c["tier"]})
         threats.sort(key=lambda x: -x["score"])
         needs = []
@@ -249,7 +275,90 @@ class Scorer:
                 "enemy": [{"champion": n, "role": e_roles.get(n, "?")} for n in enemy],
                 "bans": bans, "active": [self.L["situations"][k] for k in active], "needs": needs,
                 "picks": out[:10], "pool": [x for x in out if x["pool"]][:6], "bans_suggested": threats[:5],
+                "all_ranked": [(x["champion"], x["score"]) for x in out],
                 "time_left": round(s.get("timer", {}).get("adjustedTimeLeftInPhase", 0) / 1000)}
+
+
+class DraftLogger:
+    """Persist one record per real champ-select session so draft_eval.py can track post-game win rates."""
+
+    def __init__(self, path: Path, patch: str):
+        self.path = path
+        self.patch = patch
+        self.session_id: str | None = None
+        self.locked: dict | None = None
+        self.last_sig: tuple | None = None
+        self.records: list[dict] = []
+        if path.exists():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    self.records.append(json.loads(line))
+
+    def _snapshot(self, d: dict, all_ranked: list[tuple[str, float]]) -> dict:
+        my_pick = d["my_pick"]
+        names = [n for n, _ in all_ranked]
+        scores = dict(all_ranked)
+        rank = (names.index(my_pick) + 1) if my_pick in scores else None
+        pool_names = [x["champion"] for x in d["pool"]]
+        pool_rank = (pool_names.index(my_pick) + 1) if my_pick in pool_names else None
+        return {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "slot": d["slot"],
+            "opp": d["opp"],
+            "p_blind": d["p_blind"],
+            "active": d["active"],
+            "top3": [x["champion"] for x in d["picks"][:3]],
+            "top3_scores": [x["score"] for x in d["picks"][:3]],
+            "pool_top1": pool_names[0] if pool_names else None,
+            "my_pick": my_pick,
+            "my_pick_rank": rank,
+            "my_pick_pool_rank": pool_rank,
+            "my_pick_score": scores.get(my_pick),
+        }
+
+    def update(self, draft: dict | None) -> None:
+        if not draft:
+            self.session_id = None
+            self.locked = None
+            self.last_sig = None
+            return
+        all_ranked = draft.get("all_ranked", [])
+        if not draft["my_pick"]:
+            self.locked = None
+            return
+        if not self.session_id:
+            self.session_id = f"{time.strftime('%Y%m%d_%H%M%S')}_{draft['role']}"
+        if not self.locked or self.locked["my_pick"] != draft["my_pick"]:
+            self.locked = self._snapshot(draft, all_ranked)
+        allies = sorted([a["champion"] for a in draft["allies"] if a["champion"]] + [draft["my_pick"]])
+        enemies = sorted(e["champion"] for e in draft["enemy"] if e["champion"])
+        sig = (self.session_id, draft["my_pick"], tuple(allies), tuple(enemies), tuple(draft["bans"]))
+        if sig == self.last_sig:
+            return
+        self.last_sig = sig
+        rec = {
+            "draft_id": self.session_id,
+            "date": time.strftime("%Y-%m-%d"),
+            "patch": self.patch,
+            "scoring_version": SCORING_VERSION,
+            "role": draft["role"],
+            "my_pick": draft["my_pick"],
+            "at_lock": self.locked,
+            "final": {
+                **self._snapshot(draft, all_ranked),
+                "allies": allies,
+                "enemy": enemies,
+                "bans": draft["bans"],
+                "bans_suggested": [b["champion"] for b in draft["bans_suggested"]],
+            },
+        }
+        idx = next((i for i, r in enumerate(self.records) if r.get("draft_id") == self.session_id), None)
+        if idx is None:
+            self.records.append(rec)
+        else:
+            self.records[idx] = rec
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text("\n".join(json.dumps(r) for r in self.records) + "\n", encoding="utf-8")
 
 
 # ---------------------------------------------------------------- server
@@ -271,6 +380,7 @@ def main() -> None:
     role = POS.get(a.role) if a.role else None
     state = {"status": "starting", "patch": scorer.L["patch"], "built": scorer.L["built"], "demo": a.demo}
     lock = threading.Lock()
+    logger = None if a.demo else DraftLogger(GOLD / "players" / a.label / "draft_log.jsonl", scorer.L["patch"])
 
     def poll():
         client = Client(a.lockfile)
@@ -280,9 +390,14 @@ def main() -> None:
                 sess, status = next(demo), "ok"
             else:
                 sess, status = client.get("/lol-champ-select/v1/session")
+            evaluated = scorer.evaluate(sess, role) if sess else None
+            if logger:
+                logger.update(evaluated)
+            if evaluated:
+                evaluated.pop("all_ranked", None)
             with lock:
                 state["status"] = status if status != "ok" else "draft"
-                state["draft"] = scorer.evaluate(sess, role) if sess else None
+                state["draft"] = evaluated
                 state["at"] = time.strftime("%H:%M:%S")
             time.sleep(a.speed if a.demo else 1.0)
 
@@ -305,8 +420,17 @@ def main() -> None:
         def log_message(self, *args):
             pass
 
+    class Server(ThreadingHTTPServer):
+        # Windows lets a second copy share the port when SO_REUSEADDR is on, and then a demo can answer
+        # the browser instead of the real draft. Refuse to share the port instead.
+        allow_reuse_address = False
+
+    try:
+        srv = Server(("127.0.0.1", a.port), Handler)
+    except OSError:
+        raise SystemExit(f"Port {a.port} is already in use: live_lobby (or its demo) is probably already running in "
+                         f"another terminal. Stop that one with Ctrl+C, or start this one with --port {a.port + 1}.")
     threading.Thread(target=poll, daemon=True).start()
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     print(f"Live champ select on http://127.0.0.1:{a.port}  ({'demo draft' if a.demo else 'waiting for the League client'})"
           f"  patch {scorer.L['patch']}. Ctrl+C to stop.")
     try:

@@ -54,6 +54,8 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--since-days", type=int, default=120,
                    help="only count games from the last N days (0 = no limit)")
+    p.add_argument("--refresh-days", type=float, default=3.0,
+                   help="re-fetch a player's match IDs if their cache file is older than N days (0 = always)")
     args = p.parse_args()
 
     load_dotenv()
@@ -69,7 +71,10 @@ def main() -> None:
             # puuids are 78 chars; hash them so paths stay under Windows' 260-char limit
             short = hashlib.sha1(puuid.encode()).hexdigest()[:16]
             ids_path = DATA / "player_matches" / client.platform / f"{short}.json"
-            if ids_path.exists():
+            stale = (not ids_path.exists()
+                     or (args.refresh_days >= 0
+                         and (time.time() - ids_path.stat().st_mtime) > args.refresh_days * 86400))
+            if not stale:
                 ids = json.loads(ids_path.read_text(encoding="utf-8"))["match_ids"]
             else:
                 ids = client.match_ids(puuid, count=args.matches, start_time=start_time)

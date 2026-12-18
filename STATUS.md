@@ -1,6 +1,6 @@
 # Status
 
-*Last updated: 2026-12-11. Update this file at the end of every work session.*
+*Last updated: 2026-12-17. Update this file at the end of every work session.*
 
 ## What this is
 **League role lab**: League of Legends analytics on Riot's official API, a Python pipeline
@@ -23,10 +23,22 @@
   `skillcapped_tiers.example.csv`. My local copy holds the 24 tiers named aloud in their 26.24 video.
 - Player dashboards (`*_league_dashboard.html`) carry account names and are git-ignored on purpose:
   my own stats may be public, other people's data is not.
-- **Untracked:** `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04),
-  not in git yet.
+- **Scoring calibration & live win-rate tracking (`2026-12-17`, uncommitted):**
+  - Calibrated `champ_map.py` (`K_MU = 100`, `K_SYN = 150`, `TIER_MIN_GAMES = 300`, ally bot/support `synergy` in `live.json`) and `live_lobby.py` (personal record `K_ME = 25` for `5+` games, ally synergy, expected pick-rate-weighted ban threats, and `DraftLogger` writing `draft_log.jsonl`).
+  - Added `draft_eval.py` (out-of-sample ladder backtest + personal history + `draft_log.jsonl` ↔ `my_games.parquet` win-rate matching) and hooked it into `patch_update.py`.
+  - Updated `collect.py` (`--refresh-days 3.0`) and `draft_data.py` (incremental reads) so patch updates pull new-patch games and rebuild fast.
+- **Team Draft Prep kit (`2026-12-17`, uncommitted):**
+  - Added `team_prep.py`, `team_prep_template.html`, and `team_roster.example.csv` (commercial-safe, Riot-data-only 5-player roster audit, comp sandbox, recommended 5-man comps, and scrim ban playbook under `data/gold/teams/<team>/`).
+  - Fixed: `team_prep` crashed on `classify()`'s tuple return; "Mixed" damage champions (Gnar, Jax, Braum) now count
+    as both AP and AD, so pools with them are no longer flagged "No AD/AP option".
+- **Pilot phase (`2026-12-17`, started):** [`pilot/`](pilot/README.md) holds the plan to test demand before building
+  anything paid: free Team Draft Prep reports for 3–5 Clash/collegiate teams or coaches, success criteria, outreach
+  and findings-post drafts (`outreach.md`), the feedback survey, a tracker template, and a ladder-only
+  `sample_roster.csv` for a public sample report (no player data).
 
 ## Roadmap (next steps, in order)
+0. **Run the pilot** ([pilot/README.md](pilot/README.md)): send the offer to 3–5 teams, post the findings piece,
+   and decide go / no-go on a paid version after 4 weeks or 5 teams. Apply for a Riot personal/production key early.
 1. Decide whether `lol_roles/role_queue_odds/` belongs in the repo (commit it) or is a scratch output
    (add it to `.gitignore`).
 2. Each patch: add SkillCapped's tiers to `lol_roles/skillcapped_tiers.csv`, then run
@@ -36,7 +48,9 @@
    lakehouse; the README's design note lists the three steps.
 
 ## Open decisions
+- **Untracked:** `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04), not in git yet.
 - Keep or ignore `lol_roles/role_queue_odds/`? (see Roadmap 1)
+- Primary-role rates: `linkedin/linkedin_refresh_2026-12.md` says ~74% ADC / ~63% Support, `model_roles.csv` says 79% / 82%. Which is current?
 
 ## How to run (PowerShell, project root)
 ```powershell
@@ -49,5 +63,7 @@ python -m lol_roles.export_pbi
 python -m lol_roles.draft_data
 python -m lol_roles.lobby
 python -m lol_roles.champ_map                     # or all of the above per patch: python -m lol_roles.patch_update
+python -m lol_roles.draft_eval                    # backtest + live draft win-rate tracking
+python -m lol_roles.team_prep                     # 5-player coach / Clash draft prep report
 ```
 Full setup and what each step does: [README.md](README.md).

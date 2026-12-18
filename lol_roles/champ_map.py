@@ -37,9 +37,9 @@ SC_CSV, POOL_CSV, TEMPLATE = HERE / "skillcapped_tiers.csv", HERE / "lobby_pool.
 ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"]
 TIERS = ["OP", "S", "A", "B", "C", "D"]
 DATA_CUTS = [(0.10, "S"), (0.35, "A"), (0.70, "B"), (0.90, "C")]  # strength percentile -> tier; OP is SkillCapped's only
-K_BASE, K_MU, K_SIT = 150, 20, 120
+K_BASE, K_BLIND, K_MU, K_SYN, K_SIT = 150, 20, 100, 150, 120
 MIN_GAMES = 40          # champion needs this many games in a role in the window (or a SkillCapped tier)
-TIER_MIN_GAMES = 200    # below this a data tier is capped at B (C if it is losing): small samples can't top the map
+TIER_MIN_GAMES = 300    # below this a data tier is capped at B (C if it is losing): small samples can't top the map
 BAD_MU = 0.45           # a lane matchup counts as bad below this shrunk win rate
 MY_POOL_MIN = 10        # games in a role that put a champion in your pool (or 5+ with a winning record,
 MY_POOL_WINNING = 5     # or a row in lobby_pool.csv)
@@ -87,7 +87,7 @@ def champ_info() -> dict[str, dict]:
 def load_sc() -> tuple[str | None, dict]:
     if not SC_CSV.exists():
         return None, {}
-    sc = pd.read_csv(SC_CSV, comment="#", dtype=str).dropna()
+    sc = pd.read_csv(SC_CSV, comment="#", dtype=str).dropna(subset=["patch", "role", "champion", "tier"])
     if sc.empty:
         return None, {}
     bad = set(sc["tier"]) - set(TIERS)
@@ -181,7 +181,7 @@ def build(label: str, n_patches: int) -> dict:
                 continue
             wr = shrink(w, n, 0.5, K_BASE)
             mm = mu_role[mu_role["name"] == name].groupby("name_o")["win"].agg(["size", "sum"])
-            mm["wr"] = shrink(mm["sum"], mm["size"], wr, K_MU)
+            mm["wr"] = shrink(mm["sum"], mm["size"], wr, K_BLIND)
             tot = mm["size"].sum()
             blind = 1 - (mm.loc[mm["wr"] < BAD_MU, "size"].sum() / tot) if tot else 0.85
             spread = float(np.sqrt(np.average((mm["wr"] - wr) ** 2, weights=mm["size"]))) if tot else 0.0
@@ -235,11 +235,26 @@ def build(label: str, n_patches: int) -> dict:
     matchups = {}
     for (p, n), grp in mu.groupby(["position", "name"]):
         matchups.setdefault(p, {})[n] = {o: [round(w, 4), int(s)] for o, w, s in zip(grp["name_o"], grp["wr"], grp["size"])}
+
+    # Ally bot/support lane synergy for live_lobby.py
+    bot = picks[picks["position"].isin(["BOTTOM", "UTILITY"])][["match_id", "team_id", "position", "name", "win"]]
+    syn_all = bot.merge(bot, on=["match_id", "team_id"], suffixes=("", "_a"))
+    syn_all = syn_all[syn_all["position"] != syn_all["position_a"]]
+    syn = syn_all.groupby(["position", "name", "name_a"])["win"].agg(["size", "sum"]).reset_index()
+    syn["prior"] = [base.get((p, n), 0.5) for p, n in zip(syn["position"], syn["name"])]
+    syn["wr"] = shrink(syn["sum"], syn["size"], syn["prior"], K_SYN)
+    syn = syn[syn["size"] >= 4]
+    synergy = {}
+    for (p, n), grp in syn.groupby(["position", "name"]):
+        synergy.setdefault(p, {})[n] = {a: [round(w, 4), int(s)] for a, w, s in zip(grp["name_a"], grp["wr"], grp["size"])}
+
     shares = picks.groupby(["name", "position"]).size().unstack(fill_value=0)
     role_share = {n: {r: round(float(v), 3) for r, v in (row / row.sum()).items() if v > 0}
                   for n, row in shares.iterrows()}
     live = {"patch": sc_patch or client_patch(patches[-1]), "built": date.today().isoformat(),
-            "ids": {str(k): v["name"] for k, v in dd.items()}, "role_share": role_share, "matchups": matchups,
+            "scoring_version": "v2",
+            "ids": {str(k): v["name"] for k, v in dd.items()}, "role_share": role_share,
+            "matchups": matchups, "synergy": synergy,
             "situations": {k: v[0] for k, v in SITUATIONS.items()},
             "info": {n: {"tank": d.get("tank", False), "ranged": d["ranged"], "dmg": d["dmg"]} for n, d in info.items()},
             "champs": df.drop(columns=["worst", "best"]).to_dict(orient="records")}

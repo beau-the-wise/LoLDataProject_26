@@ -1,0 +1,218 @@
+# How to use each tool
+
+One sheet per tool: what it's for, how to open it, how to update it, and how it's configured.
+Run every command in PowerShell from the project folder (`C:\Users\david\LoLDataProject_26`).
+If `python` complains about missing packages, run `.\.venv\Scripts\Activate.ps1` first.
+
+| Tool | Open it | Update it |
+|---|---|---|
+| [Live champ select](#1-live-champ-select) | `python -m lol_roles.live_lobby`, then http://127.0.0.1:8833 | rebuild the champion map |
+| [Draft win-rate tracker](#1b-draft-win-rate-tracker) | `python -m lol_roles.draft_eval` | runs at the end of `patch_update` |
+| [Champion map](#2-champion-map) | `start data\gold\players\me\me_champ_map.html` | `python -m lol_roles.champ_map` |
+| [Patch update](#3-patch-update-one-command-per-patch) | — | `python -m lol_roles.patch_update --no-collect` |
+| [Lobby rubric (Senna)](#4-lobby-rubric-senna-page) | `start data\gold\players\me\me_lobby_rubric.html` | `python -m lol_roles.lobby` |
+| [League dashboard](#5-league-dashboard-my-games) | `start data\gold\players\me\me_league_dashboard.html` | `my_history` → `my_comps` → `player_dash` |
+| [Role odds + Power BI](#6-role-odds-and-power-bi) | `start role-odds.html` / `LoL_dash_v1.pbix` | `collect` → `build_tables` → `mixture` → `export_pbi` |
+| [Team Draft Prep (coaches / Clash)](#7-team-draft-prep-coaches--clash) | `start data\gold\teams\demo_roster\demo_roster_team_prep.html` | `python -m lol_roles.team_prep --roster <csv> --team <name>` |
+| Pilot (free reports for real teams) | [pilot/README.md](pilot/README.md) | log results in `pilot\tracker.csv` |
+
+---
+
+## 1. Live champ select
+
+**What it's for:** reads the League client while you draft and re-ranks your picks and bans as champions lock in.
+
+**Open it** (leave the terminal open; Ctrl+C stops it):
+```powershell
+python -m lol_roles.live_lobby
+```
+Then open http://127.0.0.1:8833 in a browser next to League.
+
+**See it without playing a game:**
+```powershell
+python -m lol_roles.live_lobby --demo                              # scripted ranked draft, you are Bot at B4
+python -m lol_roles.live_lobby --demo --cell 0 --role top          # you are Top, first pick (B1)
+python -m lol_roles.live_lobby --demo --cell 4 --role utility --speed 2
+```
+`--cell` is your pick slot (0 = B1, 1 = B2, 2 = B3, 3 = B4, 4 = B5), `--speed` is seconds per draft step.
+For every champion in every role with no draft at all, use the champion map (sheet 2).
+
+**Other options:** `--role bottom` for blind/normal games (no assigned role), `--port 8833`, `--lockfile <path>` if League
+isn't in `C:\Riot Games\League of Legends`, `--label me`.
+
+**Update it:** it reads `data\gold\players\me\champ_map\live.json`, which the champion map writes. Rebuild the map
+(sheet 2 or 3) and restart `live_lobby`.
+
+**How a pick's score is built** (`lol_roles/live_lobby.py`; points add up):
+
+| Part | Points | Setting |
+|---|---|---|
+| Tier | OP 15, S 12, A 9, B 6, C 3, D 0 | `TIER_PTS` × 3 |
+| Listed by SkillCapped | +1 | in `Scorer.base` |
+| Win rate in your role (crawl, shrunk) | +1 per point above 50% (53% → +3) | in `Scorer.base` |
+| Small sample (under 300 games, not SkillCapped) | −2 | `TIER_MIN_GAMES` in champ_map.py |
+| Blind safety | (blind − 0.85) × 15 × weight; weight 0.3 when your opponent has picked, up to 1.7 when they surely pick after you | `w_blind` |
+| Lane matchup (once your opponent locks) | your win rate vs them minus your usual, in points (`K_MU = 100`) | `matchups` in live.json |
+| Ally bot/support synergy | half of your shrunk win-rate delta with your locked lane partner (`K_SYN = 150`) | `synergy` in live.json |
+| Your pool | +1.5 | `POOL_BONUS` |
+| Personal record (5+ games) | shrunk win-rate delta vs champion's usual rate (`K_ME = 25`) | `my_games` / `my_wins` |
+| Situations already true | measured change, e.g. +2.8 "enemy has 3+ melee" | `active` list |
+
+Bans: champions in your role (not in your pool) scored by their expected threat (`0.5 × pick_rate × (strength + pool_hurt + tier)`). Enemy roles: each enemy champion gets the role it is most often played in.
+
+### 1b. Draft win-rate tracker
+
+Every real (non-`--demo`) champ select in `live_lobby` is automatically saved to `data/gold/players/me/draft_log.jsonl` (capturing what was recommended when you locked in, plus the final 5v5 teams).
+
+Run the evaluation anytime (also runs automatically at the end of `patch_update`):
+```powershell
+python -m lol_roles.draft_eval
+```
+It reports:
+- **Ladder out-of-sample backtest:** trains on earlier crawl patches and tests on the newest patch (`v1` baseline vs `v2` calibrated).
+- **Personal history check:** your win rates across `my_games.parquet` by tier.
+- **Live draft outcomes:** matches `draft_log.jsonl` against `my_games.parquet` (after `my_history` + `my_comps`) to show your win rate when following **Top 3** vs **Outside Top 3** vs **Pool Top 1**, with 95% Wilson intervals.
+
+Outputs: `data/gold/players/me/draft_outcomes.csv`, `draft_eval_summary.json`, `draft_eval_history.csv`.
+
+---
+
+## 2. Champion map
+
+**What it's for:** every champion in every role on one chart for the current patch. Height = tier (SkillCapped
+first), left to right = how safe it is to blind pick, rings = your pool. Buttons show the best picks for a need
+(tank, AP, enemy has 3+ melee, ...), and the pool panel names what to add.
+
+**Open it:**
+```powershell
+start data\gold\players\me\me_champ_map.html
+```
+
+**Update it** (after new data or new SkillCapped tiers):
+```powershell
+python -m lol_roles.champ_map
+python -m lol_roles.champ_map --patches 3        # use the newest 3 crawl patches instead of 4
+```
+
+**How it's configured** (`lol_roles/champ_map.py` unless noted):
+
+| Setting | Value | Meaning |
+|---|---|---|
+| `lol_roles/skillcapped_tiers.csv` | 30 rows for 26.24 (local only, git-ignored) | SkillCapped tiers, the source of truth. Newest patch in the file is used. Edit with `sc_tiers` (sheet 3) |
+| `--patches` | 4 | crawl patches used (26.20–26.23 now) |
+| `MIN_GAMES` | 40 | games in a role to appear at all (SkillCapped-listed champions always appear) |
+| Data tiers | top 10% S, next to 35% A, 70% B, 90% C, rest D | by shrunk win rate within the role; OP only from SkillCapped |
+| `TIER_MIN_GAMES` | 300 | below this a data tier is capped at B (C if losing) |
+| `K_BASE` | 150 | win rates are pulled toward 50% by 150 pretend games |
+| `BAD_MU` / `K_MU` | 45% / 100 | a lane matchup is "bad" under 45%; each matchup pulled toward the champion's own rate by 100 games |
+| `K_SYN` | 150 | bot/support lane synergy pulled toward the champion's own rate by 150 games |
+| `K_SIT` | 120 | situation effects pulled toward 0 by 120 games |
+| Your pool | 10+ games in the role, or 5+ with a winning record, or a row in `lol_roles/lobby_pool.csv` | |
+| `DMG_FIX` | list of champions | AP/AD fixes where Riot's ratings mislead |
+
+Outputs: `data\gold\players\me\champ_map\champions.csv`, `situations.csv`, `live.json`.
+
+---
+
+## 3. Patch update (one command per patch)
+
+**What it's for:** refreshes everything in order when Riot ships a patch.
+
+**Each patch (and each SkillCapped update video):**
+1. Check what's new. This reports a new Riot patch and any SkillCapped tier-list video posted since you last
+   entered tiers, with the exact command to run next:
+```powershell
+python -m lol_roles.patch_update --check
+```
+2. Watch the video and enter only what moved. On a new patch, the previous patch's tiers copy forward the first
+   time you enter it. Use the video's date with `--date`:
+```powershell
+python -m lol_roles.sc_tiers 26.25 "jungle Kindred A" "bot Kai'Sa C" "sup Rell S" --date 2026-12-21
+```
+   Roles: top, jungle/jg, mid, bot/adc, support/sup. Tiers: OP, S, A, B, C, D. Names are forgiving (kaisa, mf, mundo,
+   cho), and the command prints any name it corrected; an unknown name stops with suggestions. Or paste the video's
+   transcript into Claude and ask for the `sc_tiers` command.
+3. Rebuild:
+```powershell
+python -m lol_roles.patch_update --no-collect                     # rebuild map + rubric from data you have
+python -m lol_roles.patch_update --riot-id "Beau the Wise#NA1"    # also download new games (needs a key)
+```
+
+**Tier helpers:**
+```powershell
+python -m lol_roles.sc_tiers 26.24                       # list a patch's SkillCapped tiers
+python -m lol_roles.sc_tiers 26.24 --remove "top Darius" # drop a row (champion falls back to its data tier)
+python -m lol_roles.sc_tiers --videos                    # SkillCapped's latest tier-list videos with links
+```
+The new-video check reads SkillCapped's public YouTube upload feed (no login or key). Their full tier grid is
+members-only, so only the tiers they name in the video get entered; every other champion uses its data tier.
+
+**What the full run does:** Data Dragon refresh → SkillCapped check → `collect` → `draft_data` → `my_history` →
+`my_comps` → `champ_map` → `lobby` → `draft_eval`. A failed step stops the run.
+
+**Riot key:** downloads need a key from https://developer.riotgames.com pasted into `.env` as `RIOT_API_KEY=...`.
+Development keys expire every 24 hours. `--no-collect` needs no key.
+
+---
+
+## 4. Lobby rubric (Senna page)
+
+**What it's for:** a champ-select page built around your bot/support pool: bans, picks and pivots, where you type
+picks in by hand. Live champ select (sheet 1) now does this automatically for every role.
+
+**Open it:** `start data\gold\players\me\me_lobby_rubric.html`
+
+**Update it:**
+```powershell
+python -m lol_roles.draft_data      # after new crawl data
+python -m lol_roles.lobby           # options: --tier-patches 3 --recent-games 40 --spotlight Senna
+```
+
+**Configured by:** `lol_roles/lobby_pool.csv` (your pool and target play shares per champion) and
+`lol_roles/tier_overrides.csv` (hand-set tiers on top of the data).
+
+---
+
+## 5. League dashboard (my games)
+
+**What it's for:** your own win rates by champion, position, team comp, game length and lane opponent.
+
+**Open it:** `start data\gold\players\me\me_league_dashboard.html`
+
+**Update it** (needs a Riot key; only new games download):
+```powershell
+python -m lol_roles.my_history  --label me --riot-id "Beau the Wise#NA1"
+python -m lol_roles.my_comps    --label me
+python -m lol_roles.player_dash --label me --title "Beau's League Lab" --spotlight Senna
+```
+Configured by: `lol_roles/archetype_overrides.csv` (champion class fixes for the comp rules).
+
+---
+
+## 6. Role odds and Power BI
+
+**What it's for:** your chances of getting your primary role, by role and rank, and the Power BI report.
+
+**Open it:** `start role-odds.html`, or open `LoL_dash_v1.pbix` in Power BI Desktop and click Refresh.
+
+**Update it** (needs a Riot key):
+```powershell
+python -m lol_roles.collect
+python -m lol_roles.build_tables --min-games 5
+python -m lol_roles.mixture --boot 200          # keep --jobs at the default 4
+python -m lol_roles.export_pbi
+```
+
+---
+
+## 7. Team draft prep (coaches / Clash)
+
+**What it's for:** a commercial-safe, 5-player roster audit and scrim/Clash draft prep kit (no paid third-party tiers). Combines all 5 players' pools, flags blind/AP/tank/depth gaps, recommends pool additions, ranks 5-man team comps, and identifies priority bans + opponent ban-magnets.
+
+**Setup:** copy `lol_roles/team_roster.example.csv` and set each role's `player`, `label` (from `my_history` + `my_comps`), and optional `;`-separated `pool`.
+
+**Run it:**
+```powershell
+python -m lol_roles.team_prep --roster path\to\roster.csv --team spring_split --title "Spring Split — Draft Prep"
+```
+Outputs: `data\gold\teams\<team>\<team>_team_prep.html`, `roster_pools.csv`, `recommended_comps.csv`, `ban_targets.csv`.

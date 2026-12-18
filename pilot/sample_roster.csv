@@ -1,0 +1,9 @@
+# Public sample roster for the pilot: ladder data only, no player histories (labels and riot_ids left empty),
+# so the report it builds holds nothing personal and can be shown to anyone.
+#   python -m lol_roles.team_prep --roster pilot/sample_roster.csv --team public_sample --title "Sample Clash Team: Draft Prep"
+role,player,label,pool,riot_ids
+TOP,Top,,Ornn;Gnar;Jax;Kayle,
+JUNGLE,Jungle,,Vi;Viego;Kindred,
+MIDDLE,Mid,,Ahri;Orianna;Yone,
+BOTTOM,ADC,,Jinx;Caitlyn;Ezreal;Xayah,
+UTILITY,Support,,Nautilus;Nami;Braum;Rakan,

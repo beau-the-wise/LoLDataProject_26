@@ -6,11 +6,12 @@
 
 Steps (each is the normal module, run in order; a failed step stops the run):
   1. Data Dragon: if Riot has published a newer version, cache its champion.json (new champions, new tags).
-  2. SkillCapped: warn if lol_roles/skillcapped_tiers.csv has no rows for the current patch yet.
-     The map still builds, but champions without a SkillCapped tier fall back to data tiers.
+  2. SkillCapped: warn if lol_roles/skillcapped_tiers.csv has no rows for the current patch yet, and flag any
+     SkillCapped tier-list video (from their public YouTube feed) newer than the last tiers entered.
+     Enter changes with sc_tiers.py; champions without a SkillCapped tier fall back to data tiers.
   3. collect + draft_data: new ladder games (needs a valid key in .env; dev keys expire every 24 hours).
   4. my_history + my_comps for --label (only with --riot-id): your newest ranked games.
-  5. champ_map and lobby for --label.
+  5. champ_map, lobby, and draft_eval for --label (tracks backtest + live draft win rates).
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ import sys
 import requests
 from dotenv import load_dotenv
 
+from . import sc_tiers
 from .champ_map import SC_CSV, client_patch, load_sc, patch_key
 from .my_comps import BRONZE
 
@@ -30,9 +32,15 @@ VERSIONS = "https://ddragon.leagueoflegends.com/api/versions.json"
 
 
 def refresh_ddragon() -> str:
-    latest = requests.get(VERSIONS, timeout=30).json()[0]
     cached = sorted((p.parent.name for p in (BRONZE / "ddragon").glob("*/champion.json")),
                     key=lambda v: [int(x) for x in v.split(".")])
+    try:
+        latest = requests.get(VERSIONS, timeout=30).json()[0]
+    except requests.RequestException:
+        if not cached:
+            raise
+        print(f"Data Dragon offline: using cached {cached[-1]} (patch {client_patch(cached[-1])}).")
+        return client_patch(cached[-1])
     if latest in cached:
         print(f"Data Dragon {latest} already cached (patch {client_patch(latest)}).")
     else:
@@ -48,12 +56,28 @@ def refresh_ddragon() -> str:
 
 def check_skillcapped(patch: str) -> bool:
     sc_patch, sc = load_sc()
-    if sc_patch and patch_key(sc_patch) >= patch_key(patch):
+    ok = bool(sc_patch and patch_key(sc_patch) >= patch_key(patch))
+    if ok:
         print(f"SkillCapped tiers for {sc_patch}: {len(sc)} rows.")
-        return True
-    print(f"! {SC_CSV.name} is on {sc_patch or 'no patch'}, the game is on {patch}. Add the {patch} tier list "
-          f"(patch,role,champion,tier rows) when SkillCapped posts it; until then the map uses data tiers.")
-    return False
+    else:
+        print(f"! {SC_CSV.name} is on {sc_patch or 'no patch'}, the game is on {patch}. When SkillCapped posts their "
+              f"{patch} tier list: python -m lol_roles.sc_tiers {patch} \"role champion tier\" ...  "
+              f"(the {sc_patch or 'previous'} tiers carry forward; until then the map uses those or data tiers).")
+    # Has SkillCapped posted a tier-list video since the tiers were last entered?
+    try:
+        videos = sc_tiers.latest_videos(3)
+    except (requests.RequestException, ValueError):
+        print("  (couldn't reach YouTube to check for new SkillCapped videos)")
+        return ok
+    df = sc_tiers.load()
+    last = max((d for d in df.loc[df["patch"] == sc_patch, "updated"] if d), default="") if sc_patch else ""
+    new = [v for v in videos if v[0] > last]
+    for d, title, url in new:
+        print(f"! New SkillCapped video {d}: {title}\n    {url}\n    Enter its changes: python -m lol_roles.sc_tiers "
+              f"{patch} \"role champion tier\" ... --date {d}")
+    if not new and videos:
+        print(f"Latest SkillCapped tier-list video ({videos[0][0]}) is already entered.")
+    return ok and not new
 
 
 def key_ok() -> bool:
@@ -96,6 +120,7 @@ def main() -> None:
         run("my_comps", "--label", a.label)
     run("champ_map", "--label", a.label)
     run("lobby", "--label", a.label)
+    run("draft_eval", "--label", a.label)
 
 
 if __name__ == "__main__":

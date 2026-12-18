@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Draft Prep</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3eef2);--mute:light-dark(#5b6b72,#93a8b1);--band:light-dark(#efeee0,#132833);--panel:light-dark(#ffffff,#122a35);--line:light-dark(#d9d6c3,#24414f);--contour:light-dark(#a8551b,#d9874a);--ap:light-dark(#2a5fd6,#7fa6ff);--ad:light-dark(#d6127e,#ff6fb5);--mx:light-dark(#a8551b,#e0a06a);--good:light-dark(#1d7a4c,#5fd39a);--bad:light-dark(#b8322f,#ff8a80);--warn:light-dark(#9a6700,#e8b84b)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Overpass,system-ui,sans-serif}
+.wrap{max-width:1340px;margin:0 auto;padding:22px max(3vw,16px) 48px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;border-bottom:2px solid var(--contour);padding-bottom:12px;margin-bottom:16px}
+h1{font-size:clamp(28px,3.6vw,42px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+h3{font-size:15px;margin:10px 0 6px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.meta{color:var(--mute);font-size:13.5px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:16px}
+.kpi,.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12.5px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.sandbox{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.slot{background:var(--band);border:1px solid var(--line);border-radius:10px;padding:8px}
+.slot label{display:block;font-size:11.5px;color:var(--mute);font-weight:800;text-transform:uppercase}
+.slot select{width:100%;margin-top:4px;padding:5px 6px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600}
+.slot .smeta{font-size:11.5px;color:var(--mute);margin-top:4px}
+.summary{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--band);border:1px solid var(--line);font-size:13.5px}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--panel)}
+.pill.good{border-color:var(--good);color:var(--good)}
+.pill.bad{border-color:var(--bad);color:var(--bad)}
+.pill.warn{border-color:var(--warn);color:var(--warn)}
+.pill.ap{color:var(--ap);border-color:var(--ap)}.pill.ad{color:var(--ad);border-color:var(--ad)}.pill.mx{color:var(--mx);border-color:var(--mx)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line);padding:5px 6px}
+td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.num{text-align:right;white-space:nowrap}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--band)}
+.tier{display:inline-block;min-width:22px;text-align:center;font-weight:800;font-size:11.5px;padding:1px 6px;border-radius:5px;background:var(--band)}
+.tS{background:var(--contour);color:#fff}.tA{background:var(--ap);color:#fff}.tB{background:var(--band)}.tC,.tD{color:var(--mute)}
+.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-bottom:16px}
+.phead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.gaps{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px}
+.adds{font-size:12.5px;color:var(--mute);margin-top:8px}
+.adds b{color:var(--ink)}
+.hint{font-size:12.5px;color:var(--mute);margin:6px 0 0}
+@media(max-width:960px){.grid2{grid-template-columns:1fr}.sandbox{grid-template-columns:1fr 1fr}.roster{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1 id="title">Team Draft Prep</h1><div class="meta" id="meta"></div></div>
+</header>
+<div class="kpis" id="kpis"></div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>5-Man Comp Sandbox</h2>
+    <p class="hint" style="margin-bottom:10px">Pick one champion per role from each player's pool—or click a recommended comp on the right—to inspect damage balance, frontline, blind safety, and comp style.</p>
+    <div class="sandbox" id="sandbox"></div>
+    <div class="summary" id="sbSummary"></div>
+  </div>
+  <div class="card">
+    <h2>Top Recommended Team Comps</h2>
+    <p class="hint" style="margin-bottom:8px">Ranked by personal mastery, meta strength, bot/support lane synergy, AP/AD balance, and frontline presence. Click a row to load it.</p>
+    <div style="overflow-x:auto"><table id="compsTbl"></table></div>
+  </div>
+</div>
+
+<h2>Roster Pool Audit & Gap Fillers</h2>
+<div class="roster" id="roster"></div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Priority Bans Against Our Roster</h2>
+    <p class="hint" style="margin-bottom:8px">Meta picks in each role that hurt your players' top pool champions most, weighted by pick rate.</p>
+    <div style="overflow-x:auto"><table id="bansTbl"></table></div>
+  </div>
+  <div class="card">
+    <h2>Opponent Ban-Magnets (Protect / Have Backups Ready)</h2>
+    <p class="hint" style="margin-bottom:8px">Signature picks with high personal volume and winning records that opponents are most likely to target-ban.</p>
+    <div style="overflow-x:auto"><table id="magnetsTbl"></table></div>
+  </div>
+</div>
+<p class="hint">Built from Riot API match data (crawl + player histories). No third-party paid tier lists included.</p>
+</div>
+<script>
+{
+const D = __DATA__;
+const ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"];
+const RN = {TOP:"Top", JUNGLE:"Jungle", MIDDLE:"Mid", BOTTOM:"Bot", UTILITY:"Support"};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = x => (x * 100).toFixed(1) + "%";
+const tierBadge = t => `<span class="tier t${esc(t)}">${esc(t)}</span>`;
+const dmgPill = d => `<span class="pill ${d==="AP"?"ap":d==="AD"?"ad":"mx"}">${esc(d)}</span>`;
+
+document.getElementById("title").textContent = D.title;
+document.getElementById("meta").textContent = `Crawl: ${D.crawl[2].toLocaleString()} Silver–Diamond NA games (patches ${D.crawl[0]}–${D.crawl[1]}) · Built ${D.built}`;
+
+const blindReady = D.players.filter(p => !p.gaps.some(g => g.includes("blind"))).length;
+const apCount = D.players.filter(p => p.pool.some(c => c.dmg === "AP" || c.dmg === "Mixed")).length;
+const tankCount = D.players.filter(p => p.pool.some(c => c.tank)).length;
+const totalGaps = D.players.reduce((a, p) => a + p.gaps.length, 0);
+document.getElementById("kpis").innerHTML = [
+  ["Blind-Safe Roles", `${blindReady} / 5`, "Roles with an 88%+ blind pick"],
+  ["AP-Capable Roles", `${apCount} / 5`, "Roles with an AP or mixed-damage pick"],
+  ["Frontline Roles", `${tankCount} / 5`, "Roles with a primary Tank option"],
+  ["Roster Pool Gaps", `${totalGaps}`, "Open blind, damage, tank, or depth gaps"],
+  ["Top Comp Score", D.comps[0] ? `${D.comps[0].score}` : "—", D.comps[0] ? `${D.comps[0].comp_class}` : ""],
+].map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="l">${s}</div></div>`).join("");
+
+const selected = {};
+D.players.forEach(p => { selected[p.role] = D.comps[0]?.picks[p.role] || p.pool[0]?.champion || ""; });
+
+function classifyLocal(picks) {
+  const counts = {Tank:0, Fighter:0, Assassin:0, Mage:0, Marksman:0, Support:0};
+  ROLES.forEach(r => {
+    const m = D.champ_meta[r]?.[picks[r]];
+    if (m && counts[m.arch] !== undefined) counts[m.arch]++;
+  });
+  if (counts.Tank >= 2) return "Engage";
+  if (counts.Fighter >= 3) return "Skirmish";
+  if (counts.Assassin >= 2 || (counts.Assassin + counts.Fighter >= 3 && counts.Tank <= 1)) return "Dive";
+  if (counts.Mage + counts.Marksman >= 3 && counts.Tank === 0) return "Poke";
+  if (counts.Marksman >= 1 && counts.Support >= 1) return "Protect the carry";
+  const sup = D.champ_meta.UTILITY?.[picks.UTILITY]?.arch;
+  if (sup === "Tank") return "Tank support";
+  if (sup === "Mage") return "Mage support";
+  return "Other balanced";
+}
+
+function renderSandbox() {
+  const sb = document.getElementById("sandbox");
+  sb.innerHTML = D.players.map(p => {
+    const opts = p.pool.map(c => `<option value="${esc(c.champion)}" ${selected[p.role]===c.champion?"selected":""}>${esc(c.champion)} (${c.tier})</option>`).join("");
+    const meta = D.champ_meta[p.role]?.[selected[p.role]] || p.pool.find(c => c.champion === selected[p.role]) || {};
+    return `<div class="slot"><label>${RN[p.role]} · ${esc(p.player)}</label><select data-role="${p.role}">${opts}</select><div class="smeta">${esc(meta.dmg||"?")}${meta.tank?" · Tank":""} · ${meta.blind?Math.round(meta.blind*100)+"% blind":""}</div></div>`;
+  }).join("");
+  sb.querySelectorAll("select").forEach(sel => {
+    sel.onchange = () => { selected[sel.dataset.role] = sel.value; renderSandbox(); };
+  });
+
+  const infos = ROLES.map(r => D.champ_meta[r]?.[selected[r]] || D.players.find(p => p.role===r)?.pool.find(c => c.champion===selected[r]) || {});
+  const ap = infos.filter(x => x.dmg === "AP").length;
+  const ad = infos.filter(x => x.dmg === "AD").length;
+  const tanks = infos.filter(x => x.tank).length;
+  const avgBlind = infos.reduce((a, x) => a + (x.blind || 0.85), 0) / 5;
+  const cls = classifyLocal(selected);
+  const botMeta = D.champ_meta.BOTTOM?.[selected.BOTTOM];
+  const syn = D.synergy?.BOTTOM?.[selected.BOTTOM]?.[selected.UTILITY];
+  const synPts = syn && botMeta ? (syn[0] - botMeta.strength) * 100 * 0.5 : 0;
+  const warns = [];
+  if (tanks === 0) warns.push("No frontline tank");
+  if (ap === 0 || ad === 0) warns.push("One-dimensional damage");
+  if (ap >= 4 || ad >= 4) warns.push("Skewed damage profile");
+  if (avgBlind < 0.82) warns.push("Risky blind-pick exposure");
+
+  document.getElementById("sbSummary").innerHTML = `
+    <span class="pill">Style: <b>${esc(cls)}</b></span>
+    <span class="pill">AP ${ap} · AD ${ad}</span>
+    <span class="pill ${tanks>=1?"good":"bad"}">Tanks: ${tanks}</span>
+    <span class="pill ${avgBlind>=0.85?"good":"warn"}">Avg blind: ${Math.round(avgBlind*100)}%</span>
+    ${syn?`<span class="pill ${synPts>=0?"good":"bad"}">Bot+Sup syn: ${synPts>=0?"+":""}${synPts.toFixed(1)} pts (${syn[1]}g)</span>`:""}
+    ${warns.length ? warns.map(w => `<span class="pill bad">${esc(w)}</span>`).join("") : `<span class="pill good">Balanced 5-man draft</span>`}
+  `;
+}
+
+document.getElementById("compsTbl").innerHTML = `
+  <thead><tr><th>#</th><th>Style</th><th>Top / Jg / Mid / Bot / Sup</th><th class="num">AP/AD</th><th class="num">Tanks</th><th class="num">Score</th></tr></thead>
+  <tbody>${D.comps.map((c, i) => `
+    <tr class="click" data-i="${i}">
+      <td>${i+1}</td>
+      <td><b>${esc(c.comp_class)}</b>${c.notes.length?`<div class="hint">${esc(c.notes.join(", "))}</div>`:""}</td>
+      <td>${ROLES.map(r => esc(c.picks[r])).join(" · ")}</td>
+      <td class="num">${c.ap}/${c.ad}</td>
+      <td class="num">${c.tanks}</td>
+      <td class="num"><b>${c.score}</b></td>
+    </tr>`).join("")}</tbody>`;
+document.querySelectorAll("#compsTbl tr.click").forEach(tr => {
+  tr.onclick = () => {
+    const c = D.comps[Number(tr.dataset.i)];
+    ROLES.forEach(r => { selected[r] = c.picks[r]; });
+    renderSandbox();
+  };
+});
+
+document.getElementById("roster").innerHTML = D.players.map(p => `
+  <div class="card">
+    <div class="phead">
+      <h2 style="margin:0">${RN[p.role]} · ${esc(p.player)}</h2>
+      <span class="meta">${p.role_games ? `${p.role_wins}-${p.role_games-p.role_wins} (${pct(p.role_wins/p.role_games)}) in role` : p.auto_seeded ? "Meta starter seed" : "Planned pool"}</span>
+    </div>
+    <div class="gaps">${p.gaps.length ? p.gaps.map(g => `<span class="pill bad">${esc(g)}</span>`).join("") : `<span class="pill good">No critical pool gaps</span>`}</div>
+    <table>
+      <thead><tr><th>Champion</th><th>Tier</th><th>Type</th><th class="num">You (W-L)</th><th class="num">Crawl</th><th class="num">Blind</th></tr></thead>
+      <tbody>${p.pool.map(c => `
+        <tr>
+          <td><b>${esc(c.champion)}</b>${c.planned?` <span class="hint">(plan)</span>`:""}</td>
+          <td>${tierBadge(c.tier)}</td>
+          <td>${dmgPill(c.dmg)}${c.tank?` <span class="pill">Tank</span>`:""}</td>
+          <td class="num">${c.my_games ? `${c.my_wins}-${c.my_games-c.my_wins} (${Math.round(c.my_wr*100)}%)` : "—"}</td>
+          <td class="num">${pct(c.strength)}</td>
+          <td class="num">${Math.round(c.blind*100)}%</td>
+        </tr>`).join("")}</tbody>
+    </table>
+    ${p.additions.length ? `<div class="adds"><b>Recommended additions:</b> ${p.additions.map(a => `${esc(a.champion)} (${a.reasons.join(", ")})`).join(" · ")}</div>` : ""}
+    ${p.comp_tendencies.length ? `<div class="adds"><b>Comp win rates:</b> ${p.comp_tendencies.map(t => `${esc(t.comp)} ${Math.round(t.win_rate*100)}% (${t.games}g)`).join(" · ")}</div>` : ""}
+  </div>
+`).join("");
+
+document.getElementById("bansTbl").innerHTML = `
+  <thead><tr><th>Lane</th><th>Ban</th><th>Tier</th><th class="num">Pick %</th><th class="num">Pool Hurt</th><th class="num">Threat</th></tr></thead>
+  <tbody>${D.bans.map(b => `
+    <tr>
+      <td>${RN[b.role]} <span class="hint">(${esc(b.player)})</span></td>
+      <td><b>${esc(b.champion)}</b></td>
+      <td>${tierBadge(b.tier)}</td>
+      <td class="num">${(b.pick_rate*100).toFixed(1)}%</td>
+      <td class="num">-${b.hurt_pts.toFixed(1)} pts</td>
+      <td class="num"><b>${b.score}</b></td>
+    </tr>`).join("")}</tbody>`;
+
+document.getElementById("magnetsTbl").innerHTML = `
+  <thead><tr><th>Player</th><th>Signature Pick</th><th>Tier</th><th class="num">Record</th><th>Ready Backups</th></tr></thead>
+  <tbody>${D.magnets.length ? D.magnets.map(m => `
+    <tr>
+      <td>${RN[m.role]} · ${esc(m.player)}</td>
+      <td><b>${esc(m.champion)}</b></td>
+      <td>${tierBadge(m.tier)}</td>
+      <td class="num">${Math.round(m.my_wr*100)}% (${m.my_games}g)</td>
+      <td>${esc(m.backups)}</td>
+    </tr>`).join("") : `<tr><td colspan="5" class="hint">No 15+ game winning signature picks yet.</td></tr>`}</tbody>`;
+
+renderSandbox();
+}
+</script>
+</body>
+</html>

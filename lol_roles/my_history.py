@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import re
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -33,14 +34,18 @@ from .riot_client import RiotClient
 BRONZE = Path(__file__).resolve().parent.parent / "data" / "bronze"
 
 
-def all_match_ids(client: RiotClient, puuid: str, queue: int) -> list[str]:
+def all_match_ids(client: RiotClient, puuid: str, queue: int, max_matches: int = 0,
+                  start_time: int | None = None) -> list[str]:
     ids, start = [], 0
     while True:
-        page = client.match_ids(puuid, count=100, queue=queue, start=start)
+        page_size = min(100, max_matches - len(ids)) if max_matches else 100
+        if page_size <= 0:
+            return ids[:max_matches]
+        page = client.match_ids(puuid, count=page_size, queue=queue, start=start, start_time=start_time)
         ids += page
-        if len(page) < 100:
-            return ids
-        start += 100
+        if len(page) < page_size or (max_matches and len(ids) >= max_matches):
+            return ids[:max_matches] if max_matches else ids
+        start += page_size
 
 
 def split_riot_id(riot_id: str) -> tuple[str, str]:
@@ -62,7 +67,12 @@ def main() -> None:
     ap.add_argument("--label", help="store under data/bronze/players/<label>/ instead of your own history")
     ap.add_argument("--platform", default="na1")
     ap.add_argument("--queues", type=int, nargs="+", default=[420, 440])
+    ap.add_argument("--max-matches", type=int, default=0,
+                    help="max recent matches per queue per account (0 = all available, ~2 years)")
+    ap.add_argument("--since-days", type=int, default=0,
+                    help="only fetch matches from the last N days (0 = no limit)")
     args = ap.parse_args()
+    start_time = int(time.time() - args.since_days * 86400) if args.since_days else None
 
     label = safe_label(args.label) if args.label else None
     if not label and len(args.riot_id) > 1:
@@ -91,7 +101,7 @@ def main() -> None:
 
         ids: list[str] = []
         for q in args.queues:
-            q_ids = all_match_ids(client, puuid, q)
+            q_ids = all_match_ids(client, puuid, q, max_matches=args.max_matches, start_time=start_time)
             print(f"{display}  queue {q}: {len(q_ids)} matches")
             ids += q_ids
 

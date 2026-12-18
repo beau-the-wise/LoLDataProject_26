@@ -243,10 +243,13 @@ Open `data/gold/players/me/me_champ_map.html` (one file, works offline). One cha
 - **Your pool panel** checks the role for a blind pick, an OP/S pick, a tank, an AP and an AD option and a counterpick,
   and names the best champion to add for each gap. Click any champion for tiers, your record, matchups and situations.
 
-**Each patch:** when SkillCapped posts their tier list, add rows to `lol_roles/skillcapped_tiers.csv` (copy it from
-`skillcapped_tiers.example.csv` the first time; it is git-ignored because their list is members-only)
-(`patch,role,champion,tier`, tiers OP/S/A/B/C/D), then run `patch_update`. Their full grid is members-only on
-skill-capped.com (and on screen in their YouTube video); champions you leave out fall back to data tiers. Riot's API
+**Each patch:** `patch_update --check` flags any SkillCapped tier-list video newer than the tiers you've entered
+(from their public YouTube feed). Enter what moved with
+`python -m lol_roles.sc_tiers 26.25 "jungle Kindred A" "bot Kai'Sa C" --date <video date>`: a new patch carries the
+previous patch's tiers forward, champion names are checked against Data Dragon, and any name it corrects is printed.
+It writes `lol_roles/skillcapped_tiers.csv`, which is git-ignored because their list is members-only (it creates the
+file the first time; `skillcapped_tiers.example.csv` shows the format). Then run `patch_update`. Only the tiers they
+name get entered; other champions fall back to data tiers. Step-by-step: [HOW_TO_USE.md](HOW_TO_USE.md). Riot's API
 calls 2026 patches 16.x; the map shows the client's 26.x. Outputs: `data/gold/players/<label>/champ_map/champions.csv`,
 `situations.csv` and `live.json` (for live champ select).
 
