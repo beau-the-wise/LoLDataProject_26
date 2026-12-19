@@ -116,10 +116,10 @@ function planCard(P){
     <span class="ev">${(r.ev*100).toFixed(1)}%</span></li>`}).join("");
   const top=M.rows.filter(r=>r.rank<=3);
   const allTied=top.length>1&&top.every(r=>r.tied);
-  const seg=`<span class="seg">${[["next","Next game"],["committed","Committed"]].map(([k,l])=>`<button type="button" data-mode="${k}" aria-pressed="${planMode===k}">${l}</button>`).join("")}</span>`;
+  const seg=`<span class="seg">${[["next","As you are now"],["committed","If you practise it"]].map(([k,l])=>`<button type="button" data-mode="${k}" aria-pressed="${planMode===k}">${l}</button>`).join("")}</span>`;
   const lede=planMode==="committed"
-    ?"If you queue these roles on purpose and play your pool there: expected win rate per game."
-    :"Your next game as you play today: how often each queue puts you on each role, times your win rate there.";
+    ?"Win rate per game if you queued these roles on purpose and played your best champions there."
+    :"Win rate per game if you queued this tonight, counting roles you rarely play like autofill.";
   const roleRows=RNAMES.map((n,i)=>{
     const g=P.games[i],w=P.wins[i],ci=P.raw_ci[i];
     const pool=planMode==="committed"&&i!==P.main?` · pool ${P.pool[i].length?esc(P.pool[i].join(", ")):"none yet (counts as average)"} ${Math.abs(P.pool_adj[i])>=0.0005?`(${P.pool_adj[i]>0?"+":""}${(P.pool_adj[i]*100).toFixed(1)})`:""}`:"";
