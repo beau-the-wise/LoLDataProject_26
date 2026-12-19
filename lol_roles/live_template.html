@@ -13,6 +13,7 @@
    TYPE Overpass 800 + Overpass
    LAYOUT narrow column by default (fits ~420px beside the client); two columns when the window is wide */
 :root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3eef2);--mute:light-dark(#5b6b72,#93a8b1);--band:light-dark(#efeee0,#132833);--panel:light-dark(#ffffff,#122a35);--line:light-dark(#d9d6c3,#24414f);--contour:light-dark(#a8551b,#d9874a);--ap:light-dark(#2a5fd6,#7fa6ff);--ad:light-dark(#d6127e,#ff6fb5);--mx:light-dark(#a8551b,#e0a06a);--good:light-dark(#1d7a4c,#5fd39a);--bad:light-dark(#b8322f,#ff8a80)}
+:root{--r0:light-dark(#a8551b,#e0a06a);--r1:light-dark(#1d7a4c,#5fd39a);--r2:light-dark(#2a5fd6,#7fa6ff);--r3:light-dark(#d6127e,#ff6fb5);--r4:light-dark(#7a5bc4,#b9a2ff)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -56,10 +57,23 @@ h2{font-size:17px;margin:0 0 6px;font-weight:800}
 .odds .track{height:14px;border-radius:7px;background:var(--band);position:relative;overflow:hidden}
 .odds .track i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--mute);opacity:.45}
 .odds .track b{position:absolute;top:0;bottom:0;border-left:1.5px solid var(--ink);border-right:1.5px solid var(--ink);opacity:.35}
-.odds .primary .track i{background:var(--contour);opacity:1}
-.odds .secondary .track i{background:var(--good);opacity:.85}
+.odds .track i{background:var(--c)}
+.odds .primary .track i,.odds .secondary .track i{opacity:1}
 .odds .pct{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .odds .tag{font-size:11px;color:var(--mute);display:block;line-height:1}
+.plan{display:grid;gap:7px;margin:6px 0 4px;padding:0;list-style:none}
+.plan li{display:grid;grid-template-columns:1.4em minmax(0,7.5em) minmax(0,1fr) 3.6em;gap:10px;align-items:center;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel)}
+.plan li.cur{border-color:var(--contour);box-shadow:inset 3px 0 0 var(--contour)}
+.plan .rk{font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums}
+.plan .q{font-weight:800;line-height:1.15}.plan .q small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+.plan .ev{font-weight:800;font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
+.mixbar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--band)}
+.mixbar i{display:block;height:100%;transform-origin:left;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+.mixbar i+i{box-shadow:inset 1.5px 0 0 var(--panel)}
+@keyframes grow{from{transform:scaleX(0);opacity:.2}to{transform:scaleX(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.mixbar i{animation:none}}
+.key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:2px 0 0}
+.key span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:var(--c)}
 .compline{font-size:14px;margin:0 0 10px;padding:6px 10px;border-radius:8px;background:var(--band);border:1px solid var(--line)}
 </style>
 </head>
@@ -78,18 +92,40 @@ function big(x){return `<div class="big ${esc(x.dmg)}"><div class="h"><span clas
 function rows(list,max){return `<ul class="rows">${list.map(x=>`<li><span><b>${esc(x.champion)}</b> ${x.pool?'<span class="pool">pool</span>':""}</span><span class="bar"><i style="width:${Math.max(4,Math.min(100,(x.score/max)*100))}%"></i></span>${tierTag(x)}</li>`).join("")}</ul>`}
 const LR={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support",FILL:"Fill",UNSELECTED:"not set","":"not set"};
 const pc=x=>Math.round(x*100)+"%";
+const RNAMES=["Top","Jungle","Mid","Bot","Support"];
+function planCard(P){
+  if(!P)return"";
+  const q=r=>r.first==="FILL"?"Fill":`${LR[r.first]} / ${LR[r.second]}`;
+  const rows=P.rows.map((r,j)=>{
+    const fillTag=(r.first==="FILL"||r.second==="FILL")?" · Fill estimate, may run high":"";
+    const sub0=r.current&&r.rank>3?`your queue · ${(r.gap*100).toFixed(1)} pts below #1`:r.current?"your queue":r.rank===1?"best":r.tied?"tied with #1":`${(r.gap*100).toFixed(1)} pts below #1`;
+    const sub=sub0+fillTag;
+    return `<li class="${r.current?"cur":""}"><span class="rk">${r.rank}</span><span class="q">${esc(q(r))}<small>${esc(sub)}</small></span>
+    <span class="mixbar" title="${r.mix.map((m,i)=>RNAMES[i]+" "+pc(m)).join(" · ")}">${r.mix.map((m,i)=>m>0.005?`<i style="width:${100*m}%;background:var(--r${i});animation-delay:${j*90}ms"></i>`:"").join("")}</span>
+    <span class="ev">${(r.ev*100).toFixed(1)}%</span></li>`}).join("");
+  const top=P.rows.filter(r=>r.rank<=3);
+  const allTied=top.length>1&&top.every(r=>r.tied);
+  return `<div class="card" style="max-width:560px"><h2>Best queue for you</h2>
+  <p style="margin:0 0 2px;font-size:14px">Expected win rate per game: how often each queue puts you on each role, times your win rate there.${allTied?" <b>The top 3 are within the noise of each other</b>, so any of them is a fine pick.":""}</p>
+  <ul class="plan">${rows}</ul>
+  <div class="key">${RNAMES.map((n,i)=>`<span style="--c:var(--r${i})">${n} ${(P.role_wr[i]*100).toFixed(0)}% <small>(${P.games[i]})</small></span>`).join("")}</div>
+  <p class="hint">Your win rate per role, games in brackets. A role you rarely play starts from your main-role rate minus the drop ladder players show off-role (${(P.drop.rare*100).toFixed(1)} pts when it's under 15% of their games), then moves towards your own record. Ranked out of ${P.of} queue choices.</p></div>`;
+}
+let lastLobby="";
 function lobbyCard(L){
   const top=L.odds.filter(r=>r.slot!=="other");
-  const lead=L.first==="FILL"?"Queued as Fill.":`Queued ${LR[L.first]} / ${LR[L.second]||"not set"}: ${top.map(r=>`<b>${pc(r.est)}</b> ${esc(r.role)}`).join(", ")}${L.odds.some(r=>r.slot==="other")&&L.second in LR&&L.second!=="FILL"?`, <b>${pc(L.odds.filter(r=>r.slot==="other").reduce((t,r)=>t+r.est,0))}</b> autofilled`:""}.`;
+  const most=[...L.odds].sort((x,y)=>y.est-x.est)[0];
+  const lead=L.first==="FILL"?`Queued as Fill: most often <b>${esc(most.role)}</b> (${pc(most.est)}).`:`Queued ${LR[L.first]} / ${LR[L.second]||"not set"}: ${top.map(r=>`<b>${pc(r.est)}</b> ${esc(r.role)}`).join(", ")}${L.odds.some(r=>r.slot==="other")&&L.second in LR&&L.second!=="FILL"?`, <b>${pc(L.odds.filter(r=>r.slot==="other").reduce((t,r)=>t+r.est,0))}</b> autofilled`:""}.`;
   return `<div class="card" style="max-width:560px"><h2>Your role odds</h2><p style="margin:0 0 4px">${lead}</p>
-  <ul class="odds">${L.odds.map(r=>`<li class="${r.slot}"><span>${esc(r.role)}<span class="tag">${r.slot==="other"?"":r.slot}</span></span><span class="track"><i style="width:${100*r.est}%"></i>${r.lo!=null?`<b style="left:${100*r.lo}%;width:${100*(r.hi-r.lo)}%"></b>`:""}</span><span class="pct">${pc(r.est)}</span></li>`).join("")}</ul>
+  <ul class="odds">${L.odds.map((r,i)=>`<li class="${r.slot}" style="--c:var(--r${i})"><span>${esc(r.role)}<span class="tag">${r.slot==="other"?"":r.slot}</span></span><span class="track"><i style="width:${100*r.est}%"></i>${r.lo!=null?`<b style="left:${100*r.lo}%;width:${100*(r.hi-r.lo)}%"></b>`:""}</span><span class="pct">${pc(r.est)}</span></li>`).join("")}</ul>
   <p class="hint">Chance per game from the role-queue model, ${esc(L.group)} fit (${L.players.toLocaleString()} players, ${L.games.toLocaleString()} games)${L.tier&&L.group==="All tiers"?`; no separate fit for ${esc(L.tier)}`:""}. Outlined band: 95% range.${L.note?" "+esc(L.note):""}</p></div>`;
 }
 function render(S){
   document.getElementById("sub").textContent=`patch ${S.patch}${S.demo?" · demo draft":""}${S.at?" · "+S.at:""}`;
   const d=S.draft;
+  if(!(S.lobby&&!d))lastLobby="";
   if(!d){document.getElementById("h1").textContent="Live champ select";document.getElementById("timer").textContent="";
-    if(S.lobby){app.innerHTML=lobbyCard(S.lobby);return}
+    if(S.lobby){const k=JSON.stringify(S.lobby);if(k!==lastLobby){lastLobby=k;app.innerHTML=planCard(S.lobby.plan)+lobbyCard(S.lobby)}return}
     app.innerHTML=`<div class="status">${S.status==="client"?"League client not found. Open League; this page connects by itself.":S.status==="idle"?"Client connected. Waiting for champ select…":"Status: "+esc(S.status)}</div>`;return}
   document.getElementById("h1").textContent=`${RN[d.role]} · ${d.slot}${d.my_pick?" · locked "+d.my_pick:d.intent?" · hovering "+d.intent:""}`;
   document.getElementById("timer").textContent=d.time_left?d.time_left+"s":"";

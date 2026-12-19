@@ -184,8 +184,14 @@ class RoleOdds:
         out = {"first": first, "second": second, "tier": tier, "group": M["label"], "players": M["players"],
                "games": M["games"], "note": None}
         if first == "FILL":
-            out["odds"] = [{"role": n, "est": 0.2, "lo": None, "hi": None} for n in self.NAMES]
-            out["note"] = "Fill: you go wherever the team needs, so no role is favoured. The model has no fit for fill."
+            if "flex_mix" in M:   # where the model's spread-out players land
+                out["odds"] = [{"role": n, **{k: f[k] for k in ("est", "lo", "hi")}, "slot": "other"}
+                               for n, f in zip(self.NAMES, M["flex_mix"])]
+                out["note"] = ("Fill estimate: Riot never records what was queued, so this is where players whose "
+                               "roles are spread out end up. That group also holds people who keep changing roles.")
+            else:
+                out["odds"] = [{"role": n, "est": 0.2, "lo": None, "hi": None, "slot": "other"} for n in self.NAMES]
+                out["note"] = "No Fill fit in model_odds.json yet: rerun mixture.py. Shown as an even split."
             return out
         p, g = LCU_ROLES[first], M["get_primary"][LCU_ROLES[first]]
         rows = [{"role": n, "est": a["est"] / 3, "lo": a["lo"] / 3, "hi": a["hi"] / 3} for n in self.NAMES]
@@ -194,20 +200,119 @@ class RoleOdds:
             s_ = LCU_ROLES[second]
             rows[s_] = {"role": self.NAMES[s_], "est": 1 - a["est"] - g["est"],
                         "lo": max(0.0, 1 - a["est"] - g["hi"]), "hi": 1 - a["est"] - g["lo"]}
+        elif "single_autofill" in M:
+            # secondary Fill: the model's one-role players, who get their role except for a spread of autofills
+            a1 = M["single_autofill"]
+            rows = [{"role": n, "est": a1["est"] / 4, "lo": a1["lo"] / 4, "hi": a1["hi"] / 4} for n in self.NAMES]
+            rows[p] = {"role": self.NAMES[p], "est": 1 - a1["est"], "lo": 1 - a1["hi"], "hi": 1 - a1["lo"]}
+            out["note"] = ("Fill estimate: from players who play one role almost every game. That group also holds "
+                           "mains of roles few people queue, so it may run a little high.")
         else:
-            # secondary Fill or not set: the model only fits two-role players, so spread the non-primary games evenly
             rest = (1 - g["est"]) / 4
             for i in range(5):
                 if i != p:
                     rows[i] = {"role": self.NAMES[i], "est": rest, "lo": None, "hi": None}
-            out["note"] = "Rough: the model is fitted on players who queue two roles, not primary + Fill."
+            out["note"] = "Rough: no Fill fit in model_odds.json yet (rerun mixture.py), so the rest is spread evenly."
         for i, r in enumerate(rows):
             r["slot"] = "primary" if i == p else "secondary" if second in LCU_ROLES and i == LCU_ROLES[second] else "other"
         out["odds"] = rows
         return out
 
 
-def read_lobby(client: "Client", odds: RoleOdds, tier_arg: str | None, cache: dict) -> dict | None:
+class RolePlanner:
+    """Rank queue choices by the win rate you'd expect: role odds x your shrunk win rate in each role.
+
+    A role you rarely play is not assumed to be average. Its starting point is your main-role win rate plus the
+    drop ladder players show on roles they play that little (measured from the crawl, player_games.parquet);
+    your own games in the role then pull it towards your record, K games' worth of weight for the prior.
+    """
+
+    K = 50
+    BANDS = [(0.5, "main"), (0.35, "near-equal"), (0.15, "some"), (0.0, "rare")]
+    FALLBACK = {"main": 0.0, "near-equal": -0.018, "some": -0.035, "rare": -0.082}   # 2026-12-18 crawl
+
+    def __init__(self, label: str, odds: RoleOdds):
+        self.odds, self.est, self.se, self.games = odds, None, None, None
+        self.drop = self.ladder_drop()
+        path = SILVER / "players" / label / "my_games.parquet"
+        if not path.exists():
+            return
+        import pandas as pd
+        m = pd.read_parquet(path, columns=["position", "win"])
+        rec = m.assign(win=m["win"].astype(int)).groupby("position")["win"].agg(["size", "sum"]).reindex(ROLES, fill_value=0)
+        n, w = rec["size"].to_numpy(), rec["sum"].to_numpy()
+        if n.sum() < 20:
+            return
+        main = int(n.argmax())
+        skill = w[main] / n[main]
+        share = n / n.sum()
+        prior = [skill + (0.0 if i == main else self.drop[self.band(share[i])]) for i in range(5)]
+        self.est = [float((w[i] + self.K * prior[i]) / (n[i] + self.K)) for i in range(5)]
+        self.se = [(self.est[i] * (1 - self.est[i]) / (n[i] + self.K)) ** 0.5 for i in range(5)]
+        self.games = [int(x) for x in n]
+
+    @classmethod
+    def band(cls, share: float) -> str:
+        return next(b for cut, b in cls.BANDS if share >= cut)
+
+    @classmethod
+    def ladder_drop(cls) -> dict:
+        """Win-rate change on a non-main role vs the same player's main role, by how often they play it."""
+        path = SILVER / "player_games.parquet"
+        try:
+            import numpy as np
+            import pandas as pd
+            g = pd.read_parquet(path, columns=["puuid", "team_position", "win"])
+            g = g[g["team_position"].isin(ROLES)].assign(win=lambda d: d["win"].astype(int))
+            pr = g.groupby(["puuid", "team_position"])["win"].agg(k="size", w="sum").reset_index()
+            pr["n"] = pr.groupby("puuid")["k"].transform("sum")
+            pr = pr[pr["n"] >= 10]
+            top = pr.loc[pr.groupby("puuid")["k"].idxmax()].set_index("puuid")
+            off = pr.drop(index=pr.groupby("puuid")["k"].idxmax())
+            off = off.assign(diff=off["w"] / off["k"] - off["puuid"].map(top["w"] / top["k"]),
+                             band=(off["k"] / off["n"]).map(cls.band))
+            out = dict(cls.FALLBACK)
+            for b, x in off.groupby("band"):
+                if x["k"].sum() >= 300:
+                    out[b] = float(np.average(x["diff"], weights=x["k"]))
+            out["main"] = 0.0
+            return out
+        except Exception:
+            return dict(cls.FALLBACK)
+
+    def plan(self, tier: str | None, first: str, second: str) -> dict | None:
+        if not self.est:
+            return None
+        has_fill = "single_autofill" in self.odds.group(tier)
+        roles = list(LCU_ROLES)
+        choices = [(f, s_) for f in roles for s_ in roles if s_ != f]
+        if has_fill:   # Fill options only once mixture.py has fitted them
+            choices += [(f, "FILL") for f in roles] + [("FILL", "")]
+        rows = []
+        for f, s_ in choices:
+            L = self.odds.lobby(f, s_, tier)
+            mix = [r["est"] for r in L["odds"]]
+            ev = sum(p * e for p, e in zip(mix, self.est))
+            rows.append({"first": f, "second": s_, "ev": ev, "mix": mix})
+        rows.sort(key=lambda r: -r["ev"])
+        best = rows[0]
+        for r in rows:
+            # spread of the gap to the best choice, from your per-role uncertainty (prior uncertainty ignored)
+            sd = sum(((a - b) * se) ** 2 for a, b, se in zip(r["mix"], best["mix"], self.se)) ** 0.5
+            r["gap"] = float(best["ev"] - r["ev"])
+            r["tied"] = bool(r["gap"] <= sd)
+            r["ev"] = float(r["ev"])
+        mine = next((i for i, r in enumerate(rows) if r["first"] == first and (r["second"] == second or
+                     (second not in LCU_ROLES and r["second"] == ("FILL" if has_fill else None)))), None)
+        out = [dict(r, rank=i + 1, current=i == mine) for i, r in enumerate(rows[:3])]
+        if mine is not None and mine >= 3:
+            out.append(dict(rows[mine], rank=mine + 1, current=True))
+        return {"rows": out, "of": len(rows), "role_wr": [round(x, 4) for x in self.est], "games": self.games,
+                "drop": {k: round(v, 3) for k, v in self.drop.items()}}
+
+
+def read_lobby(client: "Client", odds: RoleOdds, tier_arg: str | None, cache: dict,
+               planner: "RolePlanner | None" = None) -> dict | None:
     """Your queued roles from the client's lobby (role queue only), with their odds."""
     lob, st = client.get("/lol-lobby/v2/lobby")
     if st != "ok" or not lob or not (lob.get("gameConfig") or {}).get("showPositionSelector"):
@@ -221,7 +326,10 @@ def read_lobby(client: "Client", odds: RoleOdds, tier_arg: str | None, cache: di
             solo = ((ranked or {}).get("queueMap") or {}).get("RANKED_SOLO_5x5") or {}
             cache["tier"] = solo.get("tier") or None
         tier = cache["tier"]
-    return odds.lobby(first, second, tier)
+    out = odds.lobby(first, second, tier)
+    if out and planner:
+        out["plan"] = planner.plan(tier, first, second)
+    return out
 
 
 # ---------------------------------------------------------------- scoring
@@ -504,6 +612,7 @@ def main() -> None:
         raise SystemExit(f"{live_path} not found: run python -m lol_roles.champ_map --label {a.label} first.")
     scorer = Scorer(json.loads(live_path.read_text(encoding="utf-8")), Personal(a.label))
     odds = RoleOdds()
+    planner = RolePlanner(a.label, odds)
     role = POS.get(a.role) if a.role else None
     state = {"status": "starting", "patch": scorer.L["patch"], "built": scorer.L["built"], "demo": a.demo}
     lock = threading.Lock()
@@ -520,10 +629,12 @@ def main() -> None:
                 sess, status = next(demo), "ok"
                 if not sess:
                     status, lobby = "idle", odds.lobby("BOTTOM", "UTILITY", a.tier or "GOLD")
+                    if lobby:
+                        lobby["plan"] = planner.plan(a.tier or "GOLD", "BOTTOM", "UTILITY")
             else:
                 sess, status = client.get("/lol-champ-select/v1/session")
                 if not sess and status == "idle":
-                    lobby = read_lobby(client, odds, a.tier, cache)
+                    lobby = read_lobby(client, odds, a.tier, cache, planner)
             evaluated = scorer.evaluate(sess, role) if sess else None
             if logger:
                 logger.update(evaluated)

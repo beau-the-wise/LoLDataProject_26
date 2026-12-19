@@ -142,6 +142,8 @@ def summarise(params) -> dict[str, np.ndarray]:
         "single_of_mains": single_mass / np.maximum(prim, 1e-12),
         "flex_share": np.full(5, pi[FLEX_IDX]),
         "autofill": np.full(5, a),
+        "single_autofill": np.full(5, a1),           # off-role rate for one-role players (~ primary + Fill)
+        "flex_mix": phi,                             # where spread-out players land (~ queueing Fill)
         "pairs": pi[PAIR_IDX] / pi[PAIR_IDX].sum(),
     }
 
@@ -209,6 +211,8 @@ def group_odds(point, ci, counts, labels) -> dict:
         "primary_share": triple("primary_share"),
         "secondary_share": triple("secondary_share"),
         "flex_share": triple("flex_share")[0],
+        "single_autofill": triple("single_autofill")[0],  # live_lobby: primary + Fill secondary
+        "flex_mix": triple("flex_mix"),                   # live_lobby: Fill as primary, by role
         "pairs": [{"primary": labels[p], "secondary": labels[s], **t}
                   for (p, s), t in zip(PAIRS, triple("pairs"))],
     }
