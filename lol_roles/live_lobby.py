@@ -15,6 +15,13 @@ Scoring (points, added up; read it as a ranking, not a promise). Inputs come fro
   pool      +1.5 for champions in your pool (comfort).
   comp      measured win-rate changes for situations that are already true (enemy has 3+ melee, your team has
             no other tank with at most one ally left to pick, ...).
+  you vs    once your lane opponent is locked: your own games of that champion against them (my_comps), shrunk
+            towards the ladder matchup the same way your champion record is.
+Shown but not scored: your record against the enemy's comp class (my_comps' classes, once all 5 enemies are in),
+since a few hundred games split eight ways can't separate one class from another yet.
+
+Between drafts, in a role-queue lobby, it reads your primary and secondary role and shows how often each lands,
+from the role-queue model (mixture.py -> data/gold/model_odds.json), fitted for your solo/duo tier where possible.
 Enemy roles aren't shown in champ select, so each enemy champion is assigned the role it is most played in.
 """
 from __future__ import annotations
@@ -33,7 +40,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .my_comps import GOLD
+from .my_comps import GOLD, SILVER, classify, load_ddragon, wilson
 
 HERE = Path(__file__).resolve().parent
 PAGE = HERE / "live_template.html"
@@ -46,6 +53,8 @@ K_ME = 25          # personal record shrinkage towards champion strength
 W_PERSONAL = 1.0   # weight on shrunk personal win-rate delta (in points)
 W_SYN = 0.5        # weight on ally bot/support lane synergy (in points)
 PARTNER = {"BOTTOM": "UTILITY", "UTILITY": "BOTTOM"}
+ODDS = GOLD / "model_odds.json"
+LCU_ROLES = {"TOP": 0, "JUNGLE": 1, "MIDDLE": 2, "BOTTOM": 3, "UTILITY": 4}
 LOCKFILES = [Path(r"C:\Riot Games\League of Legends\lockfile"), Path(r"D:\Riot Games\League of Legends\lockfile"),
              Path(r"C:\Program Files\Riot Games\League of Legends\lockfile")]
 
@@ -122,12 +131,112 @@ def demo_sessions(ids: dict, cell: int, role: str):
                                              "adjustedTimeLeftInPhase": 30000}}
 
 
+# ---------------------------------------------------------------- your own games (my_comps)
+class Personal:
+    """Your records from my_comps' my_games.parquet: by lane opponent and by enemy comp class."""
+
+    def __init__(self, label: str):
+        self.vs_opp, self.champ_vs_opp, self.vs_comp, self.champ_vs_comp = {}, {}, {}, {}
+        self.n = self.w = 0
+        path = SILVER / "players" / label / "my_games.parquet"
+        if not path.exists():
+            return
+        import pandas as pd
+        g = pd.read_parquet(path, columns=["champion", "position", "lane_opponent", "enemy_comp", "win"])
+        g["win"] = g["win"].astype(int)
+        self.n, self.w = len(g), int(g["win"].sum())
+        rec = lambda by: {k: (len(x), int(x["win"].sum())) for k, x in g.groupby(by)}
+        self.vs_opp = rec(["position", "lane_opponent"])
+        self.champ_vs_opp = rec(["position", "champion", "lane_opponent"])
+        self.vs_comp = rec("enemy_comp")
+        self.champ_vs_comp = rec(["champion", "enemy_comp"])
+
+    def comp_note(self, comp: str, champ: str | None) -> dict:
+        n, w = self.vs_comp.get(comp, (0, 0))
+        out = {"comp": comp, "n": n, "w": w}
+        if n:
+            lo, hi = wilson(w, n)
+            base = self.w / self.n
+            out["verdict"] = "about your usual" if lo <= base <= hi else ("better than usual" if lo > base else "worse than usual")
+        if champ and (champ, comp) in self.champ_vs_comp:
+            out["champ"], (out["cn"], out["cw"]) = champ, self.champ_vs_comp[(champ, comp)]
+        return out
+
+
+# ---------------------------------------------------------------- role-queue odds (mixture.py's model)
+class RoleOdds:
+    """Chance each role lands for a queued primary/secondary, as role-odds.html computes it (pairDist)."""
+
+    NAMES = ["Top", "Jungle", "Mid", "Bot", "Support"]
+
+    def __init__(self, path: Path = ODDS):
+        self.D = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    def group(self, tier: str | None) -> dict:
+        gs = self.D["groups"]
+        return next((g for g in gs if tier and g["key"] == tier.upper()), gs[0])
+
+    def lobby(self, first: str, second: str, tier: str | None) -> dict | None:
+        if not self.D or first not in LCU_ROLES and first != "FILL":
+            return None
+        M = self.group(tier)
+        a = M["autofill"]
+        out = {"first": first, "second": second, "tier": tier, "group": M["label"], "players": M["players"],
+               "games": M["games"], "note": None}
+        if first == "FILL":
+            out["odds"] = [{"role": n, "est": 0.2, "lo": None, "hi": None} for n in self.NAMES]
+            out["note"] = "Fill: you go wherever the team needs, so no role is favoured. The model has no fit for fill."
+            return out
+        p, g = LCU_ROLES[first], M["get_primary"][LCU_ROLES[first]]
+        rows = [{"role": n, "est": a["est"] / 3, "lo": a["lo"] / 3, "hi": a["hi"] / 3} for n in self.NAMES]
+        rows[p] = {"role": self.NAMES[p], "est": g["est"], "lo": g["lo"], "hi": g["hi"]}
+        if second in LCU_ROLES and second != first:
+            s_ = LCU_ROLES[second]
+            rows[s_] = {"role": self.NAMES[s_], "est": 1 - a["est"] - g["est"],
+                        "lo": max(0.0, 1 - a["est"] - g["hi"]), "hi": 1 - a["est"] - g["lo"]}
+        else:
+            # secondary Fill or not set: the model only fits two-role players, so spread the non-primary games evenly
+            rest = (1 - g["est"]) / 4
+            for i in range(5):
+                if i != p:
+                    rows[i] = {"role": self.NAMES[i], "est": rest, "lo": None, "hi": None}
+            out["note"] = "Rough: the model is fitted on players who queue two roles, not primary + Fill."
+        for i, r in enumerate(rows):
+            r["slot"] = "primary" if i == p else "secondary" if second in LCU_ROLES and i == LCU_ROLES[second] else "other"
+        out["odds"] = rows
+        return out
+
+
+def read_lobby(client: "Client", odds: RoleOdds, tier_arg: str | None, cache: dict) -> dict | None:
+    """Your queued roles from the client's lobby (role queue only), with their odds."""
+    lob, st = client.get("/lol-lobby/v2/lobby")
+    if st != "ok" or not lob or not (lob.get("gameConfig") or {}).get("showPositionSelector"):
+        return None
+    me = lob.get("localMember") or {}
+    first, second = me.get("firstPositionPreference") or "", me.get("secondPositionPreference") or ""
+    tier = tier_arg
+    if not tier:
+        if "tier" not in cache:   # ask once per run; rank rarely changes mid-session
+            ranked, _ = client.get("/lol-ranked/v1/current-ranked-stats")
+            solo = ((ranked or {}).get("queueMap") or {}).get("RANKED_SOLO_5x5") or {}
+            cache["tier"] = solo.get("tier") or None
+        tier = cache["tier"]
+    return odds.lobby(first, second, tier)
+
+
 # ---------------------------------------------------------------- scoring
 class Scorer:
-    def __init__(self, live: dict):
+    def __init__(self, live: dict, me: Personal | None = None):
         self.L = live
         self.ids = live["ids"]
         self.by_role = {r: {c["champion"]: c for c in live["champs"] if c["role"] == r} for r in ROLES}
+        self.me = me or Personal("")
+        self.ddragon = None
+        try:
+            self.ddragon = load_ddragon()   # archetypes for the enemy comp class; cached under data/bronze/ddragon
+        except Exception:
+            pass
+        self.nid = {v: int(k) for k, v in self.ids.items()}
 
     def name(self, cid) -> str | None:
         return self.ids.get(str(cid)) if cid else None
@@ -217,6 +326,13 @@ class Scorer:
                     d = (m[0] - c["strength"]) * 100
                     s_ += d
                     if abs(d) >= 0.8: why.append(f"{'+' if d > 0 else ''}{d:.1f} vs {opp} ({m[1]} games)")
+                n_o, w_o = self.me.champ_vs_opp.get((my_role, name, opp), (0, 0))
+                if n_o >= 2:
+                    exp = m[0] if m else c["strength"]   # what this matchup usually gives
+                    d_o = ((w_o + K_ME * exp) / (n_o + K_ME) - exp) * 100 * W_PERSONAL
+                    s_ += d_o
+                    if abs(d_o) >= 0.5:
+                        why.append(f"{'+' if d_o > 0 else ''}{d_o:.1f} you vs {opp} ({w_o}-{n_o - w_o})")
             if partner:
                 sy = syn_role.get(name, {}).get(partner)
                 if sy:
@@ -264,12 +380,21 @@ class Scorer:
         if ac["ap"] >= 3: needs.append("Team is AP-heavy: AD helps")
         if ec["melee"] >= 3: needs.append("Enemy is melee-heavy")
         if ec["tank"] >= 2: needs.append("Enemy has 2+ tanks")
+        opp_rec = None
+        if opp and (my_role, opp) in self.me.vs_opp:
+            n_o, w_o = self.me.vs_opp[(my_role, opp)]
+            opp_rec = {"n": n_o, "w": w_o}
+        comp = None
+        if len(enemy) == 5 and self.ddragon:
+            sup = next((n for n, r in e_roles.items() if r == "UTILITY"), None)
+            cls, _, _ = classify([self.nid.get(n, 0) for n in enemy], self.ddragon, self.nid.get(sup))
+            comp = self.me.comp_note(cls, my_pick)
         slot = (["B1", "R1", "R2", "B2", "B3", "R3", "R4", "B4", "B5", "R5"][my_idx] if my_idx < 10 else "?")
         phase = s.get("timer", {}).get("phase", "")
         in_ban = any(a["type"] == "ban" and a.get("isInProgress") for g in s["actions"] for a in g)
         return {"role": my_role, "slot": slot, "phase": "BAN" if in_ban else phase, "my_pick": my_pick,
                 "intent": self.name(mine.get(me, {}).get("championPickIntent")),
-                "opp": opp, "p_blind": round(p_blind, 2), "enemy_after": enemy_after,
+                "opp": opp, "opp_rec": opp_rec, "enemy_comp": comp, "p_blind": round(p_blind, 2), "enemy_after": enemy_after,
                 "allies": [{"role": POS.get((mine[c].get("assignedPosition") or "").lower(), "?"), "champion": allies.get(c),
                             "intent": self.name(mine[c].get("championPickIntent"))} for c in sorted(allies)],
                 "enemy": [{"champion": n, "role": e_roles.get(n, "?")} for n in enemy],
@@ -368,6 +493,7 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8833)
     ap.add_argument("--lockfile", help="path to the client's lockfile if League is installed somewhere unusual")
     ap.add_argument("--role", choices=list(POS), help="your role when the client gives none (blind or normal draft)")
+    ap.add_argument("--tier", help="rank tier for the role odds (e.g. GOLD); default: your solo/duo tier from the client")
     ap.add_argument("--demo", action="store_true", help="replay a scripted ranked draft instead of reading the client")
     ap.add_argument("--cell", type=int, default=3, help="demo: your pick slot cell 0-4 (3 = B4)")
     ap.add_argument("--speed", type=float, default=3.0, help="demo: seconds per draft step")
@@ -376,7 +502,8 @@ def main() -> None:
     live_path = GOLD / "players" / a.label / "champ_map" / "live.json"
     if not live_path.exists():
         raise SystemExit(f"{live_path} not found: run python -m lol_roles.champ_map --label {a.label} first.")
-    scorer = Scorer(json.loads(live_path.read_text(encoding="utf-8")))
+    scorer = Scorer(json.loads(live_path.read_text(encoding="utf-8")), Personal(a.label))
+    odds = RoleOdds()
     role = POS.get(a.role) if a.role else None
     state = {"status": "starting", "patch": scorer.L["patch"], "built": scorer.L["built"], "demo": a.demo}
     lock = threading.Lock()
@@ -384,12 +511,19 @@ def main() -> None:
 
     def poll():
         client = Client(a.lockfile)
-        demo = itertools.cycle(list(demo_sessions(scorer.ids, a.cell, a.role or "bottom"))) if a.demo else None
+        # demo: a few seconds in a Bot/Support lobby, then the scripted draft
+        demo = itertools.cycle([None] * 3 + list(demo_sessions(scorer.ids, a.cell, a.role or "bottom"))) if a.demo else None
+        cache: dict = {}
         while True:
+            lobby = None
             if demo:
                 sess, status = next(demo), "ok"
+                if not sess:
+                    status, lobby = "idle", odds.lobby("BOTTOM", "UTILITY", a.tier or "GOLD")
             else:
                 sess, status = client.get("/lol-champ-select/v1/session")
+                if not sess and status == "idle":
+                    lobby = read_lobby(client, odds, a.tier, cache)
             evaluated = scorer.evaluate(sess, role) if sess else None
             if logger:
                 logger.update(evaluated)
@@ -398,6 +532,7 @@ def main() -> None:
             with lock:
                 state["status"] = status if status != "ok" else "draft"
                 state["draft"] = evaluated
+                state["lobby"] = lobby
                 state["at"] = time.strftime("%H:%M:%S")
             time.sleep(a.speed if a.demo else 1.0)
 
