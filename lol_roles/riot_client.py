@@ -113,3 +113,7 @@ class RiotClient:
 
     def match(self, match_id: str) -> dict | None:
         return self._get(self.region, f"/lol/match/v5/matches/{match_id}")
+
+    # --- champion-mastery-v4: all-time mastery per champion (counted since 2016) ---
+    def champion_masteries(self, puuid: str) -> list[dict]:
+        return self._get(self.platform, f"/lol/champion-mastery/v4/champion-masteries/by-puuid/{puuid}") or []

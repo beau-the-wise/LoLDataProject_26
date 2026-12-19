@@ -49,6 +49,11 @@ POS = {"top": "TOP", "jungle": "JUNGLE", "middle": "MIDDLE", "bottom": "BOTTOM",
 SCORING_VERSION = "v2"
 TIER_PTS = {"OP": 5, "S": 4, "A": 3, "B": 2, "C": 1, "D": 0}
 POOL_BONUS = 1.5   # comfort: a champion you know plays better than its crawl numbers say
+# Mastery comfort (on top of the pool bonus): from Riot's all-time mastery (since 2016, lol_roles.mastery),
+# 0 at MASTERY_LO points rising to MASTERY_MAX at MASTERY_HI on a log scale, halved for every MASTERY_HALF_LIFE
+# days since you last played the champion. The size is a judgement call, not fitted: your record on the
+# champion (K_ME) is the measured part.
+MASTERY_MAX, MASTERY_LO, MASTERY_HI, MASTERY_HALF_LIFE = 1.5, 5_000, 1_000_000, 365
 K_ME = 25          # personal record shrinkage towards champion strength
 W_PERSONAL = 1.0   # weight on shrunk personal win-rate delta (in points)
 W_SYN = 0.5        # weight on ally bot/support lane synergy (in points)
@@ -138,6 +143,10 @@ class Personal:
     def __init__(self, label: str):
         self.vs_opp, self.champ_vs_opp, self.vs_comp, self.champ_vs_comp = {}, {}, {}, {}
         self.n = self.w = 0
+        self.mastery = {}
+        mp = SILVER / "players" / label / "mastery.json" if label else None
+        if mp and mp.exists():
+            self.mastery = json.loads(mp.read_text(encoding="utf-8")).get("champions", {})
         path = SILVER / "players" / label / "my_games.parquet"
         if not path.exists():
             return
@@ -150,6 +159,18 @@ class Personal:
         self.champ_vs_opp = rec(["position", "champion", "lane_opponent"])
         self.vs_comp = rec("enemy_comp")
         self.champ_vs_comp = rec(["champion", "enemy_comp"])
+
+    def comfort(self, champ: str) -> tuple[float, str]:
+        """Mastery comfort points and a short reason, faded by time since you last played the champion."""
+        import math
+        m = self.mastery.get(champ)
+        if not m or m["points"] <= MASTERY_LO:
+            return 0.0, ""
+        size = min(1.0, math.log(m["points"] / MASTERY_LO) / math.log(MASTERY_HI / MASTERY_LO))
+        days = max(0.0, (time.time() * 1000 - m["last_play"]) / 86_400_000) if m.get("last_play") else 3650
+        pts = MASTERY_MAX * size * 0.5 ** (days / MASTERY_HALF_LIFE)
+        ago = f"{int(days)}d ago" if days < 60 else f"{days / 30.4:.0f} mo ago" if days < 730 else f"{days / 365:.0f} yr ago"
+        return pts, f"+{pts:.1f} mastery ({m['points'] / 1000:.0f}k, last played {ago})"
 
     def comp_note(self, comp: str, champ: str | None) -> dict:
         n, w = self.vs_comp.get(comp, (0, 0))
@@ -494,6 +515,11 @@ class Scorer:
             if c["in_pool"]:
                 s_ += POOL_BONUS
                 why.append(f"your pool (+{POOL_BONUS})")
+            m_pts, m_why = self.me.comfort(name)
+            if m_pts >= 0.05:
+                s_ += m_pts
+                if m_pts >= 0.3:
+                    why.append(m_why)
             if c["my_games"] >= 5:
                 p_wr = (c["my_wins"] + K_ME * c["strength"]) / (c["my_games"] + K_ME)
                 d_me = (p_wr - c["strength"]) * 100 * W_PERSONAL

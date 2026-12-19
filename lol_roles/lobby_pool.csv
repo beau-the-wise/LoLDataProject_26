@@ -1,5 +1,7 @@
 # Your champion pool for the lobby rubric (lobby.py). Edit freely, then re-run python -m lol_roles.lobby.
-# role: UTILITY (support) or BOTTOM (ADC). champion: display name as in the client (Miss Fortune, Kai'Sa).
+# role: TOP, JUNGLE, MIDDLE, BOTTOM (ADC) or UTILITY (support). champion: display name as in the client (Miss Fortune, Kai'Sa).
+# Every row is a pool champion for live champ select and the champion map (a comfort bonus, not a fixed pick).
+# The lobby rubric page (lobby.py) is built for BOTTOM and UTILITY.
 # target_share: roughly how often you WANT to play it in that role (each role should sum to about 1).
 #   Champions you have played less than their target recently get a small "variety" bonus in the picker.
 # style: shown in the page and used for the comp-fit hints (Enchanter, Engage, Peel tank, Ranged, Hypercarry, Lane bully, Utility).
@@ -20,3 +22,18 @@ BOTTOM,Xayah,0.10,Hypercarry
 BOTTOM,Samira,0.05,Lane bully
 BOTTOM,Lucian,0.05,Lane bully
 BOTTOM,Miss Fortune,0.05,Lane bully
+TOP,Teemo,0.25,Ranged
+TOP,Kayle,0.25,Hypercarry
+TOP,Trundle,0.20,Lane bully
+TOP,Illaoi,0.15,Lane bully
+TOP,Renekton,0.15,Lane bully
+JUNGLE,Dr. Mundo,0.20,Peel tank
+JUNGLE,Cho'Gath,0.15,Peel tank
+JUNGLE,Lillia,0.20,Utility
+JUNGLE,Graves,0.15,Lane bully
+JUNGLE,Kindred,0.15,Hypercarry
+JUNGLE,Sion,0.15,Engage
+MIDDLE,Ekko,0.25,Lane bully
+MIDDLE,Fizz,0.25,Lane bully
+MIDDLE,Diana,0.25,Engage
+MIDDLE,Vex,0.25,Utility
