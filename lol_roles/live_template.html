@@ -72,6 +72,16 @@ h2{font-size:17px;margin:0 0 6px;font-weight:800}
 .mixbar i+i{box-shadow:inset 1.5px 0 0 var(--panel)}
 @keyframes grow{from{transform:scaleX(0);opacity:.2}to{transform:scaleX(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.mixbar i{animation:none}}
+.ph{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;margin-bottom:4px}.ph h2{margin:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;padding:2px;background:var(--band)}
+.seg button{font:inherit;font-size:13px;font-weight:600;border:0;border-radius:99px;padding:3px 11px;background:transparent;color:var(--mute);cursor:pointer;transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--contour);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--contour);outline-offset:2px}
+.roles{display:grid;gap:2px;margin:4px 0 0;padding:0;list-style:none;font-size:13px}
+.roles li{display:grid;grid-template-columns:5.2em 3.4em minmax(0,1fr);gap:8px;align-items:baseline}
+.roles .rn::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
+.roles .rv{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.roles .rr{color:var(--mute)}
 .key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:2px 0 0}
 .key span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:var(--c)}
 .compline{font-size:14px;margin:0 0 10px;padding:6px 10px;border-radius:8px;background:var(--band);border:1px solid var(--line)}
@@ -93,23 +103,35 @@ function rows(list,max){return `<ul class="rows">${list.map(x=>`<li><span><b>${e
 const LR={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support",FILL:"Fill",UNSELECTED:"not set","":"not set"};
 const pc=x=>Math.round(x*100)+"%";
 const RNAMES=["Top","Jungle","Mid","Bot","Support"];
+let planMode=localStorage.getItem("planMode")||"next";
 function planCard(P){
   if(!P)return"";
+  const M=P.modes[planMode]||P.modes.next;
   const q=r=>r.first==="FILL"?"Fill":`${LR[r.first]} / ${LR[r.second]}`;
-  const rows=P.rows.map((r,j)=>{
+  const rows=M.rows.map((r,j)=>{
     const fillTag=(r.first==="FILL"||r.second==="FILL")?" · Fill estimate, may run high":"";
-    const sub0=r.current&&r.rank>3?`your queue · ${(r.gap*100).toFixed(1)} pts below #1`:r.current?"your queue":r.rank===1?"best":r.tied?"tied with #1":`${(r.gap*100).toFixed(1)} pts below #1`;
-    const sub=sub0+fillTag;
-    return `<li class="${r.current?"cur":""}"><span class="rk">${r.rank}</span><span class="q">${esc(q(r))}<small>${esc(sub)}</small></span>
+    const sub0=r.current&&r.rank>3?`your queue · ${(r.gap*100).toFixed(1)} pts below #1${r.tied?" (within noise)":""}`:r.current?"your queue":r.rank===1?"best":r.tied?"tied with #1":`${(r.gap*100).toFixed(1)} pts below #1`;
+    return `<li class="${r.current?"cur":""}"><span class="rk">${r.rank}</span><span class="q">${esc(q(r))}<small>${esc(sub0+fillTag)}</small></span>
     <span class="mixbar" title="${r.mix.map((m,i)=>RNAMES[i]+" "+pc(m)).join(" · ")}">${r.mix.map((m,i)=>m>0.005?`<i style="width:${100*m}%;background:var(--r${i});animation-delay:${j*90}ms"></i>`:"").join("")}</span>
     <span class="ev">${(r.ev*100).toFixed(1)}%</span></li>`}).join("");
-  const top=P.rows.filter(r=>r.rank<=3);
+  const top=M.rows.filter(r=>r.rank<=3);
   const allTied=top.length>1&&top.every(r=>r.tied);
-  return `<div class="card" style="max-width:560px"><h2>Best queue for you</h2>
-  <p style="margin:0 0 2px;font-size:14px">Expected win rate per game: how often each queue puts you on each role, times your win rate there.${allTied?" <b>The top 3 are within the noise of each other</b>, so any of them is a fine pick.":""}</p>
+  const seg=`<span class="seg">${[["next","Next game"],["committed","Committed"]].map(([k,l])=>`<button type="button" data-mode="${k}" aria-pressed="${planMode===k}">${l}</button>`).join("")}</span>`;
+  const lede=planMode==="committed"
+    ?"If you queue these roles on purpose and play your pool there: expected win rate per game."
+    :"Your next game as you play today: how often each queue puts you on each role, times your win rate there.";
+  const roleRows=RNAMES.map((n,i)=>{
+    const g=P.games[i],w=P.wins[i],ci=P.raw_ci[i];
+    const pool=planMode==="committed"&&i!==P.main?` · pool ${P.pool[i].length?esc(P.pool[i].join(", ")):"none yet (counts as average)"} ${Math.abs(P.pool_adj[i])>=0.0005?`(${P.pool_adj[i]>0?"+":""}${(P.pool_adj[i]*100).toFixed(1)})`:""}`:"";
+    return `<li style="--c:var(--r${i})"><span class="rn">${n}</span><span class="rv">${(M.role_wr[i]*100).toFixed(1)}%</span><span class="rr">${g?`you ${w}-${g-w} · 95% range ${Math.round(ci[0]*100)}–${Math.round(ci[1]*100)}%`:"no games"}${pool}</span></li>`}).join("");
+  const how=planMode==="committed"
+    ?`Queued roles start from your main-role rate ${(P.drop.some*100).toFixed(1)} pts (ladder players on a role that's 15–35% of their games), adjusted by how your 3 strongest pool champions there compare with the ones you play on your main role. Autofill roles keep the next-game estimate.`
+    :`A role you rarely play starts from your main-role rate ${(P.drop.rare*100).toFixed(1)} pts (ladder players on roles under 15% of their games, mostly autofill).`;
+  return `<div class="card" style="max-width:560px"><div class="ph"><h2>Best queue for you</h2>${seg}</div>
+  <p style="margin:0 0 2px;font-size:14px">${lede}${allTied?" <b>The top 3 are within the noise of each other</b>, so any of them is a fine pick.":""}</p>
   <ul class="plan">${rows}</ul>
-  <div class="key">${RNAMES.map((n,i)=>`<span style="--c:var(--r${i})">${n} ${(P.role_wr[i]*100).toFixed(0)}% <small>(${P.games[i]})</small></span>`).join("")}</div>
-  <p class="hint">Your win rate per role, games in brackets. A role you rarely play starts from your main-role rate minus the drop ladder players show off-role (${(P.drop.rare*100).toFixed(1)} pts when it's under 15% of their games), then moves towards your own record. Ranked out of ${P.of} queue choices.</p></div>`;
+  <ul class="roles">${roleRows}</ul>
+  <p class="hint">${how} Your own games then move each role towards your record. Ranked out of ${M.of} queue choices.</p></div>`;
 }
 let lastLobby="";
 function lobbyCard(L){
@@ -142,7 +164,9 @@ function render(S){
   <div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
   <h2 style="margin-top:8px">Bans</h2><p class="hint" style="font-size:14px;color:var(--ink)">${d.bans.map(esc).join(", ")||"none yet"}</p></div></div></div>`;
 }
-async function tick(){try{const r=await fetch("/state",{cache:"no-store"});render(await r.json())}catch(e){document.getElementById("sub").textContent="lost connection to live_lobby.py"}}
+let lastS=null;
+app.addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b)return;planMode=b.dataset.mode;localStorage.setItem("planMode",planMode);lastLobby="";if(lastS)render(lastS)});
+async function tick(){try{const r=await fetch("/state",{cache:"no-store"});lastS=await r.json();render(lastS)}catch(e){document.getElementById("sub").textContent="lost connection to live_lobby.py"}}
 tick();setInterval(tick,1000);
 }
 </script>

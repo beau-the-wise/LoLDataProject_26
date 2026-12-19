@@ -222,34 +222,68 @@ class RoleOdds:
 class RolePlanner:
     """Rank queue choices by the win rate you'd expect: role odds x your shrunk win rate in each role.
 
-    A role you rarely play is not assumed to be average. Its starting point is your main-role win rate plus the
-    drop ladder players show on roles they play that little (measured from the crawl, player_games.parquet);
-    your own games in the role then pull it towards your record, K games' worth of weight for the prior.
+    Two readings of "your win rate in a role":
+      next       what the next game would give as you play today. A role you rarely play starts from your
+                 main-role win rate plus the drop ladder players show on roles they play that little (mostly
+                 autofill: no prep, no planned pool), measured from the crawl (player_games.parquet).
+      committed  you queue that role on purpose with your pool for it. The queued roles start from your main-role
+                 win rate plus the drop for a role played 15-35% of the time, plus how much stronger or weaker
+                 your 3 strongest pool champions there are on the ladder than the champions you play on your main
+                 role. Roles you only reach through autofill keep the "next" reading.
+    Either way your own games in the role then pull it towards your record, K games' worth of weight for the prior.
     """
 
     K = 50
+    POOL_N = 3            # committed: the pool you'd lean on in a role
     BANDS = [(0.5, "main"), (0.35, "near-equal"), (0.15, "some"), (0.0, "rare")]
     FALLBACK = {"main": 0.0, "near-equal": -0.018, "some": -0.035, "rare": -0.082}   # 2026-12-18 crawl
 
-    def __init__(self, label: str, odds: RoleOdds):
-        self.odds, self.est, self.se, self.games = odds, None, None, None
+    def __init__(self, label: str, odds: RoleOdds, live: dict | None = None):
+        self.odds, self.ready = odds, False
         self.drop = self.ladder_drop()
         path = SILVER / "players" / label / "my_games.parquet"
         if not path.exists():
             return
         import pandas as pd
-        m = pd.read_parquet(path, columns=["position", "win"])
-        rec = m.assign(win=m["win"].astype(int)).groupby("position")["win"].agg(["size", "sum"]).reindex(ROLES, fill_value=0)
+        m = pd.read_parquet(path, columns=["position", "champion", "win"])
+        m = m[m["position"].isin(ROLES)].assign(win=lambda d: d["win"].astype(int))
+        rec = m.groupby("position")["win"].agg(["size", "sum"]).reindex(ROLES, fill_value=0)
         n, w = rec["size"].to_numpy(), rec["sum"].to_numpy()
         if n.sum() < 20:
             return
         main = int(n.argmax())
+        self.main = main
         skill = w[main] / n[main]
         share = n / n.sum()
-        prior = [skill + (0.0 if i == main else self.drop[self.band(share[i])]) for i in range(5)]
-        self.est = [float((w[i] + self.K * prior[i]) / (n[i] + self.K)) for i in range(5)]
-        self.se = [(self.est[i] * (1 - self.est[i]) / (n[i] + self.K)) ** 0.5 for i in range(5)]
-        self.games = [int(x) for x in n]
+        prior_next = [skill + (0.0 if i == main else self.drop[self.band(share[i])]) for i in range(5)]
+
+        # pool strength: ladder strength of your 3 strongest pool champions per role (missing slots count as an
+        # average champion); on your main role, the champions you actually played, weighted by games
+        champs = (live or {}).get("champs", [])
+        strength = {(c["role"], c["champion"]): c["strength"] for c in champs}
+        role_avg = [sum(c["strength"] for c in champs if c["role"] == r) / max(1, sum(1 for c in champs if c["role"] == r))
+                    if champs else 0.5 for r in ROLES]
+        self.pool = []
+        pool_str = []
+        for i, r in enumerate(ROLES):
+            mine = sorted((c for c in champs if c["role"] == r and c.get("in_pool")), key=lambda c: -c["strength"])
+            top = mine[:self.POOL_N]
+            vals = [c["strength"] for c in top] + [role_avg[i]] * (self.POOL_N - len(top))
+            pool_str.append(sum(vals) / self.POOL_N)
+            self.pool.append([c["champion"] for c in top])
+        played = m[m["position"] == ROLES[main]]
+        sv = [strength.get((ROLES[main], c)) for c in played["champion"]]
+        sv = [x for x in sv if x is not None]
+        main_str = sum(sv) / len(sv) if sv else pool_str[main]
+        self.pool_adj = [0.0 if i == main or not champs else pool_str[i] - main_str for i in range(5)]
+        prior_commit = [skill if i == main else skill + self.drop["some"] + self.pool_adj[i] for i in range(5)]
+
+        shrink = lambda pr: [float((w[i] + self.K * pr[i]) / (n[i] + self.K)) for i in range(5)]
+        self.est = {"next": shrink(prior_next), "committed": shrink(prior_commit)}
+        self.se = {k: [(e * (1 - e) / (n[i] + self.K)) ** 0.5 for i, e in enumerate(v)] for k, v in self.est.items()}
+        self.games, self.wins = [int(x) for x in n], [int(x) for x in w]
+        self.raw_ci = [[round(x, 4) for x in wilson(int(w[i]), int(n[i]))] if n[i] else [0.0, 1.0] for i in range(5)]
+        self.ready = True
 
     @classmethod
     def band(cls, share: float) -> str:
@@ -280,34 +314,44 @@ class RolePlanner:
         except Exception:
             return dict(cls.FALLBACK)
 
-    def plan(self, tier: str | None, first: str, second: str) -> dict | None:
-        if not self.est:
-            return None
+    def _rank(self, mode: str, tier: str | None, first: str, second: str) -> dict:
         has_fill = "single_autofill" in self.odds.group(tier)
         roles = list(LCU_ROLES)
         choices = [(f, s_) for f in roles for s_ in roles if s_ != f]
         if has_fill:   # Fill options only once mixture.py has fitted them
             choices += [(f, "FILL") for f in roles] + [("FILL", "")]
+        nxt, se_n = self.est["next"], self.se["next"]
         rows = []
         for f, s_ in choices:
             L = self.odds.lobby(f, s_, tier)
             mix = [r["est"] for r in L["odds"]]
-            ev = sum(p * e for p, e in zip(mix, self.est))
-            rows.append({"first": f, "second": s_, "ev": ev, "mix": mix})
+            queued = {LCU_ROLES[x] for x in (f, s_) if x in LCU_ROLES} if mode == "committed" else set()
+            est = [self.est["committed"][i] if i in queued else nxt[i] for i in range(5)]
+            se = [self.se["committed"][i] if i in queued else se_n[i] for i in range(5)]
+            rows.append({"first": f, "second": s_, "ev": sum(p * e for p, e in zip(mix, est)), "mix": mix, "se": se})
         rows.sort(key=lambda r: -r["ev"])
         best = rows[0]
         for r in rows:
             # spread of the gap to the best choice, from your per-role uncertainty (prior uncertainty ignored)
-            sd = sum(((a - b) * se) ** 2 for a, b, se in zip(r["mix"], best["mix"], self.se)) ** 0.5
+            sd = sum((a * sa - b * sb) ** 2 for a, b, sa, sb in zip(r["mix"], best["mix"], r["se"], best["se"])) ** 0.5
             r["gap"] = float(best["ev"] - r["ev"])
             r["tied"] = bool(r["gap"] <= sd)
             r["ev"] = float(r["ev"])
+        for r in rows:
+            del r["se"]
         mine = next((i for i, r in enumerate(rows) if r["first"] == first and (r["second"] == second or
                      (second not in LCU_ROLES and r["second"] == ("FILL" if has_fill else None)))), None)
         out = [dict(r, rank=i + 1, current=i == mine) for i, r in enumerate(rows[:3])]
         if mine is not None and mine >= 3:
             out.append(dict(rows[mine], rank=mine + 1, current=True))
-        return {"rows": out, "of": len(rows), "role_wr": [round(x, 4) for x in self.est], "games": self.games,
+        return {"rows": out, "of": len(rows), "role_wr": [round(x, 4) for x in self.est[mode]]}
+
+    def plan(self, tier: str | None, first: str, second: str) -> dict | None:
+        if not self.ready:
+            return None
+        return {"modes": {m: self._rank(m, tier, first, second) for m in ("next", "committed")},
+                "games": self.games, "wins": self.wins, "raw_ci": self.raw_ci, "main": self.main,
+                "pool": self.pool, "pool_adj": [round(x, 4) for x in self.pool_adj],
                 "drop": {k: round(v, 3) for k, v in self.drop.items()}}
 
 
@@ -612,7 +656,7 @@ def main() -> None:
         raise SystemExit(f"{live_path} not found: run python -m lol_roles.champ_map --label {a.label} first.")
     scorer = Scorer(json.loads(live_path.read_text(encoding="utf-8")), Personal(a.label))
     odds = RoleOdds()
-    planner = RolePlanner(a.label, odds)
+    planner = RolePlanner(a.label, odds, scorer.L)
     role = POS.get(a.role) if a.role else None
     state = {"status": "starting", "patch": scorer.L["patch"], "built": scorer.L["built"], "demo": a.demo}
     lock = threading.Lock()
