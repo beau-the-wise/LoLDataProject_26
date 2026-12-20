@@ -44,8 +44,8 @@
 ## Roadmap (next steps, in order)
 0. **Run the pilot** ([pilot/README.md](pilot/README.md)): send the offer to 3–5 teams, post the findings piece,
    and decide go / no-go on a paid version after 4 weeks or 5 teams. Apply for a Riot personal/production key early.
-1. Live champ select, from the 2026-12-20 playtest notes above: read the comp by who's still to pick (role +
-   hover), add a frontline flag, and give AP/AD balance real weight. (Freezing picks after lock-in is done.)
+1. Play a few games with the new team-mix scoring (2026-12-20) and note where it still disagrees with your read.
+   Open: should live champ select suggest pool champions only?
 2. Each patch: add SkillCapped's tiers to `lol_roles/skillcapped_tiers.csv`, then run
    `python -m lol_roles.patch_update --riot-id "Beau the Wise#NA1"` (crawl, my games, map, rubric).
    Season 17 (27.1) brings new items and runes, so expect big tier shifts.
@@ -53,6 +53,23 @@
    lakehouse; the README's design note lists the three steps.
 
 ## Playtest notes (2026-12-19 games, noted 2026-12-20)
+**Done 2026-12-20:** picks freeze after lock-in; team-mix scoring reads locked, then hovered, then each open
+role's usual pick, and drives the "needs" flags ("Team needs a frontline", "Frontline falls to you",
+"Team needs AP damage"). Research behind it (crawl 26.21-26.23, 18,189 games, team win rate):
+
+| Finished team | Effect | Real? |
+|---|---|---|
+| No AP at all | -6 pts | yes |
+| One AP only | -1.5 | borderline (model shrinks it to -0.5) |
+| 4+ AD | -4 to -5, with or without a tank | yes |
+| 3-4 AP ("AP-heavy") | ~0 | no |
+| 0-1 frontline (tank or fighter) | -2 | yes |
+| No tank, given a frontline | ~0 | no |
+| 2+ stealth champions, yours or theirs | +-1, inside the noise | no |
+
+So "too AD" is the real risk, not "too AP", and a bruiser fronts as well as a tank. The notes below are the
+original observations.
+
 - **Recommendations keep changing after you lock.** Once your champion is locked, live champ select still
   re-ranks "Your options" as other players pick, as if you still had a choice. Should freeze, or switch to
   a "your locked pick" view (matchup, your record vs them).

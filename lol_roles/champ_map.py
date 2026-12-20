@@ -18,6 +18,7 @@ Each champion in a role gets:
   situations  win-rate change when the game looks a certain way (enemy has 3+ melee, your team has no tank,
               enemy is AP-heavy, ...), shrunk hard towards 0 so only real effects survive.
   you         your games and wins with it in that role, and whether it is in your pool.
+Also in live.json: the team-mix model (team_mix) that live_lobby uses for AP/AD balance and frontline.
 Patch numbers: Riot's API reports 16.x for the 2026 patches the client calls 26.x; the map shows the client's.
 """
 from __future__ import annotations
@@ -109,6 +110,48 @@ def team_features(picks: pd.DataFrame, info: dict) -> pd.DataFrame:
         f[a] = f["name"].map(lambda n, a=a: info.get(n, {}).get("archetype") == a).astype(int)
     return f.groupby(["match_id", "team_id"])[["melee", "tank", "ap", "ad", "Fighter", "Assassin", "Mage",
                                                  "Marksman"]].sum().reset_index()
+
+
+def is_front(d: dict) -> bool:
+    """Frontline: a tank or a fighter (bruiser). Measured, a bruiser fronts as well as a tank does."""
+    return bool(d.get("tank")) or d.get("archetype") in ("Tank", "Fighter")
+
+
+# Team-mix terms: what a finished team's damage mix and frontline do to its win rate, fitted jointly on the
+# crawl. Research 2026-12-20 (patches 26.21-26.23, 18,189 games): no AP at all -6 pts, one AP -1.5, 4+ AD -4.3
+# (with or without a tank), 0-1 frontline -2.0; "AP-heavy" (3-4 AP), no tank given a frontline, and stealth
+# stacking on either team (2+ of Evelynn, Twitch, Shaco, Rengar, ...) measured about 0, so they are not terms.
+MIX_TERMS = {"ap0": lambda ap, ad, fr: ap == 0, "ap1": lambda ap, ad, fr: ap == 1,
+             "ad4": lambda ap, ad, fr: ad >= 4, "front01": lambda ap, ad, fr: fr <= 1}
+
+
+def team_mix(picks: pd.DataFrame, info: dict) -> dict:
+    """Fit the team-mix terms (logistic, joint) and each role's usual damage type and frontline share."""
+    g = lambda n, k: info.get(n, {}).get(k)
+    p = picks[["match_id", "team_id", "position", "name", "win"]].copy()
+    p["dmg"] = p["name"].map(lambda n: g(n, "dmg") or "Mixed")
+    p["front"] = p["name"].map(lambda n: is_front(info.get(n, {}))).astype(int)
+    t = p.groupby(["match_id", "team_id"]).agg(win=("win", "first"), n=("name", "size"), front=("front", "sum"),
+                                               ap=("dmg", lambda s: int((s == "AP").sum())),
+                                               ad=("dmg", lambda s: int((s == "AD").sum())))
+    t = t[t["n"] == 5]
+    X = np.column_stack([np.ones(len(t))] + [[f(a, d, fr) for a, d, fr in zip(t["ap"], t["ad"], t["front"])]
+                                             for f in MIX_TERMS.values()]).astype(float)
+    y, w = t["win"].to_numpy(float), np.zeros(X.shape[1])
+    for _ in range(30):   # Newton steps
+        pr = 1 / (1 + np.exp(-X @ w))
+        H = X.T @ (X * (pr * (1 - pr))[:, None])
+        w += np.linalg.solve(H + 1e-6 * np.eye(len(w)), X.T @ (y - pr))
+    se = np.sqrt(np.diag(np.linalg.inv(H)))
+    # win-rate points (logit slope near 50% is 1/4); a term whose interval crosses 0 is shrunk by half
+    pts = {k: round(float(c * 25 * (1 if abs(c) > 1.96 * s else 0.5)), 2)
+           for k, c, s in zip(MIX_TERMS, w[1:], se[1:])}
+    prior = {}
+    for role, r in p.groupby("position"):
+        cells = r.groupby(["dmg", "front"]).size() / len(r)
+        prior[role] = [[d, int(f), round(float(v), 4)] for (d, f), v in cells.items()]
+    print("team mix (win pts):", pts, f"from {len(t):,} teams")
+    return {"pts": pts, "role_prior": prior, "teams": int(len(t))}
 
 
 # name -> (label, side, test on that team's counts; for "ally" the champion itself is removed first)
@@ -256,7 +299,9 @@ def build(label: str, n_patches: int) -> dict:
             "ids": {str(k): v["name"] for k, v in dd.items()}, "role_share": role_share,
             "matchups": matchups, "synergy": synergy,
             "situations": {k: v[0] for k, v in SITUATIONS.items()},
-            "info": {n: {"tank": d.get("tank", False), "ranged": d["ranged"], "dmg": d["dmg"]} for n, d in info.items()},
+            "mix": team_mix(picks, info),
+            "info": {n: {"tank": d.get("tank", False), "ranged": d["ranged"], "dmg": d["dmg"], "front": is_front(d)}
+                     for n, d in info.items()},
             "champs": df.drop(columns=["worst", "best"]).to_dict(orient="records")}
     (out / "live.json").write_text(json.dumps(live, separators=(",", ":")), encoding="utf-8")
 

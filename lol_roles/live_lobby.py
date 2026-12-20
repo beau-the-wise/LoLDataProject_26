@@ -13,8 +13,10 @@ Scoring (points, added up; read it as a ranking, not a promise). Inputs come fro
   blind     blind-pick safety, weighted by the chance your lane opponent still picks after you.
   matchup   once your lane opponent is locked: your shrunk win rate against them minus your usual one.
   pool      +1.5 for champions in your pool (comfort).
-  comp      measured win-rate changes for situations that are already true (enemy has 3+ melee, your team has
-            no other tank with at most one ally left to pick, ...).
+  comp      measured win-rate changes for enemy situations that are already true (enemy has 3+ melee, ...).
+  team mix  what your pick does to your team's finished damage mix and frontline (champ_map's fitted terms: no AP
+            at all, 4+ AD, 0-1 tank/bruiser). Teammates count as locked, else as hovered, else as their role's
+            usual pick; points are relative to an average pick in your role. The "needs" flags come from it too.
   you vs    once your lane opponent is locked: your own games of that champion against them (my_comps), shrunk
             towards the ladder matchup the same way your champion record is.
 Shown but not scored: your record against the enemy's comp class (my_comps' classes, once all 5 enemies are in),
@@ -441,6 +443,46 @@ class Scorer:
                 "ap": sum(1 for n in names if g(n, "dmg") == "AP"), "ad": sum(1 for n in names if g(n, "dmg") == "AD"),
                 "n": len(names)}
 
+    MIX_TEXT = {"ap0": ("team needs AP", "team still needs AP"), "ap1": ("team needs more AP", "team still light on AP"),
+                "ad4": ("keeps the team from going all AD", "too much AD on the team"),
+                "front01": ("team needs a frontline", "team still needs a frontline")}
+
+    def team_mix(self, known: list[str], open_roles: list[str | None]):
+        """The rest of your team as a spread of (AP, AD, frontline) counts: champions locked or hovered count as
+        they are, each teammate still to pick counts as that role's usual spread. Returns a function giving a pick's
+        expected team-mix points, split by term, or None without a fitted model."""
+        mix = self.L.get("mix")
+        if not mix:
+            return None
+        info, pts, prior = self.L["info"], mix["pts"], mix["role_prior"]
+        every = [c for cells in prior.values() for c in cells]
+        avg = {}
+        for d, f, p in every:
+            avg[(d, f)] = avg.get((d, f), 0) + p / len(prior)
+        dist = {(sum(info.get(n, {}).get("dmg") == "AP" for n in known),
+                 sum(info.get(n, {}).get("dmg") == "AD" for n in known),
+                 sum(bool(info.get(n, {}).get("front")) for n in known)): 1.0}
+        for role in open_roles:
+            cells = prior.get(role) or [[d, f, p] for (d, f), p in avg.items()]
+            nxt = {}
+            for (a, d_, f_), p0 in dist.items():
+                for d, f, p in cells:
+                    k = (a + (d == "AP"), d_ + (d == "AD"), f_ + f)
+                    nxt[k] = nxt.get(k, 0) + p0 * p
+            dist = nxt
+        terms = {"ap0": lambda a, d, f: a == 0, "ap1": lambda a, d, f: a == 1,
+                 "ad4": lambda a, d, f: d >= 4, "front01": lambda a, d, f: f <= 1}
+
+        def expected(dmg: str, front: bool) -> dict:
+            out = {k: 0.0 for k in pts}
+            for (a, d, f), p in dist.items():
+                a2, d2, f2 = a + (dmg == "AP"), d + (dmg == "AD"), f + int(front)
+                for k, v in pts.items():
+                    if terms[k](a2, d2, f2):
+                        out[k] += p * v
+            return out
+        return expected
+
     def evaluate(self, s: dict, role_override: str | None) -> dict:
         me = s["localPlayerCellId"]
         mine = {p["cellId"]: p for p in s["myTeam"]}
@@ -477,6 +519,24 @@ class Scorer:
         if ac["tank"] == 0 and ac["n"] >= 3 and allies_after <= 1: active.append("no_tank")
         if ac["ad"] >= 3: active.append("ally_ad")
         if ac["ap"] >= 3: active.append("ally_ap")
+        # team mix: allies locked, then hovered, then each open role's usual pick
+        known, open_roles = [], []
+        for c in allies:
+            n = picks.get(c) or self.name(mine[c].get("championPickIntent"))
+            if n and n in self.L["info"]:
+                known.append(n)
+            else:
+                open_roles.append(POS.get((mine[c].get("assignedPosition") or "").lower()))
+        mix_e = self.team_mix(known, open_roles)
+        mix_base, front_of = None, (lambda c: bool(self.L["info"].get(c["champion"], {}).get(
+            "front", c["tank"] or c.get("archetype") in ("Tank", "Fighter"))))
+        if mix_e:
+            # the team-mix model replaces the per-champion "your team" situations, so they aren't counted twice
+            active = [k for k in active if k not in ("no_tank", "ally_ad", "ally_ap")]
+            mix_base = {k: 0.0 for k in self.L["mix"]["pts"]}
+            for d, f, p in self.L["mix"]["role_prior"].get(my_role, []):
+                for k, v in mix_e(d, bool(f)).items():
+                    mix_base[k] += p * v
         taken = set(bans) | set(picks.values())
         mu = self.L["matchups"].get(my_role, {})
         syn_role = self.L.get("synergy", {}).get(my_role, {})
@@ -531,6 +591,14 @@ class Scorer:
                 if d:
                     s_ += d
                     if abs(d) >= 1: why.append(f"{'+' if d > 0 else ''}{d:.1f} {self.L['situations'][k].lower()}")
+            if mix_e:
+                e = mix_e(c["dmg"], front_of(c))
+                parts = {k: e[k] - mix_base[k] for k in e}
+                d_mix = sum(parts.values())
+                s_ += d_mix
+                if abs(d_mix) >= 0.8:
+                    k = max(parts, key=lambda k: abs(parts[k]))
+                    why.append(f"{d_mix:+.1f} {self.MIX_TEXT[k][0 if d_mix > 0 else 1]}")
             out.append({"champion": name, "score": round(s_, 2), "tier": c["tier"], "sc": c["tier_src"] == "SkillCapped",
                         "wr": c["wr_raw"], "blind": c["blind"], "dmg": c["dmg"], "tank": c["tank"], "pool": c["in_pool"],
                         "me": [c["my_games"], c["my_wins"]], "why": why})
@@ -553,9 +621,23 @@ class Scorer:
                             "hurt": round(hurt, 1), "tier": c["tier"]})
         threats.sort(key=lambda x: -x["score"])
         needs = []
-        if ac["tank"] == 0 and ec["n"] + ac["n"] >= 3: needs.append("No tank on your team yet")
-        if ac["ad"] >= 3: needs.append("Team is AD-heavy: AP helps")
-        if ac["ap"] >= 3: needs.append("Team is AP-heavy: AD helps")
+        if mix_e:
+            # flags come from the same numbers: what an AP pick, or a frontline pick, is worth over the alternative
+            tot = lambda dmg, fr: sum(mix_e(dmg, fr).values())
+            ap_gain = tot("AP", False) - tot("AD", False)
+            shares = {}
+            for d, f, p in self.L["mix"]["role_prior"].get(my_role, []):
+                shares[d] = shares.get(d, 0) + p
+            fr_gain = sum(p * (tot(d, True) - tot(d, False)) for d, p in shares.items())
+            if ap_gain >= 1.5: needs.append(f"Team needs AP damage: an AP pick is worth about +{ap_gain:.1f}")
+            if ap_gain <= -1.5: needs.append(f"Team needs AD damage: an AD pick is worth about +{-ap_gain:.1f}")
+            if fr_gain >= 1.0:
+                needs.append(f"{'Frontline falls to you' if not open_roles else 'Team needs a frontline'}: "
+                             f"a tank or bruiser is worth about +{fr_gain:.1f}")
+        else:
+            if ac["tank"] == 0 and ec["n"] + ac["n"] >= 3: needs.append("No tank on your team yet")
+            if ac["ad"] >= 3: needs.append("Team is AD-heavy: AP helps")
+            if ac["ap"] >= 3: needs.append("Team is AP-heavy: AD helps")
         if ec["melee"] >= 3: needs.append("Enemy is melee-heavy")
         if ec["tank"] >= 2: needs.append("Enemy has 2+ tanks")
         opp_rec = None
