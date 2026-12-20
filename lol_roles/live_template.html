@@ -120,6 +120,17 @@ function mixCard(M,locked){
   ${bar("Frontline",M.front,M.p_front0>=0.3,M.p_front0>=0.1?`${Math.round(M.p_front0*100)}% chance of none`:"")}
   ${worth}<p class="hint">Expected counts. Open roles count as what they usually play. In ladder games a finished team with no AP loses ${Math.abs(M.pts.ap0).toFixed(1)} pts, 4+ AD ${Math.abs(M.pts.ad4).toFixed(1)}, 0–1 frontline ${Math.abs(M.pts.front01).toFixed(1)}.</p></div>`;
 }
+function teamPlanCard(P,locked){
+  if(!P)return "";
+  const head=P.lead?`Your team is building <b>${esc(P.label)}</b>${P.full?": it has enough, pick something else":""}`:"No clear plan yet (2 teammates on one plan makes one)";
+  const li=P.rows.map(r=>{const s=r.step;const tag=Math.abs(s)<0.5?'<span style="color:var(--mute)">another one: about even</span>':
+      s>0?`another one: <b style="color:var(--good)">+${s.toFixed(1)}</b>`:`another one: <b style="color:var(--bad)">${s.toFixed(1)}, too much</b>`;
+    return `<li><span class="r">${esc(r.label)} ${r.n}</span><span>${r.members.map(esc).join(", ")} <span style="font-size:12px">· ${tag}</span></span></li>`}).join("");
+  const fit=(!locked&&P.fit.length)?`<p class="hint" style="font-size:13px;color:var(--ink)">Strong picks that fit: ${P.fit.map(x=>`<b>${esc(x.champion)}</b> <span style="color:var(--mute)">${esc(x.tier)}${x.pool?" · pool":""}</span>`).join(", ")}</p>`:"";
+  return `<div class="card"><h2>Team plan <span style="font-weight:400;color:var(--mute);font-size:12px">from locked and hovered teammates</span></h2>
+  <p class="hint" style="font-size:14px;color:var(--ink)">${head}</p><ul class="team">${li}</ul>${fit}
+  <p class="hint">Points: how much ladder teams' win rate moves with one more champion of that plan (rare counts trusted less). Teamfight keeps paying (3 on a team: 51.7%, 4: 54.6%); dive turns bad at 4, poke at 3.</p></div>`;
+}
 function rows(list,max){return `<ul class="rows">${list.map(x=>`<li><span><b>${esc(x.champion)}</b> ${x.pool?'<span class="pool">pool</span>':""}</span><span class="bar"><i style="width:${Math.max(4,Math.min(100,(x.score/max)*100))}%"></i></span>${tierTag(x)}</li>`).join("")}</ul>`}
 const LR={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support",FILL:"Fill",UNSELECTED:"not set","":"not set"};
 const pc=x=>Math.round(x*100)+"%";
@@ -189,7 +200,7 @@ function render(S){
   <div>`:`<div class="cols"><div>${banBox}<h2>Pick now</h2><div class="top3">${d.picks.slice(0,3).map(big).join("")}</div>
   ${rows(d.picks.slice(3),max)}</div>
   <div><div class="card"><h2>From your pool</h2>${d.pool.length?rows(d.pool,max):'<p class="hint">No pool champions for this role yet.</p>'}</div>`}
-  ${mixCard(d.mix,!!d.my_pick)}<div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
+  ${teamPlanCard(d.plan,!!d.my_pick)}${mixCard(d.mix,!!d.my_pick)}<div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
   <h2 style="margin-top:8px">Bans</h2><p class="hint" style="font-size:14px;color:var(--ink)">${d.bans.map(esc).join(", ")||"none yet"}</p></div></div></div>`;
 }
 let lastS=null;

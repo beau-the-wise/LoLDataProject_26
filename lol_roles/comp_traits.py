@@ -3,6 +3,8 @@
     python -m lol_roles.comp_traits                 # newest 3 crawl patches -> data/gold/comp_traits.json + .html
     python -m lol_roles.comp_traits --patches 4
 
+Also the five team identities (Plan: dive, poke & siege, protect the carry, teamfight, split push); live champ
+select reads their rows from data/gold/comp_traits.json to score picks that build towards (or over-stack) a plan.
 For each trait (AP damage, AD damage, frontline, healing, mobility, hard CC, poke, shields, ranged, stealth) it
 counts how many of a team's 5 champions have it and gives the team win rate at each count, with a 95% interval.
 Trait lists below are hand-made from champion kits (Data Dragon has no such tags): a champion is in a list when
@@ -49,6 +51,29 @@ SHIELDS = {"Lulu", "Janna", "Karma", "Milio", "Seraphine", "Yuumi", "Sona", "Nam
 STEALTH = {"Evelynn", "Twitch", "Shaco", "Rengar", "Kha'Zix", "Akali", "Pyke", "Talon", "Wukong", "Vayne", "Senna",
            "Teemo", "Qiyana", "LeBlanc"}
 
+# Team identities: the game plan a comp is built around. A champion can fit more than one.
+IDENTITIES = {
+    "dive": ("Dive", "jump on the backline and fight fast (run-and-gun)",
+             {"Vi", "Jarvan IV", "Xin Zhao", "Hecarim", "Camille", "Irelia", "Diana", "Akali", "Kha'Zix", "Rengar",
+              "Nocturne", "Lee Sin", "Wukong", "Ekko", "Fizz", "Kassadin", "Katarina", "Talon", "Zed", "Qiyana",
+              "Rell", "Leona", "Nautilus", "Alistar", "Rakan", "Pyke", "Briar", "Bel'Veth", "Kayn", "Viego",
+              "Samira", "Nilah", "Kai'Sa", "Yone", "Yasuo", "Sejuani", "Zac", "Renekton", "Aatrox", "Ambessa",
+              "Naafiri", "Elise", "Pantheon", "Kled", "Warwick", "Volibear", "Skarner", "Poppy"}),
+    "poke": ("Poke & siege", "chip them down from range, then take objectives", POKE),
+    "protect": ("Protect the carry", "front-to-back: peel for a scaling carry",
+                {"Lulu", "Janna", "Milio", "Yuumi", "Karma", "Nami", "Sona", "Soraka", "Braum", "Taric",
+                 "Renata Glasc", "Ivern", "Orianna", "Tahm Kench", "Jinx", "Kog'Maw", "Twitch", "Vayne", "Aphelios",
+                 "Zeri", "Kayle", "Smolder", "Yunara", "Shen", "Galio", "Zilean"}),
+    "teamfight": ("Teamfight", "big area CC and damage in a 5v5",
+                  {"Malphite", "Amumu", "Orianna", "Miss Fortune", "Seraphine", "Rumble", "Kennen", "Sejuani", "Zac",
+                   "Galio", "Wukong", "Yasuo", "Jarvan IV", "Diana", "Neeko", "Fiddlesticks", "Annie", "Lissandra",
+                   "Ornn", "Rell", "Leona", "Sona", "Karthus", "Brand", "Zyra", "Gragas", "Maokai", "Swain",
+                   "Vladimir", "Morgana", "Cho'Gath", "Sion", "Mel", "Hwei", "Aurora"}),
+    "split": ("Split push", "one side lane pulls them apart while four group",
+              {"Fiora", "Jax", "Tryndamere", "Camille", "Yorick", "Nasus", "Trundle", "Gwen", "Shen", "Quinn",
+               "Kayle", "Udyr", "Master Yi", "Gangplank", "Riven", "Teemo", "Singed", "Sion", "Illaoi", "Olaf"}),
+}
+
 TRAITS = {   # key -> (label, short explanation, test on the champion's name and its Data Dragon info)
     "ap": ("AP damage", "champions dealing mostly magic damage", lambda n, d: d.get("dmg") == "AP"),
     "ad": ("AD damage", "champions dealing mostly physical damage", lambda n, d: d.get("dmg") == "AD"),
@@ -61,6 +86,8 @@ TRAITS = {   # key -> (label, short explanation, test on the champion's name and
     "ranged": ("Ranged", "attack range 300+", lambda n, d: bool(d.get("ranged"))),
     "stealth": ("Stealth", "invisibility or camouflage", lambda n, d: n in STEALTH),
 }
+for _k, (_label, _expl, _members) in IDENTITIES.items():
+    TRAITS["id_" + _k] = (f"Plan: {_label}", _expl, lambda n, d, s=_members: n in s)
 
 
 def build(n_patches: int) -> dict:

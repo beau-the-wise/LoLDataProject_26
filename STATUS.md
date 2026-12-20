@@ -81,7 +81,14 @@ original observations.
   Also measured: poke (1 poke champion is best, 0 slightly worse), hard CC, shields, ranged (0 or 5 ranged
   low, small samples), stealth: none clear. The all-AD penalty is the same "too much of one thing" pattern,
   and it is scored. Later, not now: in-game builds (too many extra dimensions for this stage).
-  Idea to try: "team identity" (dive / poke / protect-the-carry) with strong picks that fit it.
+- **Team plan (identity), built 2026-12-20.** Five plans (dive, poke & siege, protect the carry, teamfight,
+  split push), champion lists in `comp_traits.py` IDENTITIES. Measured, same 18k games: being "committed"
+  to one plan does not win more by itself (3 of a plan 50.0%, 4 of a plan 49.2%). What matters is which:
+  **teamfight keeps paying** (3: 51.7%, 4: 54.6% on 196 teams); **dive turns bad at 4** (48.0%, 5: 33%);
+  **poke turns bad at 3** (48.0%); protect and split: flat. Live champ select now has a "Team plan" card
+  (what your locked/hovered teammates are building, what one more is worth, strong picks that fit) and each
+  pick gets up to +-3 pts for building or over-stacking a plan (step between counts shrunk by K=400 teams).
+  Lists are judgement calls: edit them and re-run `python -m lol_roles.comp_traits`.
 
 - **Recommendations keep changing after you lock.** Once your champion is locked, live champ select still
   re-ranks "Your options" as other players pick, as if you still had a choice. Should freeze, or switch to

@@ -17,6 +17,8 @@ Scoring (points, added up; read it as a ranking, not a promise). Inputs come fro
   team mix  what your pick does to your team's finished damage mix and frontline (champ_map's fitted terms: no AP
             at all, 4+ AD, 0-1 tank/bruiser). Teammates count as locked, else as hovered, else as their role's
             usual pick; points are relative to an average pick in your role. The "needs" flags come from it too.
+  team plan builds on (or over-stacks) a plan your locked/hovered teammates started: dive, poke, protect, teamfight,
+            split (comp_traits.py's measured win rate by count, the step shrunk by K_PLAN teams, capped at PLAN_CAP).
   you vs    once your lane opponent is locked: your own games of that champion against them (my_comps), shrunk
             towards the ladder matchup the same way your champion record is.
 Shown but not scored: your record against the enemy's comp class (my_comps' classes, once all 5 enemies are in),
@@ -43,6 +45,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .my_comps import GOLD, SILVER, classify, load_ddragon, wilson
+from .comp_traits import IDENTITIES
+
+K_PLAN = 400      # team identity: each count's win rate is shrunk towards 50% by this many teams
+PLAN_CAP = 3.0     # most points a pick gets (or loses) for building towards a plan
 
 HERE = Path(__file__).resolve().parent
 PAGE = HERE / "live_template.html"
@@ -412,6 +418,25 @@ class Scorer:
         except Exception:
             pass
         self.nid = {v: int(k) for k, v in self.ids.items()}
+        # team identities: measured win rate by how many of a plan's champions a team has (comp_traits.py)
+        self.plan_wr = {}
+        try:
+            ct = json.loads((GOLD / "comp_traits.json").read_text(encoding="utf-8"))
+            for t in ct["traits"]:
+                if t["key"].startswith("id_"):
+                    self.plan_wr[t["key"][3:]] = {r["count"]: (r["wr"], r["teams"]) for r in t["rows"]}
+        except (OSError, ValueError, KeyError):
+            pass
+
+    def plan_step(self, plan: str, k: int) -> float:
+        """Win-rate points from going to k+1 champions of a plan from k. The step is shrunk towards 0 by the
+        smaller of the two counts' team numbers, so a rare count can't swing a pick on noise."""
+        w = self.plan_wr.get(plan, {})
+        if k not in w or k + 1 not in w:
+            return 0.0
+        (a, na), (b, nb) = w[k], w[k + 1]
+        n = min(na, nb)
+        return (b - a) * 100 * n / (n + K_PLAN)
 
     def name(self, cid) -> str | None:
         return self.ids.get(str(cid)) if cid else None
@@ -535,6 +560,10 @@ class Scorer:
                 open_roles.append(r)
                 mix_rows.append({"role": r or "?", "champion": None, "src": "open"})
         mix_e = self.team_mix(known, open_roles)
+        # team identity: the plan your locked/hovered teammates are building
+        plan_n = {k: [n for n in known if n in s] for k, (_, _, s) in IDENTITIES.items()}
+        lead = max(plan_n, key=lambda k: (len(plan_n[k]), self.plan_step(k, len(plan_n[k]))))
+        lead = lead if len(plan_n[lead]) >= 2 else None
         mix_base, front_of = None, (lambda c: bool(self.L["info"].get(c["champion"], {}).get(
             "front", c["tank"] or c.get("archetype") in ("Tank", "Fighter"))))
         if mix_e:
@@ -598,6 +627,17 @@ class Scorer:
                 if d:
                     s_ += d
                     if abs(d) >= 1: why.append(f"{'+' if d > 0 else ''}{d:.1f} {self.L['situations'][k].lower()}")
+            fits = [k for k, (_, _, s) in IDENTITIES.items() if name in s]
+            if self.plan_wr and fits:
+                # only plans your team has started (1+ champion): building on them, or stacking them too far
+                steps = {k: self.plan_step(k, len(plan_n[k])) for k in fits if plan_n[k]}
+                if steps:
+                    d_plan = max(-PLAN_CAP, min(PLAN_CAP, sum(steps.values())))
+                    s_ += d_plan
+                    k = max(steps, key=lambda k: abs(steps[k]))
+                    if abs(d_plan) >= 0.5:
+                        lbl = IDENTITIES[k][0].lower()
+                        why.append(f"{d_plan:+.1f} {'builds your ' + lbl + ' plan' if d_plan > 0 else 'too much ' + lbl}")
             if mix_e:
                 e = mix_e(c["dmg"], front_of(c))
                 parts = {k: e[k] - mix_base[k] for k in e}
@@ -608,7 +648,7 @@ class Scorer:
                     why.append(f"{d_mix:+.1f} {self.MIX_TEXT[k][0 if d_mix > 0 else 1]}")
             out.append({"champion": name, "score": round(s_, 2), "tier": c["tier"], "sc": c["tier_src"] == "SkillCapped",
                         "wr": c["wr_raw"], "blind": c["blind"], "dmg": c["dmg"], "tank": c["tank"], "pool": c["in_pool"],
-                        "me": [c["my_games"], c["my_wins"]], "why": why})
+                        "me": [c["my_games"], c["my_wins"]], "why": why, "plans": fits})
         out.sort(key=lambda x: -x["score"])
         # bans: champions in your lane weighted by how often they appear and how much they hurt your pool
         pool = [x for x in out if x["pool"]][:4]
@@ -669,6 +709,22 @@ class Scorer:
             sup = next((n for n, r in e_roles.items() if r == "UTILITY"), None)
             cls, _, _ = classify([self.nid.get(n, 0) for n in enemy], self.ddragon, self.nid.get(sup))
             comp = self.me.comp_note(cls, my_pick)
+        plan = None
+        if any(plan_n.values()):
+            rows_p = []
+            for k, (lbl, expl, _) in IDENTITIES.items():
+                if plan_n[k]:
+                    n = len(plan_n[k])
+                    w = self.plan_wr.get(k, {})
+                    rows_p.append({"key": k, "label": lbl, "explain": expl, "members": plan_n[k], "n": n,
+                                   "step": round(self.plan_step(k, n), 1),
+                                   "wr_next": round(w[n + 1][0] * 100, 1) if n + 1 in w else None})
+            rows_p.sort(key=lambda r: (-r["n"], -r["step"]))
+            fit = [{"champion": x["champion"], "tier": x["tier"], "sc": x["sc"], "pool": x["pool"], "score": x["score"]}
+                   for x in out if lead and lead in x["plans"]][:4]
+            lead_step = self.plan_step(lead, len(plan_n[lead])) if lead else 0.0
+            plan = {"lead": lead, "label": IDENTITIES[lead][0] if lead else None, "rows": rows_p,
+                    "fit": fit if lead_step > -0.5 else [], "full": lead_step <= -0.5}
         slot = (["B1", "R1", "R2", "B2", "B3", "R3", "R4", "B4", "B5", "R5"][my_idx] if my_idx < 10 else "?")
         phase = s.get("timer", {}).get("phase", "")
         in_ban = any(a["type"] == "ban" and a.get("isInProgress") for g in s["actions"] for a in g)
@@ -682,7 +738,7 @@ class Scorer:
                 "picks": out[:10], "pool": [x for x in out if x["pool"]][:6], "bans_suggested": threats[:5],
                 # once you've locked: your champion's own row (its notes still follow the enemy picks)
                 "mine": next((x for x in out if x["champion"] == my_pick), None) if my_pick else None,
-                "mix": mix_panel,
+                "mix": mix_panel, "plan": plan,
                 "all_ranked": [(x["champion"], x["score"]) for x in out],
                 "time_left": round(s.get("timer", {}).get("adjustedTimeLeftInPhase", 0) / 1000)}
 
