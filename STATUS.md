@@ -1,6 +1,6 @@
 # Status
 
-*Last updated: 2026-12-17. Update this file at the end of every work session.*
+*Last updated: 2026-12-20. Update this file at the end of every work session.*
 
 ## What this is
 **League role lab**: League of Legends analytics on Riot's official API, a Python pipeline
@@ -44,17 +44,37 @@
 ## Roadmap (next steps, in order)
 0. **Run the pilot** ([pilot/README.md](pilot/README.md)): send the offer to 3–5 teams, post the findings piece,
    and decide go / no-go on a paid version after 4 weeks or 5 teams. Apply for a Riot personal/production key early.
-1. Decide whether `lol_roles/role_queue_odds/` belongs in the repo (commit it) or is a scratch output
-   (add it to `.gitignore`).
+1. Live champ select, from the 2026-12-20 playtest notes above: read the comp by who's still to pick (role +
+   hover), add a frontline flag, and give AP/AD balance real weight. (Freezing picks after lock-in is done.)
 2. Each patch: add SkillCapped's tiers to `lol_roles/skillcapped_tiers.csv`, then run
    `python -m lol_roles.patch_update --riot-id "Beau the Wise#NA1"` (crawl, my games, map, rubric).
    Season 17 (27.1) brings new items and runes, so expect big tier shifts.
 3. Possible later work (not started): move to Microsoft Fabric. The data is already laid out for a
    lakehouse; the README's design note lists the three steps.
 
+## Playtest notes (2026-12-19 games, noted 2026-12-20)
+- **Recommendations keep changing after you lock.** Once your champion is locked, live champ select still
+  re-ranks "Your options" as other players pick, as if you still had a choice. Should freeze, or switch to
+  a "your locked pick" view (matchup, your record vs them).
+- **Flags miss things.** Played Warwick top (it was suggested); the team needed someone tankier and nothing
+  flagged it. The "needs" line only says "No tank on your team yet" when there are zero tanks, and the comp
+  situations only switch on at 3+ (e.g. 3 of your 4 teammates AP), so smaller imbalances never show. Pinned for later.
+- **Read the comp the way you do in lobby: by who's left to pick.** The flags only count locked champions.
+  You also read the roles still to come: if support locked Nami and jungle and top locked non-tanks, the
+  frontline falls to your lane, so it should say so. Teammates still to pick should count by role and
+  hover (an ADC is almost always AD, a support may or may not tank, a hover is a strong hint). Hard to
+  configure, but this is the gap that has you overruling the tool; so far it hasn't helped much in lobby.
+- **AP/AD balance is weak.** Checked: a team that's AP-heavy (3+ of the other 4 locked) only adds each
+  champion's measured win-rate change, and in the crawl that barely favours AD (AD champs +0.4 pts on average;
+  on AD-heavy teams AD champs lose about 1.9). With 2 AP teammates nothing happens at all.
+- **Comfort picks over meta picks.** Garen is strong but you fed against him; Warwick felt off. Plan: watch a
+  SkillCapped tier video, then put the picks you're comfortable with in `lol_roles/lobby_pool.csv` (TOP) and
+  their tiers in `lol_roles/skillcapped_tiers.csv`. Open question: should live champ select suggest pool
+  champions only (or hide non-pool ones like Warwick)?
+
 ## Open decisions
-- **Untracked:** `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04), not in git yet.
-- Keep or ignore `lol_roles/role_queue_odds/`? (see Roadmap 1)
+- `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04) is committed as of 2026-12-20.
+- Live champ select: suggest pool champions only, or keep showing others (like Warwick) lower down?
 
 ## How to run (PowerShell, project root)
 ```powershell

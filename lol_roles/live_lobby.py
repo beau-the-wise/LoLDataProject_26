@@ -578,6 +578,8 @@ class Scorer:
                 "enemy": [{"champion": n, "role": e_roles.get(n, "?")} for n in enemy],
                 "bans": bans, "active": [self.L["situations"][k] for k in active], "needs": needs,
                 "picks": out[:10], "pool": [x for x in out if x["pool"]][:6], "bans_suggested": threats[:5],
+                # once you've locked: your champion's own row (its notes still follow the enemy picks)
+                "mine": next((x for x in out if x["champion"] == my_pick), None) if my_pick else None,
                 "all_ranked": [(x["champion"], x["score"]) for x in out],
                 "time_left": round(s.get("timer", {}).get("adjustedTimeLeftInPhase", 0) / 1000)}
 
@@ -680,15 +682,36 @@ def main() -> None:
     live_path = GOLD / "players" / a.label / "champ_map" / "live.json"
     if not live_path.exists():
         raise SystemExit(f"{live_path} not found: run python -m lol_roles.champ_map --label {a.label} first.")
-    scorer = Scorer(json.loads(live_path.read_text(encoding="utf-8")), Personal(a.label))
-    odds = RoleOdds()
-    planner = RolePlanner(a.label, odds, scorer.L)
+    # Files the scoring is built from. auto_refresh (or a manual run) rewrites them; the page reloads them between
+    # drafts, so it never needs a restart to pick up new data.
+    watched = [live_path, SILVER / "players" / a.label / "my_games.parquet", SILVER / "players" / a.label / "mastery.json",
+               ODDS, SILVER / "player_games.parquet"]
+    status_path = GOLD / "players" / a.label / "refresh_status.json"
+    sig = lambda: tuple(f.stat().st_mtime if f.exists() else 0 for f in watched)
+
+    def load():
+        sc = Scorer(json.loads(live_path.read_text(encoding="utf-8")), Personal(a.label))
+        od = RoleOdds()
+        return sc, od, RolePlanner(a.label, od, sc.L)
+
+    def refresh_info() -> dict | None:
+        try:
+            r = json.loads(status_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return {"at": r.get("finished"), "mode": r.get("mode"), "key": r.get("key"), "ok": r.get("ok"),
+                "failed": [x["step"] for x in r.get("steps", []) if x["status"] == "failed"]}
+
+    scorer, odds, planner = load()
     role = POS.get(a.role) if a.role else None
-    state = {"status": "starting", "patch": scorer.L["patch"], "built": scorer.L["built"], "demo": a.demo}
+    state = {"status": "starting", "patch": scorer.L["patch"], "built": scorer.L["built"], "demo": a.demo,
+             "refresh": refresh_info()}
     lock = threading.Lock()
     logger = None if a.demo else DraftLogger(GOLD / "players" / a.label / "draft_log.jsonl", scorer.L["patch"])
 
     def poll():
+        nonlocal scorer, odds, planner
+        loaded, last_check = sig(), time.time()
         client = Client(a.lockfile)
         # demo: a few seconds in a Bot/Support lobby, then the scripted draft
         demo = itertools.cycle([None] * 3 + list(demo_sessions(scorer.ids, a.cell, a.role or "bottom"))) if a.demo else None
@@ -705,6 +728,21 @@ def main() -> None:
                 sess, status = client.get("/lol-champ-select/v1/session")
                 if not sess and status == "idle":
                     lobby = read_lobby(client, odds, a.tier, cache, planner)
+            if not sess and time.time() - last_check > 60:   # between drafts: pick up refreshed data
+                last_check = time.time()
+                now = sig()
+                if now != loaded:
+                    try:
+                        scorer, odds, planner = load()
+                        loaded = now
+                        if logger:
+                            logger.patch = scorer.L["patch"]
+                        with lock:
+                            state.update(patch=scorer.L["patch"], built=scorer.L["built"], reloaded=time.strftime("%H:%M"))
+                    except Exception as e:   # a refresh mid-write: keep the old data, try again next minute
+                        print(f"reload skipped: {e}")
+                with lock:
+                    state["refresh"] = refresh_info()
             evaluated = scorer.evaluate(sess, role) if sess else None
             if logger:
                 logger.update(evaluated)

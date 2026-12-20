@@ -143,7 +143,12 @@ function lobbyCard(L){
   <p class="hint">Chance per game from the role-queue model, ${esc(L.group)} fit (${L.players.toLocaleString()} players, ${L.games.toLocaleString()} games)${L.tier&&L.group==="All tiers"?`; no separate fit for ${esc(L.tier)}`:""}. Outlined band: 95% range.${L.note?" "+esc(L.note):""}</p></div>`;
 }
 function render(S){
-  document.getElementById("sub").textContent=`patch ${S.patch}${S.demo?" · demo draft":""}${S.at?" · "+S.at:""}`;
+  const R=S.refresh;
+  const ago=R&&R.at?Math.round((Date.now()-new Date(R.at))/3600000):null;
+  const rtxt=!R?" · data not auto-refreshed yet":` · data refreshed ${ago<1?"<1h":ago<48?ago+"h":Math.round(ago/24)+"d"} ago${R.key!=="ok"?" · Riot key expired, new games not downloaded":""}${R.failed&&R.failed.length?" · failed: "+R.failed.join(", "):""}`;
+  const sub=document.getElementById("sub");
+  sub.textContent=`patch ${S.patch}${S.demo?" · demo draft":""}${S.at?" · "+S.at:""}${rtxt}`;
+  sub.style.color=R&&(R.key!=="ok"||(R.failed&&R.failed.length)||ago>48)?"var(--bad)":"";
   const d=S.draft;
   if(!(S.lobby&&!d))lastLobby="";
   if(!d){document.getElementById("h1").textContent="Live champ select";document.getElementById("timer").textContent="";
@@ -158,9 +163,11 @@ function render(S){
   const C=d.enemy_comp;
   const compLine=C?`<p class="compline">Enemy comp: <b>${esc(C.comp)}</b> · ${C.n?`your record vs it ${C.w}-${C.n-C.w} (${pc(C.w/C.n)}), ${esc(C.verdict)}`:"no games of yours against it yet"}${C.champ?` · on ${esc(C.champ)} ${C.cw}-${C.cn-C.cw}`:""}</p>`:"";
   app.innerHTML=`<div class="chips">${ctx.map(c=>`<span class="chip">${esc(c)}</span>`).join("")}${d.active.map(c=>`<span class="chip on">${esc(c)}</span>`).join("")}</div>${compLine}
-  <div class="cols"><div>${banBox}<h2>${d.my_pick?"Your options":"Pick now"}</h2><div class="top3">${d.picks.slice(0,3).map(big).join("")}</div>
+  ${d.my_pick?`<div class="cols"><div><h2>Your pick</h2><div class="top3">${d.mine?big(d.mine):`<div class="big"><div class="h"><span class="nm">${esc(d.my_pick)}</span></div><div class="why">Not in this role's data, so no notes.</div></div>`}</div>
+  <p class="hint">Locked in: no more suggestions. The notes on your champion still update as the enemy picks (your lane opponent, your record against them).</p></div>
+  <div>`:`<div class="cols"><div>${banBox}<h2>Pick now</h2><div class="top3">${d.picks.slice(0,3).map(big).join("")}</div>
   ${rows(d.picks.slice(3),max)}</div>
-  <div><div class="card"><h2>From your pool</h2>${d.pool.length?rows(d.pool,max):'<p class="hint">No pool champions for this role yet.</p>'}</div>
+  <div><div class="card"><h2>From your pool</h2>${d.pool.length?rows(d.pool,max):'<p class="hint">No pool champions for this role yet.</p>'}</div>`}
   <div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
   <h2 style="margin-top:8px">Bans</h2><p class="hint" style="font-size:14px;color:var(--ink)">${d.bans.map(esc).join(", ")||"none yet"}</p></div></div></div>`;
 }

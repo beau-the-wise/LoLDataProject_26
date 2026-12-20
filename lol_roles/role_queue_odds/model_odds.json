@@ -1,0 +1,7573 @@
+{
+ "roles": [
+  "Top",
+  "Jungle",
+  "Mid",
+  "ADC",
+  "Support"
+ ],
+ "platform": [
+  "na1"
+ ],
+ "patches": [
+  "16.15",
+  "16.23"
+ ],
+ "date_range": [
+  "2026-08-04",
+  "2026-12-02"
+ ],
+ "groups": [
+  {
+   "key": "ALL",
+   "label": "All tiers",
+   "tiers": [
+    "SILVER",
+    "GOLD",
+    "PLATINUM",
+    "EMERALD",
+    "DIAMOND"
+   ],
+   "players": 637,
+   "games": 10954,
+   "get_primary": [
+    {
+     "est": 0.7655,
+     "lo": 0.651,
+     "hi": 0.7968
+    },
+    {
+     "est": 0.6789,
+     "lo": 0.6174,
+     "hi": 0.7363
+    },
+    {
+     "est": 0.6699,
+     "lo": 0.6381,
+     "hi": 0.7074
+    },
+    {
+     "est": 0.7499,
+     "lo": 0.7163,
+     "hi": 0.7795
+    },
+    {
+     "est": 0.6589,
+     "lo": 0.5992,
+     "hi": 0.7021
+    }
+   ],
+   "autofill": {
+    "est": 0.0715,
+    "lo": 0.0616,
+    "hi": 0.0828
+   },
+   "primary_share": [
+    {
+     "est": 0.172,
+     "lo": 0.1434,
+     "hi": 0.2057
+    },
+    {
+     "est": 0.176,
+     "lo": 0.1452,
+     "hi": 0.2079
+    },
+    {
+     "est": 0.2114,
+     "lo": 0.1723,
+     "hi": 0.243
+    },
+    {
+     "est": 0.1736,
+     "lo": 0.1443,
+     "hi": 0.2027
+    },
+    {
+     "est": 0.1954,
+     "lo": 0.1631,
+     "hi": 0.2307
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2912,
+     "lo": 0.236,
+     "hi": 0.3424
+    },
+    {
+     "est": 0.1575,
+     "lo": 0.1171,
+     "hi": 0.2041
+    },
+    {
+     "est": 0.2018,
+     "lo": 0.1477,
+     "hi": 0.2561
+    },
+    {
+     "est": 0.1898,
+     "lo": 0.143,
+     "hi": 0.2405
+    },
+    {
+     "est": 0.1597,
+     "lo": 0.1178,
+     "hi": 0.2065
+    }
+   ],
+   "flex_share": {
+    "est": 0.0717,
+    "lo": 0.0499,
+    "hi": 0.0981
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0606,
+     "lo": 0.033,
+     "hi": 0.09
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0531,
+     "lo": 0.0255,
+     "hi": 0.0854
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0228,
+     "lo": 0.0067,
+     "hi": 0.0435
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0249,
+     "lo": 0.0066,
+     "hi": 0.0465
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0558,
+     "lo": 0.0287,
+     "hi": 0.084
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0367,
+     "lo": 0.0182,
+     "hi": 0.0599
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0252,
+     "lo": 0.0095,
+     "hi": 0.0448
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0371,
+     "lo": 0.0176,
+     "hi": 0.057
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1551,
+     "lo": 0.1107,
+     "hi": 0.2015
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0322,
+     "lo": 0.0087,
+     "hi": 0.0549
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0858,
+     "lo": 0.0531,
+     "hi": 0.1206
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0402,
+     "lo": 0.0168,
+     "hi": 0.0607
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0528,
+     "lo": 0.0317,
+     "hi": 0.0798
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0517,
+     "lo": 0.0278,
+     "hi": 0.0789
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0574,
+     "lo": 0.0269,
+     "hi": 0.0831
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0575,
+     "lo": 0.0294,
+     "hi": 0.0861
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0275,
+     "lo": 0.0101,
+     "hi": 0.0442
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0129,
+     "lo": 0.0011,
+     "hi": 0.0311
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0546,
+     "lo": 0.0311,
+     "hi": 0.082
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.056,
+     "lo": 0.0311,
+     "hi": 0.0852
+    }
+   ]
+  },
+  {
+   "key": "SILVER",
+   "label": "Silver",
+   "tiers": [
+    "SILVER"
+   ],
+   "players": 107,
+   "games": 1765,
+   "get_primary": [
+    {
+     "est": 0.7954,
+     "lo": 0.7491,
+     "hi": 0.8472
+    },
+    {
+     "est": 0.6582,
+     "lo": 0.5956,
+     "hi": 0.7456
+    },
+    {
+     "est": 0.7082,
+     "lo": 0.6423,
+     "hi": 0.7713
+    },
+    {
+     "est": 0.7321,
+     "lo": 0.6177,
+     "hi": 0.7841
+    },
+    {
+     "est": 0.7272,
+     "lo": 0.5574,
+     "hi": 0.8849
+    }
+   ],
+   "autofill": {
+    "est": 0.046,
+    "lo": 0.0314,
+    "hi": 0.0685
+   },
+   "primary_share": [
+    {
+     "est": 0.2223,
+     "lo": 0.1498,
+     "hi": 0.2953
+    },
+    {
+     "est": 0.1719,
+     "lo": 0.1076,
+     "hi": 0.2509
+    },
+    {
+     "est": 0.1684,
+     "lo": 0.1015,
+     "hi": 0.2397
+    },
+    {
+     "est": 0.1163,
+     "lo": 0.0597,
+     "hi": 0.1877
+    },
+    {
+     "est": 0.206,
+     "lo": 0.132,
+     "hi": 0.2784
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.1741,
+     "lo": 0.0898,
+     "hi": 0.2787
+    },
+    {
+     "est": 0.1871,
+     "lo": 0.1047,
+     "hi": 0.2921
+    },
+    {
+     "est": 0.0993,
+     "lo": 0.0374,
+     "hi": 0.1919
+    },
+    {
+     "est": 0.2654,
+     "lo": 0.1329,
+     "hi": 0.3953
+    },
+    {
+     "est": 0.274,
+     "lo": 0.171,
+     "hi": 0.3753
+    }
+   ],
+   "flex_share": {
+    "est": 0.1151,
+    "lo": 0.0481,
+    "hi": 0.1928
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.1116,
+     "lo": 0.0385,
+     "hi": 0.1898
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0531,
+     "lo": 0.0021,
+     "hi": 0.1219
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0697,
+     "lo": 0.0141,
+     "hi": 0.1193
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0374,
+     "lo": 0.0018,
+     "hi": 0.0914
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0591,
+     "lo": 0.0073,
+     "hi": 0.1361
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0015,
+     "lo": 0.0013,
+     "hi": 0.005
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0283,
+     "lo": 0.0014,
+     "hi": 0.0702
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0697,
+     "lo": 0.0168,
+     "hi": 0.1223
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.0663,
+     "lo": 0.002,
+     "hi": 0.1403
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0169,
+     "lo": 0.0013,
+     "hi": 0.0509
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0942,
+     "lo": 0.0241,
+     "hi": 0.1751
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0852,
+     "lo": 0.0177,
+     "hi": 0.1588
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0049,
+     "lo": 0.0014,
+     "hi": 0.0474
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0484,
+     "lo": 0.0017,
+     "hi": 0.108
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0269,
+     "lo": 0.0015,
+     "hi": 0.0638
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0818,
+     "lo": 0.0174,
+     "hi": 0.1457
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0438,
+     "lo": 0.0015,
+     "hi": 0.1211
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0103,
+     "lo": 0.0017,
+     "hi": 0.0783
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0178,
+     "lo": 0.0015,
+     "hi": 0.0645
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0732,
+     "lo": 0.0027,
+     "hi": 0.1396
+    }
+   ]
+  },
+  {
+   "key": "GOLD",
+   "label": "Gold",
+   "tiers": [
+    "GOLD"
+   ],
+   "players": 122,
+   "games": 2014,
+   "get_primary": [
+    {
+     "est": 0.7987,
+     "lo": 0.7414,
+     "hi": 0.8569
+    },
+    {
+     "est": 0.5853,
+     "lo": 0.4964,
+     "hi": 0.757
+    },
+    {
+     "est": 0.672,
+     "lo": 0.5868,
+     "hi": 0.7751
+    },
+    {
+     "est": 0.6431,
+     "lo": 0.5797,
+     "hi": 0.7843
+    },
+    {
+     "est": 0.662,
+     "lo": 0.5334,
+     "hi": 0.7409
+    }
+   ],
+   "autofill": {
+    "est": 0.0745,
+    "lo": 0.038,
+    "hi": 0.0981
+   },
+   "primary_share": [
+    {
+     "est": 0.1659,
+     "lo": 0.1007,
+     "hi": 0.2357
+    },
+    {
+     "est": 0.2048,
+     "lo": 0.1061,
+     "hi": 0.2666
+    },
+    {
+     "est": 0.2115,
+     "lo": 0.1226,
+     "hi": 0.3078
+    },
+    {
+     "est": 0.1721,
+     "lo": 0.1015,
+     "hi": 0.241
+    },
+    {
+     "est": 0.1731,
+     "lo": 0.1161,
+     "hi": 0.2503
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.3272,
+     "lo": 0.2067,
+     "hi": 0.4467
+    },
+    {
+     "est": 0.1838,
+     "lo": 0.0722,
+     "hi": 0.3113
+    },
+    {
+     "est": 0.1743,
+     "lo": 0.0591,
+     "hi": 0.3272
+    },
+    {
+     "est": 0.1796,
+     "lo": 0.0705,
+     "hi": 0.2824
+    },
+    {
+     "est": 0.1351,
+     "lo": 0.0526,
+     "hi": 0.2324
+    }
+   ],
+   "flex_share": {
+    "est": 0.0726,
+    "lo": 0.0412,
+    "hi": 0.1664
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0478,
+     "lo": 0.0022,
+     "hi": 0.1297
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0736,
+     "lo": 0.0043,
+     "hi": 0.171
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0187,
+     "lo": 0.0017,
+     "hi": 0.0662
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.044,
+     "lo": 0.0021,
+     "hi": 0.1001
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0826,
+     "lo": 0.0051,
+     "hi": 0.1477
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0541,
+     "lo": 0.0015,
+     "hi": 0.1331
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0389,
+     "lo": 0.0014,
+     "hi": 0.0841
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0459,
+     "lo": 0.0018,
+     "hi": 0.1119
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1543,
+     "lo": 0.0694,
+     "hi": 0.2546
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.066,
+     "lo": 0.0042,
+     "hi": 0.1518
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0525,
+     "lo": 0.0017,
+     "hi": 0.1113
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.03,
+     "lo": 0.0014,
+     "hi": 0.0917
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0886,
+     "lo": 0.0209,
+     "hi": 0.1442
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0329,
+     "lo": 0.0015,
+     "hi": 0.0851
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0257,
+     "lo": 0.0017,
+     "hi": 0.0937
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0153,
+     "lo": 0.0013,
+     "hi": 0.0447
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0016,
+     "lo": 0.0013,
+     "hi": 0.0028
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0371,
+     "lo": 0.0019,
+     "hi": 0.089
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0208,
+     "lo": 0.0016,
+     "hi": 0.0873
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0695,
+     "lo": 0.0049,
+     "hi": 0.1374
+    }
+   ]
+  },
+  {
+   "key": "PLATINUM",
+   "label": "Platinum",
+   "tiers": [
+    "PLATINUM"
+   ],
+   "players": 125,
+   "games": 2169,
+   "get_primary": [
+    {
+     "est": 0.795,
+     "lo": 0.582,
+     "hi": 0.8661
+    },
+    {
+     "est": 0.7244,
+     "lo": 0.6405,
+     "hi": 0.8033
+    },
+    {
+     "est": 0.7761,
+     "lo": 0.6136,
+     "hi": 0.845
+    },
+    {
+     "est": 0.7633,
+     "lo": 0.7131,
+     "hi": 0.8205
+    },
+    {
+     "est": 0.6432,
+     "lo": 0.5311,
+     "hi": 0.7934
+    }
+   ],
+   "autofill": {
+    "est": 0.0569,
+    "lo": 0.0385,
+    "hi": 0.084
+   },
+   "primary_share": [
+    {
+     "est": 0.1622,
+     "lo": 0.0884,
+     "hi": 0.2251
+    },
+    {
+     "est": 0.2176,
+     "lo": 0.1473,
+     "hi": 0.2841
+    },
+    {
+     "est": 0.1259,
+     "lo": 0.0752,
+     "hi": 0.2057
+    },
+    {
+     "est": 0.1507,
+     "lo": 0.093,
+     "hi": 0.2158
+    },
+    {
+     "est": 0.1961,
+     "lo": 0.1314,
+     "hi": 0.2609
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2817,
+     "lo": 0.1706,
+     "hi": 0.3923
+    },
+    {
+     "est": 0.1491,
+     "lo": 0.0618,
+     "hi": 0.2518
+    },
+    {
+     "est": 0.2562,
+     "lo": 0.1381,
+     "hi": 0.3683
+    },
+    {
+     "est": 0.2049,
+     "lo": 0.1116,
+     "hi": 0.3345
+    },
+    {
+     "est": 0.108,
+     "lo": 0.0265,
+     "hi": 0.2028
+    }
+   ],
+   "flex_share": {
+    "est": 0.1474,
+    "lo": 0.0831,
+    "hi": 0.2026
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0815,
+     "lo": 0.017,
+     "hi": 0.1661
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0236,
+     "lo": 0.0017,
+     "hi": 0.0845
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0373,
+     "lo": 0.0017,
+     "hi": 0.0998
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0252,
+     "lo": 0.0014,
+     "hi": 0.0759
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0861,
+     "lo": 0.0252,
+     "hi": 0.1505
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0891,
+     "lo": 0.0184,
+     "hi": 0.1445
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0656,
+     "lo": 0.0022,
+     "hi": 0.1427
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0326,
+     "lo": 0.0014,
+     "hi": 0.0726
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1004,
+     "lo": 0.0314,
+     "hi": 0.1948
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0021,
+     "lo": 0.0015,
+     "hi": 0.0188
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0736,
+     "lo": 0.0133,
+     "hi": 0.1689
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0157,
+     "lo": 0.0013,
+     "hi": 0.0592
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0365,
+     "lo": 0.0016,
+     "hi": 0.0849
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.064,
+     "lo": 0.0175,
+     "hi": 0.1243
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0382,
+     "lo": 0.0016,
+     "hi": 0.1
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0346,
+     "lo": 0.0015,
+     "hi": 0.0876
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0587,
+     "lo": 0.0026,
+     "hi": 0.1203
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0015,
+     "lo": 0.0012,
+     "hi": 0.002
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.1053,
+     "lo": 0.0391,
+     "hi": 0.1907
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0283,
+     "lo": 0.0016,
+     "hi": 0.0915
+    }
+   ]
+  },
+  {
+   "key": "EMERALD",
+   "label": "Emerald",
+   "tiers": [
+    "EMERALD"
+   ],
+   "players": 127,
+   "games": 2125,
+   "get_primary": [
+    {
+     "est": 0.7193,
+     "lo": 0.6203,
+     "hi": 0.8185
+    },
+    {
+     "est": 0.7533,
+     "lo": 0.6438,
+     "hi": 0.8494
+    },
+    {
+     "est": 0.6813,
+     "lo": 0.5954,
+     "hi": 0.7505
+    },
+    {
+     "est": 0.8059,
+     "lo": 0.6657,
+     "hi": 0.8519
+    },
+    {
+     "est": 0.6833,
+     "lo": 0.5745,
+     "hi": 0.792
+    }
+   ],
+   "autofill": {
+    "est": 0.0542,
+    "lo": 0.0408,
+    "hi": 0.0735
+   },
+   "primary_share": [
+    {
+     "est": 0.181,
+     "lo": 0.1208,
+     "hi": 0.2484
+    },
+    {
+     "est": 0.144,
+     "lo": 0.0886,
+     "hi": 0.206
+    },
+    {
+     "est": 0.228,
+     "lo": 0.1379,
+     "hi": 0.3027
+    },
+    {
+     "est": 0.1726,
+     "lo": 0.1126,
+     "hi": 0.2351
+    },
+    {
+     "est": 0.2189,
+     "lo": 0.1451,
+     "hi": 0.2941
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2597,
+     "lo": 0.1411,
+     "hi": 0.3697
+    },
+    {
+     "est": 0.1737,
+     "lo": 0.0888,
+     "hi": 0.2715
+    },
+    {
+     "est": 0.2559,
+     "lo": 0.1482,
+     "hi": 0.3874
+    },
+    {
+     "est": 0.1497,
+     "lo": 0.0693,
+     "hi": 0.2364
+    },
+    {
+     "est": 0.1611,
+     "lo": 0.0682,
+     "hi": 0.2677
+    }
+   ],
+   "flex_share": {
+    "est": 0.0555,
+    "lo": 0.0257,
+    "hi": 0.1059
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0635,
+     "lo": 0.0037,
+     "hi": 0.1265
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0842,
+     "lo": 0.0145,
+     "hi": 0.1642
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0013,
+     "lo": 0.0011,
+     "hi": 0.0024
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0314,
+     "lo": 0.0015,
+     "hi": 0.0875
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0346,
+     "lo": 0.0012,
+     "hi": 0.0853
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0529,
+     "lo": 0.0046,
+     "hi": 0.1212
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0081,
+     "lo": 0.001,
+     "hi": 0.0458
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0237,
+     "lo": 0.0011,
+     "hi": 0.0571
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1558,
+     "lo": 0.0593,
+     "hi": 0.2363
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0266,
+     "lo": 0.0012,
+     "hi": 0.0769
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0865,
+     "lo": 0.0216,
+     "hi": 0.1464
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0465,
+     "lo": 0.0025,
+     "hi": 0.0946
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0508,
+     "lo": 0.0025,
+     "hi": 0.1042
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0559,
+     "lo": 0.0108,
+     "hi": 0.1073
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0524,
+     "lo": 0.0033,
+     "hi": 0.131
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0594,
+     "lo": 0.0025,
+     "hi": 0.1412
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0184,
+     "lo": 0.0011,
+     "hi": 0.0638
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0277,
+     "lo": 0.0012,
+     "hi": 0.0797
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0664,
+     "lo": 0.0175,
+     "hi": 0.128
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0537,
+     "lo": 0.0085,
+     "hi": 0.1069
+    }
+   ]
+  },
+  {
+   "key": "DIAMOND",
+   "label": "Diamond",
+   "tiers": [
+    "DIAMOND"
+   ],
+   "players": 156,
+   "games": 2881,
+   "get_primary": [
+    {
+     "est": 0.5514,
+     "lo": 0.455,
+     "hi": 0.7923
+    },
+    {
+     "est": 0.7228,
+     "lo": 0.6092,
+     "hi": 0.8207
+    },
+    {
+     "est": 0.705,
+     "lo": 0.6323,
+     "hi": 0.7581
+    },
+    {
+     "est": 0.7745,
+     "lo": 0.7371,
+     "hi": 0.8101
+    },
+    {
+     "est": 0.6845,
+     "lo": 0.6072,
+     "hi": 0.7895
+    }
+   ],
+   "autofill": {
+    "est": 0.0899,
+    "lo": 0.0693,
+    "hi": 0.106
+   },
+   "primary_share": [
+    {
+     "est": 0.211,
+     "lo": 0.1288,
+     "hi": 0.2884
+    },
+    {
+     "est": 0.1634,
+     "lo": 0.1103,
+     "hi": 0.2249
+    },
+    {
+     "est": 0.2013,
+     "lo": 0.1327,
+     "hi": 0.2863
+    },
+    {
+     "est": 0.2205,
+     "lo": 0.1479,
+     "hi": 0.2768
+    },
+    {
+     "est": 0.1757,
+     "lo": 0.1085,
+     "hi": 0.231
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2325,
+     "lo": 0.1256,
+     "hi": 0.3756
+    },
+    {
+     "est": 0.1086,
+     "lo": 0.0553,
+     "hi": 0.1739
+    },
+    {
+     "est": 0.3083,
+     "lo": 0.1784,
+     "hi": 0.4234
+    },
+    {
+     "est": 0.2049,
+     "lo": 0.1046,
+     "hi": 0.2796
+    },
+    {
+     "est": 0.1458,
+     "lo": 0.0693,
+     "hi": 0.2327
+    }
+   ],
+   "flex_share": {
+    "est": 0.0281,
+    "lo": 0.0133,
+    "hi": 0.08
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0201,
+     "lo": 0.001,
+     "hi": 0.0553
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.1065,
+     "lo": 0.0278,
+     "hi": 0.1994
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0124,
+     "lo": 0.0009,
+     "hi": 0.0417
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0124,
+     "lo": 0.0009,
+     "hi": 0.0494
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0417,
+     "lo": 0.0059,
+     "hi": 0.1077
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0229,
+     "lo": 0.001,
+     "hi": 0.0618
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0146,
+     "lo": 0.001,
+     "hi": 0.0524
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0224,
+     "lo": 0.0011,
+     "hi": 0.0597
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1122,
+     "lo": 0.0346,
+     "hi": 0.2354
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0298,
+     "lo": 0.0011,
+     "hi": 0.0687
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.1294,
+     "lo": 0.0598,
+     "hi": 0.1924
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0217,
+     "lo": 0.0015,
+     "hi": 0.0653
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0459,
+     "lo": 0.0026,
+     "hi": 0.11
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0574,
+     "lo": 0.0085,
+     "hi": 0.1125
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.118,
+     "lo": 0.0428,
+     "hi": 0.1835
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0893,
+     "lo": 0.03,
+     "hi": 0.1539
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0327,
+     "lo": 0.0013,
+     "hi": 0.0783
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0013,
+     "lo": 0.001,
+     "hi": 0.0101
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.061,
+     "lo": 0.0166,
+     "hi": 0.1048
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0484,
+     "lo": 0.0012,
+     "hi": 0.0911
+    }
+   ]
+  },
+  {
+   "key": "SILVER+GOLD",
+   "label": "Silver + Gold",
+   "tiers": [
+    "SILVER",
+    "GOLD"
+   ],
+   "players": 229,
+   "games": 3779,
+   "get_primary": [
+    {
+     "est": 0.7974,
+     "lo": 0.7609,
+     "hi": 0.8353
+    },
+    {
+     "est": 0.6362,
+     "lo": 0.5588,
+     "hi": 0.731
+    },
+    {
+     "est": 0.6878,
+     "lo": 0.6186,
+     "hi": 0.7609
+    },
+    {
+     "est": 0.699,
+     "lo": 0.6453,
+     "hi": 0.7653
+    },
+    {
+     "est": 0.6766,
+     "lo": 0.5905,
+     "hi": 0.7466
+    }
+   ],
+   "autofill": {
+    "est": 0.0583,
+    "lo": 0.0414,
+    "hi": 0.078
+   },
+   "primary_share": [
+    {
+     "est": 0.191,
+     "lo": 0.1451,
+     "hi": 0.2431
+    },
+    {
+     "est": 0.1752,
+     "lo": 0.1247,
+     "hi": 0.2391
+    },
+    {
+     "est": 0.1957,
+     "lo": 0.1412,
+     "hi": 0.2708
+    },
+    {
+     "est": 0.1454,
+     "lo": 0.1023,
+     "hi": 0.1889
+    },
+    {
+     "est": 0.1905,
+     "lo": 0.1451,
+     "hi": 0.2585
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2468,
+     "lo": 0.1778,
+     "hi": 0.3249
+    },
+    {
+     "est": 0.2008,
+     "lo": 0.1297,
+     "hi": 0.2769
+    },
+    {
+     "est": 0.131,
+     "lo": 0.0637,
+     "hi": 0.2048
+    },
+    {
+     "est": 0.2157,
+     "lo": 0.1431,
+     "hi": 0.289
+    },
+    {
+     "est": 0.2057,
+     "lo": 0.1458,
+     "hi": 0.2822
+    }
+   ],
+   "flex_share": {
+    "est": 0.1021,
+    "lo": 0.055,
+    "hi": 0.1452
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0836,
+     "lo": 0.0371,
+     "hi": 0.1374
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0654,
+     "lo": 0.0199,
+     "hi": 0.1139
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0397,
+     "lo": 0.003,
+     "hi": 0.0817
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0417,
+     "lo": 0.0074,
+     "hi": 0.0831
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0628,
+     "lo": 0.0219,
+     "hi": 0.1136
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.021,
+     "lo": 0.0008,
+     "hi": 0.0553
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.03,
+     "lo": 0.0011,
+     "hi": 0.0654
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0572,
+     "lo": 0.0141,
+     "hi": 0.1025
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1167,
+     "lo": 0.0654,
+     "hi": 0.1893
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0499,
+     "lo": 0.0071,
+     "hi": 0.1032
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0727,
+     "lo": 0.0271,
+     "hi": 0.1175
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0579,
+     "lo": 0.0204,
+     "hi": 0.0993
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0566,
+     "lo": 0.0163,
+     "hi": 0.0937
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0409,
+     "lo": 0.0096,
+     "hi": 0.0817
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0253,
+     "lo": 0.0011,
+     "hi": 0.0668
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0489,
+     "lo": 0.0143,
+     "hi": 0.0907
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0107,
+     "lo": 0.0008,
+     "hi": 0.0413
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0264,
+     "lo": 0.0012,
+     "hi": 0.0613
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0193,
+     "lo": 0.0009,
+     "hi": 0.0604
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0734,
+     "lo": 0.0257,
+     "hi": 0.1159
+    }
+   ]
+  },
+  {
+   "key": "SILVER+PLATINUM",
+   "label": "Silver + Platinum",
+   "tiers": [
+    "SILVER",
+    "PLATINUM"
+   ],
+   "players": 232,
+   "games": 3934,
+   "get_primary": [
+    {
+     "est": 0.7958,
+     "lo": 0.7517,
+     "hi": 0.8356
+    },
+    {
+     "est": 0.6988,
+     "lo": 0.6445,
+     "hi": 0.7511
+    },
+    {
+     "est": 0.7229,
+     "lo": 0.6486,
+     "hi": 0.7847
+    },
+    {
+     "est": 0.7469,
+     "lo": 0.7036,
+     "hi": 0.7855
+    },
+    {
+     "est": 0.6625,
+     "lo": 0.5485,
+     "hi": 0.7719
+    }
+   ],
+   "autofill": {
+    "est": 0.0532,
+    "lo": 0.0393,
+    "hi": 0.0682
+   },
+   "primary_share": [
+    {
+     "est": 0.1887,
+     "lo": 0.1333,
+     "hi": 0.2407
+    },
+    {
+     "est": 0.1939,
+     "lo": 0.1464,
+     "hi": 0.2389
+    },
+    {
+     "est": 0.1469,
+     "lo": 0.0998,
+     "hi": 0.1898
+    },
+    {
+     "est": 0.1345,
+     "lo": 0.0973,
+     "hi": 0.1861
+    },
+    {
+     "est": 0.2043,
+     "lo": 0.151,
+     "hi": 0.2617
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2329,
+     "lo": 0.1573,
+     "hi": 0.3302
+    },
+    {
+     "est": 0.1705,
+     "lo": 0.1074,
+     "hi": 0.2355
+    },
+    {
+     "est": 0.1699,
+     "lo": 0.1047,
+     "hi": 0.25
+    },
+    {
+     "est": 0.242,
+     "lo": 0.158,
+     "hi": 0.3296
+    },
+    {
+     "est": 0.1846,
+     "lo": 0.1103,
+     "hi": 0.2669
+    }
+   ],
+   "flex_share": {
+    "est": 0.1317,
+    "lo": 0.0821,
+    "hi": 0.1783
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0983,
+     "lo": 0.0417,
+     "hi": 0.15
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0365,
+     "lo": 0.0013,
+     "hi": 0.081
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0546,
+     "lo": 0.0117,
+     "hi": 0.1092
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0299,
+     "lo": 0.0009,
+     "hi": 0.0625
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.074,
+     "lo": 0.0286,
+     "hi": 0.1219
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0425,
+     "lo": 0.0124,
+     "hi": 0.0865
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0454,
+     "lo": 0.0133,
+     "hi": 0.0782
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0502,
+     "lo": 0.0162,
+     "hi": 0.0908
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.0879,
+     "lo": 0.0342,
+     "hi": 0.1489
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0099,
+     "lo": 0.0008,
+     "hi": 0.0334
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0849,
+     "lo": 0.0382,
+     "hi": 0.1378
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0477,
+     "lo": 0.0043,
+     "hi": 0.0884
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0233,
+     "lo": 0.0012,
+     "hi": 0.0683
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0567,
+     "lo": 0.024,
+     "hi": 0.0995
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0313,
+     "lo": 0.0012,
+     "hi": 0.0678
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0569,
+     "lo": 0.0214,
+     "hi": 0.0935
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0477,
+     "lo": 0.0086,
+     "hi": 0.0922
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0056,
+     "lo": 0.0008,
+     "hi": 0.022
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0596,
+     "lo": 0.0208,
+     "hi": 0.1149
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0572,
+     "lo": 0.014,
+     "hi": 0.1034
+    }
+   ]
+  },
+  {
+   "key": "SILVER+EMERALD",
+   "label": "Silver + Emerald",
+   "tiers": [
+    "SILVER",
+    "EMERALD"
+   ],
+   "players": 234,
+   "games": 3890,
+   "get_primary": [
+    {
+     "est": 0.7706,
+     "lo": 0.6958,
+     "hi": 0.8153
+    },
+    {
+     "est": 0.6982,
+     "lo": 0.6239,
+     "hi": 0.7751
+    },
+    {
+     "est": 0.6868,
+     "lo": 0.6382,
+     "hi": 0.7342
+    },
+    {
+     "est": 0.7684,
+     "lo": 0.7094,
+     "hi": 0.8224
+    },
+    {
+     "est": 0.6849,
+     "lo": 0.5861,
+     "hi": 0.7878
+    }
+   ],
+   "autofill": {
+    "est": 0.0533,
+    "lo": 0.0408,
+    "hi": 0.0704
+   },
+   "primary_share": [
+    {
+     "est": 0.1924,
+     "lo": 0.1456,
+     "hi": 0.2462
+    },
+    {
+     "est": 0.158,
+     "lo": 0.1097,
+     "hi": 0.2145
+    },
+    {
+     "est": 0.2035,
+     "lo": 0.1591,
+     "hi": 0.2607
+    },
+    {
+     "est": 0.1514,
+     "lo": 0.1047,
+     "hi": 0.2007
+    },
+    {
+     "est": 0.2154,
+     "lo": 0.1646,
+     "hi": 0.2745
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.235,
+     "lo": 0.163,
+     "hi": 0.3102
+    },
+    {
+     "est": 0.1775,
+     "lo": 0.0944,
+     "hi": 0.2518
+    },
+    {
+     "est": 0.1808,
+     "lo": 0.1207,
+     "hi": 0.2647
+    },
+    {
+     "est": 0.1977,
+     "lo": 0.1294,
+     "hi": 0.2742
+    },
+    {
+     "est": 0.209,
+     "lo": 0.1278,
+     "hi": 0.2863
+    }
+   ],
+   "flex_share": {
+    "est": 0.0793,
+    "lo": 0.0392,
+    "hi": 0.1188
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0839,
+     "lo": 0.0354,
+     "hi": 0.1336
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0668,
+     "lo": 0.0269,
+     "hi": 0.12
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.029,
+     "lo": 0.0023,
+     "hi": 0.0679
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0305,
+     "lo": 0.0011,
+     "hi": 0.0682
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0492,
+     "lo": 0.0142,
+     "hi": 0.0882
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0271,
+     "lo": 0.001,
+     "hi": 0.0537
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0153,
+     "lo": 0.0007,
+     "hi": 0.0394
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0431,
+     "lo": 0.0132,
+     "hi": 0.084
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1274,
+     "lo": 0.0741,
+     "hi": 0.1946
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.022,
+     "lo": 0.0007,
+     "hi": 0.0494
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0914,
+     "lo": 0.0435,
+     "hi": 0.133
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0613,
+     "lo": 0.0306,
+     "hi": 0.1079
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0329,
+     "lo": 0.0013,
+     "hi": 0.0693
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0517,
+     "lo": 0.0157,
+     "hi": 0.0876
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0412,
+     "lo": 0.0021,
+     "hi": 0.0894
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0741,
+     "lo": 0.024,
+     "hi": 0.1294
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0255,
+     "lo": 0.0011,
+     "hi": 0.0567
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.02,
+     "lo": 0.0009,
+     "hi": 0.0593
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0457,
+     "lo": 0.0141,
+     "hi": 0.0755
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0619,
+     "lo": 0.0258,
+     "hi": 0.1044
+    }
+   ]
+  },
+  {
+   "key": "SILVER+DIAMOND",
+   "label": "Silver + Diamond",
+   "tiers": [
+    "SILVER",
+    "DIAMOND"
+   ],
+   "players": 263,
+   "games": 4646,
+   "get_primary": [
+    {
+     "est": 0.7397,
+     "lo": 0.5731,
+     "hi": 0.7979
+    },
+    {
+     "est": 0.6682,
+     "lo": 0.5956,
+     "hi": 0.7497
+    },
+    {
+     "est": 0.6709,
+     "lo": 0.6299,
+     "hi": 0.7249
+    },
+    {
+     "est": 0.7621,
+     "lo": 0.7276,
+     "hi": 0.797
+    },
+    {
+     "est": 0.6858,
+     "lo": 0.5897,
+     "hi": 0.7865
+    }
+   ],
+   "autofill": {
+    "est": 0.0795,
+    "lo": 0.0668,
+    "hi": 0.0919
+   },
+   "primary_share": [
+    {
+     "est": 0.1875,
+     "lo": 0.1419,
+     "hi": 0.2597
+    },
+    {
+     "est": 0.1699,
+     "lo": 0.1254,
+     "hi": 0.2208
+    },
+    {
+     "est": 0.2209,
+     "lo": 0.1603,
+     "hi": 0.2672
+    },
+    {
+     "est": 0.1804,
+     "lo": 0.1352,
+     "hi": 0.2337
+    },
+    {
+     "est": 0.1907,
+     "lo": 0.141,
+     "hi": 0.2363
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2484,
+     "lo": 0.1619,
+     "hi": 0.3242
+    },
+    {
+     "est": 0.1424,
+     "lo": 0.0884,
+     "hi": 0.2112
+    },
+    {
+     "est": 0.1835,
+     "lo": 0.1215,
+     "hi": 0.277
+    },
+    {
+     "est": 0.2213,
+     "lo": 0.1511,
+     "hi": 0.2815
+    },
+    {
+     "est": 0.2045,
+     "lo": 0.1332,
+     "hi": 0.2718
+    }
+   ],
+   "flex_share": {
+    "est": 0.0507,
+    "lo": 0.0275,
+    "hi": 0.0866
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0554,
+     "lo": 0.0184,
+     "hi": 0.1001
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0517,
+     "lo": 0.0201,
+     "hi": 0.1172
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.033,
+     "lo": 0.004,
+     "hi": 0.0699
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0187,
+     "lo": 0.0007,
+     "hi": 0.05
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0468,
+     "lo": 0.0141,
+     "hi": 0.0864
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0132,
+     "lo": 0.0006,
+     "hi": 0.0324
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0211,
+     "lo": 0.0012,
+     "hi": 0.0531
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0406,
+     "lo": 0.013,
+     "hi": 0.0674
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1388,
+     "lo": 0.075,
+     "hi": 0.1792
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0291,
+     "lo": 0.0046,
+     "hi": 0.0644
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.1073,
+     "lo": 0.0598,
+     "hi": 0.148
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0528,
+     "lo": 0.0171,
+     "hi": 0.0903
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0314,
+     "lo": 0.0025,
+     "hi": 0.0776
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0543,
+     "lo": 0.0143,
+     "hi": 0.0966
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0744,
+     "lo": 0.0307,
+     "hi": 0.1341
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0924,
+     "lo": 0.0418,
+     "hi": 0.1374
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0314,
+     "lo": 0.0015,
+     "hi": 0.0695
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0036,
+     "lo": 0.0007,
+     "hi": 0.0239
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0442,
+     "lo": 0.0136,
+     "hi": 0.0759
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0599,
+     "lo": 0.0261,
+     "hi": 0.0954
+    }
+   ]
+  },
+  {
+   "key": "GOLD+PLATINUM",
+   "label": "Gold + Platinum",
+   "tiers": [
+    "GOLD",
+    "PLATINUM"
+   ],
+   "players": 247,
+   "games": 4183,
+   "get_primary": [
+    {
+     "est": 0.8079,
+     "lo": 0.7538,
+     "hi": 0.8549
+    },
+    {
+     "est": 0.6678,
+     "lo": 0.5976,
+     "hi": 0.7454
+    },
+    {
+     "est": 0.71,
+     "lo": 0.6249,
+     "hi": 0.8011
+    },
+    {
+     "est": 0.7011,
+     "lo": 0.6295,
+     "hi": 0.7658
+    },
+    {
+     "est": 0.6298,
+     "lo": 0.5406,
+     "hi": 0.7222
+    }
+   ],
+   "autofill": {
+    "est": 0.0654,
+    "lo": 0.0467,
+    "hi": 0.0908
+   },
+   "primary_share": [
+    {
+     "est": 0.1615,
+     "lo": 0.1169,
+     "hi": 0.2077
+    },
+    {
+     "est": 0.203,
+     "lo": 0.1532,
+     "hi": 0.2569
+    },
+    {
+     "est": 0.1666,
+     "lo": 0.1188,
+     "hi": 0.2334
+    },
+    {
+     "est": 0.1623,
+     "lo": 0.1179,
+     "hi": 0.2062
+    },
+    {
+     "est": 0.1901,
+     "lo": 0.1432,
+     "hi": 0.2364
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.3101,
+     "lo": 0.2337,
+     "hi": 0.4023
+    },
+    {
+     "est": 0.1749,
+     "lo": 0.1035,
+     "hi": 0.2627
+    },
+    {
+     "est": 0.2128,
+     "lo": 0.1369,
+     "hi": 0.3039
+    },
+    {
+     "est": 0.1843,
+     "lo": 0.1057,
+     "hi": 0.2566
+    },
+    {
+     "est": 0.118,
+     "lo": 0.0597,
+     "hi": 0.1809
+    }
+   ],
+   "flex_share": {
+    "est": 0.1166,
+    "lo": 0.0607,
+    "hi": 0.1674
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0703,
+     "lo": 0.0213,
+     "hi": 0.1288
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0433,
+     "lo": 0.005,
+     "hi": 0.0997
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0263,
+     "lo": 0.0011,
+     "hi": 0.0645
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0347,
+     "lo": 0.0013,
+     "hi": 0.0788
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.074,
+     "lo": 0.0321,
+     "hi": 0.1293
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.071,
+     "lo": 0.019,
+     "hi": 0.1264
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0488,
+     "lo": 0.01,
+     "hi": 0.09
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0408,
+     "lo": 0.0059,
+     "hi": 0.0801
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1409,
+     "lo": 0.0741,
+     "hi": 0.208
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0358,
+     "lo": 0.0019,
+     "hi": 0.0914
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0539,
+     "lo": 0.0086,
+     "hi": 0.1091
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0194,
+     "lo": 0.0008,
+     "hi": 0.0472
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0681,
+     "lo": 0.0251,
+     "hi": 0.1115
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0495,
+     "lo": 0.0149,
+     "hi": 0.084
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0334,
+     "lo": 0.0012,
+     "hi": 0.0688
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0231,
+     "lo": 0.0008,
+     "hi": 0.055
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0271,
+     "lo": 0.0011,
+     "hi": 0.0587
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0193,
+     "lo": 0.0009,
+     "hi": 0.0477
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0652,
+     "lo": 0.0219,
+     "hi": 0.1135
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0552,
+     "lo": 0.0118,
+     "hi": 0.0972
+    }
+   ]
+  },
+  {
+   "key": "GOLD+EMERALD",
+   "label": "Gold + Emerald",
+   "tiers": [
+    "GOLD",
+    "EMERALD"
+   ],
+   "players": 249,
+   "games": 4139,
+   "get_primary": [
+    {
+     "est": 0.7762,
+     "lo": 0.6717,
+     "hi": 0.8248
+    },
+    {
+     "est": 0.6552,
+     "lo": 0.5628,
+     "hi": 0.7682
+    },
+    {
+     "est": 0.6595,
+     "lo": 0.6002,
+     "hi": 0.7287
+    },
+    {
+     "est": 0.6929,
+     "lo": 0.6277,
+     "hi": 0.8021
+    },
+    {
+     "est": 0.6559,
+     "lo": 0.5863,
+     "hi": 0.7281
+    }
+   ],
+   "autofill": {
+    "est": 0.0656,
+    "lo": 0.0506,
+    "hi": 0.0844
+   },
+   "primary_share": [
+    {
+     "est": 0.1631,
+     "lo": 0.1194,
+     "hi": 0.2219
+    },
+    {
+     "est": 0.1672,
+     "lo": 0.1174,
+     "hi": 0.2228
+    },
+    {
+     "est": 0.2303,
+     "lo": 0.1803,
+     "hi": 0.2936
+    },
+    {
+     "est": 0.179,
+     "lo": 0.1292,
+     "hi": 0.2139
+    },
+    {
+     "est": 0.1976,
+     "lo": 0.1502,
+     "hi": 0.2525
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.3302,
+     "lo": 0.2364,
+     "hi": 0.4073
+    },
+    {
+     "est": 0.1741,
+     "lo": 0.0973,
+     "hi": 0.2644
+    },
+    {
+     "est": 0.212,
+     "lo": 0.1272,
+     "hi": 0.3085
+    },
+    {
+     "est": 0.1587,
+     "lo": 0.0811,
+     "hi": 0.226
+    },
+    {
+     "est": 0.125,
+     "lo": 0.0767,
+     "hi": 0.2034
+    }
+   ],
+   "flex_share": {
+    "est": 0.0628,
+    "lo": 0.0348,
+    "hi": 0.1014
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0564,
+     "lo": 0.0104,
+     "hi": 0.1238
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0763,
+     "lo": 0.0255,
+     "hi": 0.135
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0086,
+     "lo": 0.0007,
+     "hi": 0.0247
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.037,
+     "lo": 0.011,
+     "hi": 0.0828
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0571,
+     "lo": 0.0175,
+     "hi": 0.1034
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0436,
+     "lo": 0.008,
+     "hi": 0.0865
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0162,
+     "lo": 0.0008,
+     "hi": 0.0411
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0376,
+     "lo": 0.0108,
+     "hi": 0.0754
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1863,
+     "lo": 0.1276,
+     "hi": 0.2657
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0476,
+     "lo": 0.0052,
+     "hi": 0.0885
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0715,
+     "lo": 0.0205,
+     "hi": 0.1277
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0361,
+     "lo": 0.0086,
+     "hi": 0.0765
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0726,
+     "lo": 0.0322,
+     "hi": 0.1091
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0412,
+     "lo": 0.015,
+     "hi": 0.0809
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0437,
+     "lo": 0.002,
+     "hi": 0.1034
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0143,
+     "lo": 0.0009,
+     "hi": 0.0517
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0141,
+     "lo": 0.0007,
+     "hi": 0.0373
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0288,
+     "lo": 0.0013,
+     "hi": 0.0659
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0485,
+     "lo": 0.0131,
+     "hi": 0.0877
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0625,
+     "lo": 0.0181,
+     "hi": 0.1045
+    }
+   ]
+  },
+  {
+   "key": "GOLD+DIAMOND",
+   "label": "Gold + Diamond",
+   "tiers": [
+    "GOLD",
+    "DIAMOND"
+   ],
+   "players": 278,
+   "games": 4895,
+   "get_primary": [
+    {
+     "est": 0.7395,
+     "lo": 0.5031,
+     "hi": 0.8093
+    },
+    {
+     "est": 0.6354,
+     "lo": 0.5617,
+     "hi": 0.7531
+    },
+    {
+     "est": 0.6474,
+     "lo": 0.6124,
+     "hi": 0.7214
+    },
+    {
+     "est": 0.7401,
+     "lo": 0.6896,
+     "hi": 0.7844
+    },
+    {
+     "est": 0.6616,
+     "lo": 0.5882,
+     "hi": 0.7329
+    }
+   ],
+   "autofill": {
+    "est": 0.0891,
+    "lo": 0.0708,
+    "hi": 0.1008
+   },
+   "primary_share": [
+    {
+     "est": 0.1622,
+     "lo": 0.127,
+     "hi": 0.2318
+    },
+    {
+     "est": 0.1738,
+     "lo": 0.1247,
+     "hi": 0.2244
+    },
+    {
+     "est": 0.2524,
+     "lo": 0.1659,
+     "hi": 0.2931
+    },
+    {
+     "est": 0.198,
+     "lo": 0.1491,
+     "hi": 0.2469
+    },
+    {
+     "est": 0.1794,
+     "lo": 0.1392,
+     "hi": 0.2194
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.3301,
+     "lo": 0.2165,
+     "hi": 0.4069
+    },
+    {
+     "est": 0.1345,
+     "lo": 0.0758,
+     "hi": 0.1997
+    },
+    {
+     "est": 0.2039,
+     "lo": 0.1326,
+     "hi": 0.2963
+    },
+    {
+     "est": 0.1844,
+     "lo": 0.107,
+     "hi": 0.2519
+    },
+    {
+     "est": 0.1471,
+     "lo": 0.0881,
+     "hi": 0.2228
+    }
+   ],
+   "flex_share": {
+    "est": 0.0342,
+    "lo": 0.0191,
+    "hi": 0.0794
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0223,
+     "lo": 0.001,
+     "hi": 0.0681
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0519,
+     "lo": 0.0168,
+     "hi": 0.1235
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0141,
+     "lo": 0.0007,
+     "hi": 0.0454
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0238,
+     "lo": 0.001,
+     "hi": 0.0531
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0487,
+     "lo": 0.0121,
+     "hi": 0.1037
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0288,
+     "lo": 0.005,
+     "hi": 0.0691
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0217,
+     "lo": 0.0009,
+     "hi": 0.0512
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0299,
+     "lo": 0.0091,
+     "hi": 0.0635
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1909,
+     "lo": 0.109,
+     "hi": 0.2603
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0525,
+     "lo": 0.012,
+     "hi": 0.0908
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0927,
+     "lo": 0.0376,
+     "hi": 0.1386
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0293,
+     "lo": 0.0012,
+     "hi": 0.0634
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0725,
+     "lo": 0.0293,
+     "hi": 0.1187
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0436,
+     "lo": 0.01,
+     "hi": 0.0854
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0702,
+     "lo": 0.0257,
+     "hi": 0.1206
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0641,
+     "lo": 0.0213,
+     "hi": 0.1139
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0179,
+     "lo": 0.0006,
+     "hi": 0.0433
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.016,
+     "lo": 0.0008,
+     "hi": 0.0461
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.053,
+     "lo": 0.0128,
+     "hi": 0.0896
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0559,
+     "lo": 0.0206,
+     "hi": 0.0973
+    }
+   ]
+  },
+  {
+   "key": "PLATINUM+EMERALD",
+   "label": "Platinum + Emerald",
+   "tiers": [
+    "PLATINUM",
+    "EMERALD"
+   ],
+   "players": 252,
+   "games": 4294,
+   "get_primary": [
+    {
+     "est": 0.7841,
+     "lo": 0.6076,
+     "hi": 0.8392
+    },
+    {
+     "est": 0.7313,
+     "lo": 0.6686,
+     "hi": 0.7788
+    },
+    {
+     "est": 0.6788,
+     "lo": 0.6328,
+     "hi": 0.7551
+    },
+    {
+     "est": 0.779,
+     "lo": 0.7035,
+     "hi": 0.8214
+    },
+    {
+     "est": 0.6521,
+     "lo": 0.5726,
+     "hi": 0.7432
+    }
+   ],
+   "autofill": {
+    "est": 0.058,
+    "lo": 0.0431,
+    "hi": 0.074
+   },
+   "primary_share": [
+    {
+     "est": 0.1587,
+     "lo": 0.1196,
+     "hi": 0.2111
+    },
+    {
+     "est": 0.1807,
+     "lo": 0.1348,
+     "hi": 0.2284
+    },
+    {
+     "est": 0.191,
+     "lo": 0.1366,
+     "hi": 0.2518
+    },
+    {
+     "est": 0.1631,
+     "lo": 0.1261,
+     "hi": 0.213
+    },
+    {
+     "est": 0.2087,
+     "lo": 0.1578,
+     "hi": 0.2623
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2995,
+     "lo": 0.1942,
+     "hi": 0.377
+    },
+    {
+     "est": 0.1633,
+     "lo": 0.0939,
+     "hi": 0.2321
+    },
+    {
+     "est": 0.2438,
+     "lo": 0.1648,
+     "hi": 0.3439
+    },
+    {
+     "est": 0.1666,
+     "lo": 0.1042,
+     "hi": 0.2425
+    },
+    {
+     "est": 0.1268,
+     "lo": 0.0563,
+     "hi": 0.1872
+    }
+   ],
+   "flex_share": {
+    "est": 0.0977,
+    "lo": 0.0555,
+    "hi": 0.1423
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0742,
+     "lo": 0.0271,
+     "hi": 0.1257
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0472,
+     "lo": 0.0081,
+     "hi": 0.1052
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0124,
+     "lo": 0.0008,
+     "hi": 0.0421
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0252,
+     "lo": 0.0012,
+     "hi": 0.061
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.06,
+     "lo": 0.0241,
+     "hi": 0.1007
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0681,
+     "lo": 0.0221,
+     "hi": 0.1216
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0314,
+     "lo": 0.0014,
+     "hi": 0.064
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0294,
+     "lo": 0.002,
+     "hi": 0.0547
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1546,
+     "lo": 0.0811,
+     "hi": 0.2163
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0172,
+     "lo": 0.0008,
+     "hi": 0.0423
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0778,
+     "lo": 0.0406,
+     "hi": 0.1262
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0314,
+     "lo": 0.0031,
+     "hi": 0.0658
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0464,
+     "lo": 0.0101,
+     "hi": 0.0871
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0598,
+     "lo": 0.0183,
+     "hi": 0.1026
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0472,
+     "lo": 0.0024,
+     "hi": 0.0974
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0407,
+     "lo": 0.002,
+     "hi": 0.0806
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0385,
+     "lo": 0.0028,
+     "hi": 0.0675
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0121,
+     "lo": 0.0007,
+     "hi": 0.0356
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0812,
+     "lo": 0.0276,
+     "hi": 0.1356
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.045,
+     "lo": 0.0151,
+     "hi": 0.0829
+    }
+   ]
+  },
+  {
+   "key": "PLATINUM+DIAMOND",
+   "label": "Platinum + Diamond",
+   "tiers": [
+    "PLATINUM",
+    "DIAMOND"
+   ],
+   "players": 281,
+   "games": 5050,
+   "get_primary": [
+    {
+     "est": 0.6013,
+     "lo": 0.4768,
+     "hi": 0.8102
+    },
+    {
+     "est": 0.7012,
+     "lo": 0.6272,
+     "hi": 0.787
+    },
+    {
+     "est": 0.709,
+     "lo": 0.6324,
+     "hi": 0.7628
+    },
+    {
+     "est": 0.7668,
+     "lo": 0.7343,
+     "hi": 0.8017
+    },
+    {
+     "est": 0.6508,
+     "lo": 0.575,
+     "hi": 0.7406
+    }
+   ],
+   "autofill": {
+    "est": 0.0836,
+    "lo": 0.0659,
+    "hi": 0.1014
+   },
+   "primary_share": [
+    {
+     "est": 0.1908,
+     "lo": 0.1232,
+     "hi": 0.2428
+    },
+    {
+     "est": 0.1888,
+     "lo": 0.1419,
+     "hi": 0.2417
+    },
+    {
+     "est": 0.1774,
+     "lo": 0.1268,
+     "hi": 0.2515
+    },
+    {
+     "est": 0.1904,
+     "lo": 0.1452,
+     "hi": 0.2342
+    },
+    {
+     "est": 0.1842,
+     "lo": 0.1469,
+     "hi": 0.2291
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2662,
+     "lo": 0.1715,
+     "hi": 0.3677
+    },
+    {
+     "est": 0.117,
+     "lo": 0.0736,
+     "hi": 0.1893
+    },
+    {
+     "est": 0.2874,
+     "lo": 0.17,
+     "hi": 0.3665
+    },
+    {
+     "est": 0.2036,
+     "lo": 0.1379,
+     "hi": 0.2819
+    },
+    {
+     "est": 0.1258,
+     "lo": 0.0668,
+     "hi": 0.1892
+    }
+   ],
+   "flex_share": {
+    "est": 0.0684,
+    "lo": 0.0386,
+    "hi": 0.1061
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0315,
+     "lo": 0.005,
+     "hi": 0.0839
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0727,
+     "lo": 0.0077,
+     "hi": 0.1281
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0195,
+     "lo": 0.001,
+     "hi": 0.0465
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0128,
+     "lo": 0.0008,
+     "hi": 0.0375
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0526,
+     "lo": 0.0171,
+     "hi": 0.0958
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0514,
+     "lo": 0.0186,
+     "hi": 0.0855
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0373,
+     "lo": 0.0061,
+     "hi": 0.0711
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0266,
+     "lo": 0.0044,
+     "hi": 0.0588
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1302,
+     "lo": 0.062,
+     "hi": 0.2016
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0233,
+     "lo": 0.0031,
+     "hi": 0.0553
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.1045,
+     "lo": 0.0547,
+     "hi": 0.163
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0168,
+     "lo": 0.0009,
+     "hi": 0.0593
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0467,
+     "lo": 0.015,
+     "hi": 0.0936
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0615,
+     "lo": 0.0244,
+     "hi": 0.1017
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0827,
+     "lo": 0.0349,
+     "hi": 0.1478
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0696,
+     "lo": 0.0283,
+     "hi": 0.1138
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0366,
+     "lo": 0.0066,
+     "hi": 0.0737
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0007,
+     "lo": 0.0006,
+     "hi": 0.0011
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0806,
+     "lo": 0.0436,
+     "hi": 0.1243
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0423,
+     "lo": 0.0089,
+     "hi": 0.0784
+    }
+   ]
+  },
+  {
+   "key": "EMERALD+DIAMOND",
+   "label": "Emerald + Diamond",
+   "tiers": [
+    "EMERALD",
+    "DIAMOND"
+   ],
+   "players": 283,
+   "games": 5006,
+   "get_primary": [
+    {
+     "est": 0.651,
+     "lo": 0.5214,
+     "hi": 0.7845
+    },
+    {
+     "est": 0.7237,
+     "lo": 0.6167,
+     "hi": 0.8051
+    },
+    {
+     "est": 0.6784,
+     "lo": 0.6205,
+     "hi": 0.7399
+    },
+    {
+     "est": 0.782,
+     "lo": 0.7332,
+     "hi": 0.8151
+    },
+    {
+     "est": 0.6751,
+     "lo": 0.606,
+     "hi": 0.7453
+    }
+   ],
+   "autofill": {
+    "est": 0.0771,
+    "lo": 0.0632,
+    "hi": 0.0898
+   },
+   "primary_share": [
+    {
+     "est": 0.1878,
+     "lo": 0.1383,
+     "hi": 0.2551
+    },
+    {
+     "est": 0.1569,
+     "lo": 0.1176,
+     "hi": 0.2047
+    },
+    {
+     "est": 0.2255,
+     "lo": 0.1609,
+     "hi": 0.2876
+    },
+    {
+     "est": 0.202,
+     "lo": 0.1494,
+     "hi": 0.2486
+    },
+    {
+     "est": 0.1935,
+     "lo": 0.1499,
+     "hi": 0.2415
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2665,
+     "lo": 0.1746,
+     "hi": 0.3639
+    },
+    {
+     "est": 0.136,
+     "lo": 0.0844,
+     "hi": 0.1953
+    },
+    {
+     "est": 0.2722,
+     "lo": 0.1753,
+     "hi": 0.3823
+    },
+    {
+     "est": 0.17,
+     "lo": 0.115,
+     "hi": 0.2356
+    },
+    {
+     "est": 0.1553,
+     "lo": 0.0909,
+     "hi": 0.2163
+    }
+   ],
+   "flex_share": {
+    "est": 0.0343,
+    "lo": 0.0144,
+    "hi": 0.0587
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0394,
+     "lo": 0.0142,
+     "hi": 0.0739
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0835,
+     "lo": 0.0268,
+     "hi": 0.1631
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0068,
+     "lo": 0.0006,
+     "hi": 0.0243
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0206,
+     "lo": 0.0008,
+     "hi": 0.0456
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0392,
+     "lo": 0.0109,
+     "hi": 0.0753
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0344,
+     "lo": 0.0085,
+     "hi": 0.0671
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0103,
+     "lo": 0.0006,
+     "hi": 0.0322
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0246,
+     "lo": 0.0057,
+     "hi": 0.0548
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1525,
+     "lo": 0.0761,
+     "hi": 0.2239
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0292,
+     "lo": 0.0062,
+     "hi": 0.0572
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.103,
+     "lo": 0.0585,
+     "hi": 0.1487
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0378,
+     "lo": 0.0024,
+     "hi": 0.0662
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0504,
+     "lo": 0.0091,
+     "hi": 0.0893
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0581,
+     "lo": 0.0231,
+     "hi": 0.102
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0918,
+     "lo": 0.0441,
+     "hi": 0.1448
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0724,
+     "lo": 0.0294,
+     "hi": 0.1219
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0244,
+     "lo": 0.0011,
+     "hi": 0.0509
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0094,
+     "lo": 0.0006,
+     "hi": 0.0306
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0625,
+     "lo": 0.0291,
+     "hi": 0.1034
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0499,
+     "lo": 0.0193,
+     "hi": 0.0799
+    }
+   ]
+  },
+  {
+   "key": "SILVER+GOLD+PLATINUM",
+   "label": "Silver + Gold + Platinum",
+   "tiers": [
+    "SILVER",
+    "GOLD",
+    "PLATINUM"
+   ],
+   "players": 354,
+   "games": 5948,
+   "get_primary": [
+    {
+     "est": 0.7994,
+     "lo": 0.7521,
+     "hi": 0.8296
+    },
+    {
+     "est": 0.6709,
+     "lo": 0.6062,
+     "hi": 0.7323
+    },
+    {
+     "est": 0.7036,
+     "lo": 0.6409,
+     "hi": 0.7679
+    },
+    {
+     "est": 0.7144,
+     "lo": 0.6622,
+     "hi": 0.7636
+    },
+    {
+     "est": 0.6507,
+     "lo": 0.5572,
+     "hi": 0.7177
+    }
+   ],
+   "autofill": {
+    "est": 0.0594,
+    "lo": 0.0431,
+    "hi": 0.0778
+   },
+   "primary_share": [
+    {
+     "est": 0.1798,
+     "lo": 0.1368,
+     "hi": 0.2199
+    },
+    {
+     "est": 0.1897,
+     "lo": 0.1474,
+     "hi": 0.2352
+    },
+    {
+     "est": 0.1696,
+     "lo": 0.1216,
+     "hi": 0.2085
+    },
+    {
+     "est": 0.1482,
+     "lo": 0.1145,
+     "hi": 0.1859
+    },
+    {
+     "est": 0.1959,
+     "lo": 0.1569,
+     "hi": 0.2385
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2647,
+     "lo": 0.2002,
+     "hi": 0.3292
+    },
+    {
+     "est": 0.1829,
+     "lo": 0.12,
+     "hi": 0.2412
+    },
+    {
+     "est": 0.1698,
+     "lo": 0.1081,
+     "hi": 0.2492
+    },
+    {
+     "est": 0.2148,
+     "lo": 0.1575,
+     "hi": 0.2729
+    },
+    {
+     "est": 0.1678,
+     "lo": 0.1174,
+     "hi": 0.2229
+    }
+   ],
+   "flex_share": {
+    "est": 0.1168,
+    "lo": 0.08,
+    "hi": 0.1553
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0847,
+     "lo": 0.0436,
+     "hi": 0.1298
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0482,
+     "lo": 0.0107,
+     "hi": 0.0842
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0404,
+     "lo": 0.0085,
+     "hi": 0.0722
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0343,
+     "lo": 0.0057,
+     "hi": 0.0754
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0697,
+     "lo": 0.034,
+     "hi": 0.1065
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0443,
+     "lo": 0.0154,
+     "hi": 0.0889
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0405,
+     "lo": 0.0162,
+     "hi": 0.0703
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0493,
+     "lo": 0.0179,
+     "hi": 0.0828
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1159,
+     "lo": 0.0654,
+     "hi": 0.1767
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0318,
+     "lo": 0.0018,
+     "hi": 0.0681
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0706,
+     "lo": 0.034,
+     "hi": 0.1119
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0417,
+     "lo": 0.0122,
+     "hi": 0.0745
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0507,
+     "lo": 0.0205,
+     "hi": 0.0892
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0491,
+     "lo": 0.0253,
+     "hi": 0.0819
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0306,
+     "lo": 0.0072,
+     "hi": 0.0637
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0426,
+     "lo": 0.016,
+     "hi": 0.0693
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0283,
+     "lo": 0.0047,
+     "hi": 0.0568
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0173,
+     "lo": 0.0007,
+     "hi": 0.0408
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0467,
+     "lo": 0.0179,
+     "hi": 0.085
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0633,
+     "lo": 0.0242,
+     "hi": 0.101
+    }
+   ]
+  },
+  {
+   "key": "SILVER+GOLD+EMERALD",
+   "label": "Silver + Gold + Emerald",
+   "tiers": [
+    "SILVER",
+    "GOLD",
+    "EMERALD"
+   ],
+   "players": 356,
+   "games": 5904,
+   "get_primary": [
+    {
+     "est": 0.7818,
+     "lo": 0.7427,
+     "hi": 0.8195
+    },
+    {
+     "est": 0.6626,
+     "lo": 0.5811,
+     "hi": 0.7344
+    },
+    {
+     "est": 0.675,
+     "lo": 0.6275,
+     "hi": 0.7274
+    },
+    {
+     "est": 0.724,
+     "lo": 0.6669,
+     "hi": 0.7792
+    },
+    {
+     "est": 0.6686,
+     "lo": 0.614,
+     "hi": 0.7273
+    }
+   ],
+   "autofill": {
+    "est": 0.0599,
+    "lo": 0.0473,
+    "hi": 0.073
+   },
+   "primary_share": [
+    {
+     "est": 0.1809,
+     "lo": 0.1406,
+     "hi": 0.2252
+    },
+    {
+     "est": 0.1656,
+     "lo": 0.1263,
+     "hi": 0.2129
+    },
+    {
+     "est": 0.212,
+     "lo": 0.1624,
+     "hi": 0.2648
+    },
+    {
+     "est": 0.1603,
+     "lo": 0.1209,
+     "hi": 0.1934
+    },
+    {
+     "est": 0.2013,
+     "lo": 0.1588,
+     "hi": 0.2445
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2746,
+     "lo": 0.1999,
+     "hi": 0.3435
+    },
+    {
+     "est": 0.1838,
+     "lo": 0.1257,
+     "hi": 0.2438
+    },
+    {
+     "est": 0.1774,
+     "lo": 0.1218,
+     "hi": 0.2404
+    },
+    {
+     "est": 0.1854,
+     "lo": 0.1307,
+     "hi": 0.2507
+    },
+    {
+     "est": 0.1787,
+     "lo": 0.1155,
+     "hi": 0.2339
+    }
+   ],
+   "flex_share": {
+    "est": 0.0798,
+    "lo": 0.0497,
+    "hi": 0.1129
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0748,
+     "lo": 0.0312,
+     "hi": 0.1228
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0695,
+     "lo": 0.03,
+     "hi": 0.1128
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.024,
+     "lo": 0.0062,
+     "hi": 0.0524
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0351,
+     "lo": 0.0068,
+     "hi": 0.0608
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.056,
+     "lo": 0.0223,
+     "hi": 0.0927
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0292,
+     "lo": 0.0069,
+     "hi": 0.0627
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0185,
+     "lo": 0.0025,
+     "hi": 0.041
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0462,
+     "lo": 0.0205,
+     "hi": 0.0769
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1454,
+     "lo": 0.0937,
+     "hi": 0.2006
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0405,
+     "lo": 0.0117,
+     "hi": 0.0783
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0781,
+     "lo": 0.0409,
+     "hi": 0.118
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0514,
+     "lo": 0.0231,
+     "hi": 0.0842
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.057,
+     "lo": 0.0262,
+     "hi": 0.0904
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0445,
+     "lo": 0.0173,
+     "hi": 0.0694
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0398,
+     "lo": 0.0022,
+     "hi": 0.0693
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.046,
+     "lo": 0.0138,
+     "hi": 0.0834
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0163,
+     "lo": 0.0007,
+     "hi": 0.0392
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0239,
+     "lo": 0.0012,
+     "hi": 0.052
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0389,
+     "lo": 0.0156,
+     "hi": 0.0717
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0648,
+     "lo": 0.032,
+     "hi": 0.1022
+    }
+   ]
+  },
+  {
+   "key": "SILVER+GOLD+DIAMOND",
+   "label": "Silver + Gold + Diamond",
+   "tiers": [
+    "SILVER",
+    "GOLD",
+    "DIAMOND"
+   ],
+   "players": 385,
+   "games": 6660,
+   "get_primary": [
+    {
+     "est": 0.7622,
+     "lo": 0.7105,
+     "hi": 0.8048
+    },
+    {
+     "est": 0.643,
+     "lo": 0.5872,
+     "hi": 0.7293
+    },
+    {
+     "est": 0.6622,
+     "lo": 0.629,
+     "hi": 0.703
+    },
+    {
+     "est": 0.7398,
+     "lo": 0.707,
+     "hi": 0.7866
+    },
+    {
+     "est": 0.6674,
+     "lo": 0.6073,
+     "hi": 0.7332
+    }
+   ],
+   "autofill": {
+    "est": 0.0798,
+    "lo": 0.066,
+    "hi": 0.0912
+   },
+   "primary_share": [
+    {
+     "est": 0.178,
+     "lo": 0.144,
+     "hi": 0.214
+    },
+    {
+     "est": 0.1714,
+     "lo": 0.1331,
+     "hi": 0.2175
+    },
+    {
+     "est": 0.2294,
+     "lo": 0.1834,
+     "hi": 0.2731
+    },
+    {
+     "est": 0.1771,
+     "lo": 0.1412,
+     "hi": 0.2175
+    },
+    {
+     "est": 0.1894,
+     "lo": 0.1484,
+     "hi": 0.2293
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.28,
+     "lo": 0.2199,
+     "hi": 0.3427
+    },
+    {
+     "est": 0.1565,
+     "lo": 0.0959,
+     "hi": 0.2144
+    },
+    {
+     "est": 0.1751,
+     "lo": 0.1056,
+     "hi": 0.2361
+    },
+    {
+     "est": 0.2036,
+     "lo": 0.1558,
+     "hi": 0.264
+    },
+    {
+     "est": 0.1849,
+     "lo": 0.1283,
+     "hi": 0.2425
+    }
+   ],
+   "flex_share": {
+    "est": 0.0546,
+    "lo": 0.0341,
+    "hi": 0.0917
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0515,
+     "lo": 0.0184,
+     "hi": 0.0932
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0553,
+     "lo": 0.0237,
+     "hi": 0.0994
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0267,
+     "lo": 0.0056,
+     "hi": 0.0503
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0257,
+     "lo": 0.0042,
+     "hi": 0.0495
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0502,
+     "lo": 0.0173,
+     "hi": 0.0803
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0201,
+     "lo": 0.0046,
+     "hi": 0.0456
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0229,
+     "lo": 0.005,
+     "hi": 0.0507
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0404,
+     "lo": 0.0197,
+     "hi": 0.0708
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1539,
+     "lo": 0.1097,
+     "hi": 0.2109
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.044,
+     "lo": 0.021,
+     "hi": 0.0779
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0912,
+     "lo": 0.052,
+     "hi": 0.1266
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0477,
+     "lo": 0.0166,
+     "hi": 0.0844
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0558,
+     "lo": 0.0239,
+     "hi": 0.0967
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0462,
+     "lo": 0.0216,
+     "hi": 0.0788
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0571,
+     "lo": 0.0273,
+     "hi": 0.0984
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0712,
+     "lo": 0.0369,
+     "hi": 0.1083
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.02,
+     "lo": 0.0025,
+     "hi": 0.0421
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0147,
+     "lo": 0.0005,
+     "hi": 0.0347
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0426,
+     "lo": 0.0108,
+     "hi": 0.073
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0628,
+     "lo": 0.0326,
+     "hi": 0.1016
+    }
+   ]
+  },
+  {
+   "key": "SILVER+PLATINUM+EMERALD",
+   "label": "Silver + Platinum + Emerald",
+   "tiers": [
+    "SILVER",
+    "PLATINUM",
+    "EMERALD"
+   ],
+   "players": 359,
+   "games": 6059,
+   "get_primary": [
+    {
+     "est": 0.7825,
+     "lo": 0.7232,
+     "hi": 0.822
+    },
+    {
+     "est": 0.7094,
+     "lo": 0.6427,
+     "hi": 0.767
+    },
+    {
+     "est": 0.6905,
+     "lo": 0.6372,
+     "hi": 0.7457
+    },
+    {
+     "est": 0.7639,
+     "lo": 0.7167,
+     "hi": 0.7964
+    },
+    {
+     "est": 0.6629,
+     "lo": 0.5899,
+     "hi": 0.7409
+    }
+   ],
+   "autofill": {
+    "est": 0.0557,
+    "lo": 0.0453,
+    "hi": 0.0685
+   },
+   "primary_share": [
+    {
+     "est": 0.1791,
+     "lo": 0.1441,
+     "hi": 0.2245
+    },
+    {
+     "est": 0.1771,
+     "lo": 0.1334,
+     "hi": 0.2179
+    },
+    {
+     "est": 0.182,
+     "lo": 0.137,
+     "hi": 0.2183
+    },
+    {
+     "est": 0.1503,
+     "lo": 0.1148,
+     "hi": 0.191
+    },
+    {
+     "est": 0.2097,
+     "lo": 0.1633,
+     "hi": 0.2504
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2587,
+     "lo": 0.1915,
+     "hi": 0.3278
+    },
+    {
+     "est": 0.1696,
+     "lo": 0.1188,
+     "hi": 0.2286
+    },
+    {
+     "est": 0.1976,
+     "lo": 0.1303,
+     "hi": 0.2629
+    },
+    {
+     "est": 0.2018,
+     "lo": 0.1388,
+     "hi": 0.2631
+    },
+    {
+     "est": 0.1723,
+     "lo": 0.1134,
+     "hi": 0.2249
+    }
+   ],
+   "flex_share": {
+    "est": 0.1018,
+    "lo": 0.0636,
+    "hi": 0.1364
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0847,
+     "lo": 0.046,
+     "hi": 0.1345
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0509,
+     "lo": 0.0203,
+     "hi": 0.0962
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0319,
+     "lo": 0.0058,
+     "hi": 0.0653
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0276,
+     "lo": 0.0049,
+     "hi": 0.051
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0609,
+     "lo": 0.0255,
+     "hi": 0.0895
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0456,
+     "lo": 0.0155,
+     "hi": 0.0704
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0295,
+     "lo": 0.0054,
+     "hi": 0.0547
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0404,
+     "lo": 0.0156,
+     "hi": 0.0712
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1268,
+     "lo": 0.076,
+     "hi": 0.1785
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0167,
+     "lo": 0.0014,
+     "hi": 0.0375
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0847,
+     "lo": 0.0454,
+     "hi": 0.1269
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0474,
+     "lo": 0.0131,
+     "hi": 0.0756
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0345,
+     "lo": 0.0071,
+     "hi": 0.0764
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0559,
+     "lo": 0.0248,
+     "hi": 0.0819
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.04,
+     "lo": 0.0081,
+     "hi": 0.0745
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.057,
+     "lo": 0.0261,
+     "hi": 0.0916
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0365,
+     "lo": 0.0094,
+     "hi": 0.0641
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0123,
+     "lo": 0.0006,
+     "hi": 0.0381
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0611,
+     "lo": 0.0326,
+     "hi": 0.0984
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0557,
+     "lo": 0.0183,
+     "hi": 0.0901
+    }
+   ]
+  },
+  {
+   "key": "SILVER+PLATINUM+DIAMOND",
+   "label": "Silver + Platinum + Diamond",
+   "tiers": [
+    "SILVER",
+    "PLATINUM",
+    "DIAMOND"
+   ],
+   "players": 388,
+   "games": 6815,
+   "get_primary": [
+    {
+     "est": 0.758,
+     "lo": 0.6192,
+     "hi": 0.8047
+    },
+    {
+     "est": 0.688,
+     "lo": 0.6358,
+     "hi": 0.7519
+    },
+    {
+     "est": 0.6803,
+     "lo": 0.641,
+     "hi": 0.733
+    },
+    {
+     "est": 0.7634,
+     "lo": 0.7305,
+     "hi": 0.7881
+    },
+    {
+     "est": 0.6682,
+     "lo": 0.5881,
+     "hi": 0.7321
+    }
+   ],
+   "autofill": {
+    "est": 0.0737,
+    "lo": 0.0639,
+    "hi": 0.0894
+   },
+   "primary_share": [
+    {
+     "est": 0.1777,
+     "lo": 0.1385,
+     "hi": 0.2238
+    },
+    {
+     "est": 0.1852,
+     "lo": 0.1466,
+     "hi": 0.2267
+    },
+    {
+     "est": 0.1952,
+     "lo": 0.1505,
+     "hi": 0.2447
+    },
+    {
+     "est": 0.17,
+     "lo": 0.1358,
+     "hi": 0.2083
+    },
+    {
+     "est": 0.1915,
+     "lo": 0.1505,
+     "hi": 0.2341
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2706,
+     "lo": 0.1988,
+     "hi": 0.3302
+    },
+    {
+     "est": 0.1446,
+     "lo": 0.0952,
+     "hi": 0.1946
+    },
+    {
+     "est": 0.1964,
+     "lo": 0.1375,
+     "hi": 0.2675
+    },
+    {
+     "est": 0.2165,
+     "lo": 0.1457,
+     "hi": 0.2748
+    },
+    {
+     "est": 0.1719,
+     "lo": 0.1175,
+     "hi": 0.2242
+    }
+   ],
+   "flex_share": {
+    "est": 0.0803,
+    "lo": 0.0485,
+    "hi": 0.115
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0629,
+     "lo": 0.0238,
+     "hi": 0.0992
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0414,
+     "lo": 0.0113,
+     "hi": 0.0831
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0351,
+     "lo": 0.0089,
+     "hi": 0.0639
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0185,
+     "lo": 0.0009,
+     "hi": 0.0449
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0587,
+     "lo": 0.0284,
+     "hi": 0.0906
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0338,
+     "lo": 0.0083,
+     "hi": 0.0638
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0329,
+     "lo": 0.0142,
+     "hi": 0.062
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0385,
+     "lo": 0.0124,
+     "hi": 0.0658
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1371,
+     "lo": 0.0809,
+     "hi": 0.1899
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0218,
+     "lo": 0.0035,
+     "hi": 0.0495
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0957,
+     "lo": 0.0539,
+     "hi": 0.1433
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0416,
+     "lo": 0.012,
+     "hi": 0.0702
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0351,
+     "lo": 0.0079,
+     "hi": 0.0681
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0573,
+     "lo": 0.0273,
+     "hi": 0.0924
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0635,
+     "lo": 0.0317,
+     "hi": 0.1053
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0733,
+     "lo": 0.0392,
+     "hi": 0.1075
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0396,
+     "lo": 0.015,
+     "hi": 0.0698
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0027,
+     "lo": 0.0004,
+     "hi": 0.0153
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0577,
+     "lo": 0.0292,
+     "hi": 0.0916
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0527,
+     "lo": 0.0238,
+     "hi": 0.0853
+    }
+   ]
+  },
+  {
+   "key": "SILVER+EMERALD+DIAMOND",
+   "label": "Silver + Emerald + Diamond",
+   "tiers": [
+    "SILVER",
+    "EMERALD",
+    "DIAMOND"
+   ],
+   "players": 390,
+   "games": 6771,
+   "get_primary": [
+    {
+     "est": 0.7352,
+     "lo": 0.6015,
+     "hi": 0.7899
+    },
+    {
+     "est": 0.6923,
+     "lo": 0.6245,
+     "hi": 0.77
+    },
+    {
+     "est": 0.6729,
+     "lo": 0.6393,
+     "hi": 0.7183
+    },
+    {
+     "est": 0.7711,
+     "lo": 0.7322,
+     "hi": 0.8007
+    },
+    {
+     "est": 0.6782,
+     "lo": 0.6239,
+     "hi": 0.7406
+    }
+   ],
+   "autofill": {
+    "est": 0.0718,
+    "lo": 0.0618,
+    "hi": 0.0842
+   },
+   "primary_share": [
+    {
+     "est": 0.1832,
+     "lo": 0.1481,
+     "hi": 0.2271
+    },
+    {
+     "est": 0.1623,
+     "lo": 0.1227,
+     "hi": 0.2047
+    },
+    {
+     "est": 0.2225,
+     "lo": 0.1821,
+     "hi": 0.2674
+    },
+    {
+     "est": 0.1807,
+     "lo": 0.141,
+     "hi": 0.2197
+    },
+    {
+     "est": 0.1989,
+     "lo": 0.161,
+     "hi": 0.2383
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2601,
+     "lo": 0.1873,
+     "hi": 0.3175
+    },
+    {
+     "est": 0.1508,
+     "lo": 0.1063,
+     "hi": 0.2017
+    },
+    {
+     "est": 0.2081,
+     "lo": 0.1511,
+     "hi": 0.2741
+    },
+    {
+     "est": 0.1924,
+     "lo": 0.1392,
+     "hi": 0.2484
+    },
+    {
+     "est": 0.1887,
+     "lo": 0.1356,
+     "hi": 0.2516
+    }
+   ],
+   "flex_share": {
+    "est": 0.0524,
+    "lo": 0.0296,
+    "hi": 0.076
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0597,
+     "lo": 0.0295,
+     "hi": 0.0912
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0615,
+     "lo": 0.0294,
+     "hi": 0.1126
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.021,
+     "lo": 0.0022,
+     "hi": 0.0457
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0216,
+     "lo": 0.0014,
+     "hi": 0.0437
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0456,
+     "lo": 0.0186,
+     "hi": 0.0732
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0232,
+     "lo": 0.0044,
+     "hi": 0.0464
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0148,
+     "lo": 0.0013,
+     "hi": 0.0335
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0359,
+     "lo": 0.0119,
+     "hi": 0.0599
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1483,
+     "lo": 0.0974,
+     "hi": 0.1999
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0265,
+     "lo": 0.0091,
+     "hi": 0.0509
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.1003,
+     "lo": 0.057,
+     "hi": 0.143
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0516,
+     "lo": 0.0224,
+     "hi": 0.0824
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0393,
+     "lo": 0.0105,
+     "hi": 0.0689
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0551,
+     "lo": 0.0275,
+     "hi": 0.0854
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0725,
+     "lo": 0.0369,
+     "hi": 0.1082
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0795,
+     "lo": 0.0458,
+     "hi": 0.1284
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0269,
+     "lo": 0.0061,
+     "hi": 0.0519
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0094,
+     "lo": 0.0006,
+     "hi": 0.0265
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0508,
+     "lo": 0.0274,
+     "hi": 0.0801
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0563,
+     "lo": 0.0309,
+     "hi": 0.0812
+    }
+   ]
+  },
+  {
+   "key": "GOLD+PLATINUM+EMERALD",
+   "label": "Gold + Platinum + Emerald",
+   "tiers": [
+    "GOLD",
+    "PLATINUM",
+    "EMERALD"
+   ],
+   "players": 374,
+   "games": 6308,
+   "get_primary": [
+    {
+     "est": 0.79,
+     "lo": 0.634,
+     "hi": 0.8265
+    },
+    {
+     "est": 0.6874,
+     "lo": 0.621,
+     "hi": 0.7577
+    },
+    {
+     "est": 0.6703,
+     "lo": 0.6115,
+     "hi": 0.7484
+    },
+    {
+     "est": 0.7182,
+     "lo": 0.6661,
+     "hi": 0.7812
+    },
+    {
+     "est": 0.6409,
+     "lo": 0.5776,
+     "hi": 0.7156
+    }
+   ],
+   "autofill": {
+    "est": 0.0652,
+    "lo": 0.0509,
+    "hi": 0.0782
+   },
+   "primary_share": [
+    {
+     "est": 0.1598,
+     "lo": 0.1258,
+     "hi": 0.2005
+    },
+    {
+     "est": 0.1814,
+     "lo": 0.1439,
+     "hi": 0.2222
+    },
+    {
+     "est": 0.2017,
+     "lo": 0.1513,
+     "hi": 0.2489
+    },
+    {
+     "est": 0.1708,
+     "lo": 0.1289,
+     "hi": 0.2126
+    },
+    {
+     "est": 0.1991,
+     "lo": 0.1628,
+     "hi": 0.2436
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.3203,
+     "lo": 0.2418,
+     "hi": 0.3807
+    },
+    {
+     "est": 0.1709,
+     "lo": 0.1143,
+     "hi": 0.2286
+    },
+    {
+     "est": 0.2207,
+     "lo": 0.1514,
+     "hi": 0.3013
+    },
+    {
+     "est": 0.1673,
+     "lo": 0.1111,
+     "hi": 0.2296
+    },
+    {
+     "est": 0.1209,
+     "lo": 0.0674,
+     "hi": 0.1744
+    }
+   ],
+   "flex_share": {
+    "est": 0.0871,
+    "lo": 0.0502,
+    "hi": 0.1391
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0663,
+     "lo": 0.0303,
+     "hi": 0.1048
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0545,
+     "lo": 0.0165,
+     "hi": 0.0897
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0147,
+     "lo": 0.0006,
+     "hi": 0.0398
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0313,
+     "lo": 0.0048,
+     "hi": 0.0579
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0629,
+     "lo": 0.0282,
+     "hi": 0.102
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0586,
+     "lo": 0.0209,
+     "hi": 0.0974
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.03,
+     "lo": 0.0094,
+     "hi": 0.063
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0363,
+     "lo": 0.0152,
+     "hi": 0.0615
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1666,
+     "lo": 0.1093,
+     "hi": 0.2217
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0349,
+     "lo": 0.0085,
+     "hi": 0.0693
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0685,
+     "lo": 0.0346,
+     "hi": 0.102
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.03,
+     "lo": 0.0073,
+     "hi": 0.0566
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0645,
+     "lo": 0.0279,
+     "hi": 0.0954
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0499,
+     "lo": 0.0235,
+     "hi": 0.0791
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0438,
+     "lo": 0.0071,
+     "hi": 0.0798
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0233,
+     "lo": 0.0009,
+     "hi": 0.0545
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0263,
+     "lo": 0.0042,
+     "hi": 0.0541
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0198,
+     "lo": 0.001,
+     "hi": 0.048
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0638,
+     "lo": 0.0352,
+     "hi": 0.1001
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0541,
+     "lo": 0.0264,
+     "hi": 0.0919
+    }
+   ]
+  },
+  {
+   "key": "GOLD+PLATINUM+DIAMOND",
+   "label": "Gold + Platinum + Diamond",
+   "tiers": [
+    "GOLD",
+    "PLATINUM",
+    "DIAMOND"
+   ],
+   "players": 403,
+   "games": 7064,
+   "get_primary": [
+    {
+     "est": 0.7603,
+     "lo": 0.5325,
+     "hi": 0.808
+    },
+    {
+     "est": 0.664,
+     "lo": 0.5896,
+     "hi": 0.7423
+    },
+    {
+     "est": 0.6641,
+     "lo": 0.6102,
+     "hi": 0.7444
+    },
+    {
+     "est": 0.743,
+     "lo": 0.698,
+     "hi": 0.7834
+    },
+    {
+     "est": 0.6463,
+     "lo": 0.5636,
+     "hi": 0.7211
+    }
+   ],
+   "autofill": {
+    "est": 0.0821,
+    "lo": 0.0693,
+    "hi": 0.0949
+   },
+   "primary_share": [
+    {
+     "est": 0.1611,
+     "lo": 0.1301,
+     "hi": 0.2107
+    },
+    {
+     "est": 0.1887,
+     "lo": 0.1581,
+     "hi": 0.2316
+    },
+    {
+     "est": 0.2155,
+     "lo": 0.1569,
+     "hi": 0.2628
+    },
+    {
+     "est": 0.1843,
+     "lo": 0.1481,
+     "hi": 0.2229
+    },
+    {
+     "est": 0.1849,
+     "lo": 0.1462,
+     "hi": 0.2193
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.3249,
+     "lo": 0.2254,
+     "hi": 0.3757
+    },
+    {
+     "est": 0.1394,
+     "lo": 0.0973,
+     "hi": 0.1969
+    },
+    {
+     "est": 0.2152,
+     "lo": 0.1611,
+     "hi": 0.3137
+    },
+    {
+     "est": 0.1907,
+     "lo": 0.1286,
+     "hi": 0.2593
+    },
+    {
+     "est": 0.1298,
+     "lo": 0.0817,
+     "hi": 0.188
+    }
+   ],
+   "flex_share": {
+    "est": 0.0655,
+    "lo": 0.0372,
+    "hi": 0.0968
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0399,
+     "lo": 0.0124,
+     "hi": 0.0805
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0429,
+     "lo": 0.0141,
+     "hi": 0.0931
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0201,
+     "lo": 0.0012,
+     "hi": 0.0454
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.022,
+     "lo": 0.0016,
+     "hi": 0.0517
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0582,
+     "lo": 0.026,
+     "hi": 0.0959
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0463,
+     "lo": 0.0186,
+     "hi": 0.0791
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0341,
+     "lo": 0.0131,
+     "hi": 0.0642
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0312,
+     "lo": 0.0115,
+     "hi": 0.0623
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1746,
+     "lo": 0.116,
+     "hi": 0.2242
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0376,
+     "lo": 0.0098,
+     "hi": 0.0686
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0851,
+     "lo": 0.0393,
+     "hi": 0.1295
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0231,
+     "lo": 0.0011,
+     "hi": 0.0506
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0633,
+     "lo": 0.03,
+     "hi": 0.104
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0508,
+     "lo": 0.017,
+     "hi": 0.0852
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0623,
+     "lo": 0.025,
+     "hi": 0.1085
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0535,
+     "lo": 0.0188,
+     "hi": 0.0811
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0288,
+     "lo": 0.0042,
+     "hi": 0.0539
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0111,
+     "lo": 0.0005,
+     "hi": 0.0297
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0637,
+     "lo": 0.0291,
+     "hi": 0.1032
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0514,
+     "lo": 0.0201,
+     "hi": 0.0787
+    }
+   ]
+  },
+  {
+   "key": "GOLD+EMERALD+DIAMOND",
+   "label": "Gold + Emerald + Diamond",
+   "tiers": [
+    "GOLD",
+    "EMERALD",
+    "DIAMOND"
+   ],
+   "players": 405,
+   "games": 7020,
+   "get_primary": [
+    {
+     "est": 0.7348,
+     "lo": 0.5587,
+     "hi": 0.8002
+    },
+    {
+     "est": 0.6694,
+     "lo": 0.5906,
+     "hi": 0.7697
+    },
+    {
+     "est": 0.6528,
+     "lo": 0.6175,
+     "hi": 0.7182
+    },
+    {
+     "est": 0.7512,
+     "lo": 0.7016,
+     "hi": 0.7947
+    },
+    {
+     "est": 0.6597,
+     "lo": 0.6143,
+     "hi": 0.7187
+    }
+   ],
+   "autofill": {
+    "est": 0.0796,
+    "lo": 0.0657,
+    "hi": 0.0897
+   },
+   "primary_share": [
+    {
+     "est": 0.1655,
+     "lo": 0.1347,
+     "hi": 0.2174
+    },
+    {
+     "est": 0.1643,
+     "lo": 0.1242,
+     "hi": 0.2007
+    },
+    {
+     "est": 0.2455,
+     "lo": 0.1828,
+     "hi": 0.2831
+    },
+    {
+     "est": 0.1941,
+     "lo": 0.1521,
+     "hi": 0.2368
+    },
+    {
+     "est": 0.1916,
+     "lo": 0.1499,
+     "hi": 0.2332
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.3161,
+     "lo": 0.233,
+     "hi": 0.3721
+    },
+    {
+     "est": 0.1465,
+     "lo": 0.1027,
+     "hi": 0.2092
+    },
+    {
+     "est": 0.2224,
+     "lo": 0.1766,
+     "hi": 0.3014
+    },
+    {
+     "est": 0.1685,
+     "lo": 0.1172,
+     "hi": 0.2187
+    },
+    {
+     "est": 0.1465,
+     "lo": 0.0941,
+     "hi": 0.2021
+    }
+   ],
+   "flex_share": {
+    "est": 0.0391,
+    "lo": 0.0206,
+    "hi": 0.0705
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0393,
+     "lo": 0.0132,
+     "hi": 0.0669
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0617,
+     "lo": 0.0351,
+     "hi": 0.1147
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0094,
+     "lo": 0.0004,
+     "hi": 0.0249
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0253,
+     "lo": 0.0057,
+     "hi": 0.0445
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0463,
+     "lo": 0.0149,
+     "hi": 0.0775
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.032,
+     "lo": 0.0131,
+     "hi": 0.0599
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0146,
+     "lo": 0.0008,
+     "hi": 0.0369
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0301,
+     "lo": 0.0129,
+     "hi": 0.0553
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1834,
+     "lo": 0.1197,
+     "hi": 0.2327
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0425,
+     "lo": 0.0176,
+     "hi": 0.0742
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0898,
+     "lo": 0.0505,
+     "hi": 0.1303
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0356,
+     "lo": 0.0081,
+     "hi": 0.0579
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.067,
+     "lo": 0.0296,
+     "hi": 0.1084
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0478,
+     "lo": 0.0221,
+     "hi": 0.0806
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0723,
+     "lo": 0.0314,
+     "hi": 0.117
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0555,
+     "lo": 0.0219,
+     "hi": 0.0978
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0194,
+     "lo": 0.0021,
+     "hi": 0.0359
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0169,
+     "lo": 0.0006,
+     "hi": 0.0344
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0563,
+     "lo": 0.0257,
+     "hi": 0.088
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0548,
+     "lo": 0.0249,
+     "hi": 0.0841
+    }
+   ]
+  },
+  {
+   "key": "PLATINUM+EMERALD+DIAMOND",
+   "label": "Platinum + Emerald + Diamond",
+   "tiers": [
+    "PLATINUM",
+    "EMERALD",
+    "DIAMOND"
+   ],
+   "players": 408,
+   "games": 7175,
+   "get_primary": [
+    {
+     "est": 0.7109,
+     "lo": 0.5403,
+     "hi": 0.8029
+    },
+    {
+     "est": 0.7174,
+     "lo": 0.665,
+     "hi": 0.7833
+    },
+    {
+     "est": 0.6743,
+     "lo": 0.6292,
+     "hi": 0.7345
+    },
+    {
+     "est": 0.7749,
+     "lo": 0.7419,
+     "hi": 0.8034
+    },
+    {
+     "est": 0.6582,
+     "lo": 0.5989,
+     "hi": 0.725
+    }
+   ],
+   "autofill": {
+    "est": 0.0744,
+    "lo": 0.0623,
+    "hi": 0.0862
+   },
+   "primary_share": [
+    {
+     "est": 0.1697,
+     "lo": 0.1253,
+     "hi": 0.2172
+    },
+    {
+     "est": 0.1751,
+     "lo": 0.1428,
+     "hi": 0.2123
+    },
+    {
+     "est": 0.2089,
+     "lo": 0.1592,
+     "hi": 0.2544
+    },
+    {
+     "est": 0.1872,
+     "lo": 0.1584,
+     "hi": 0.2188
+    },
+    {
+     "est": 0.1952,
+     "lo": 0.1643,
+     "hi": 0.2331
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2938,
+     "lo": 0.199,
+     "hi": 0.3573
+    },
+    {
+     "est": 0.1389,
+     "lo": 0.0977,
+     "hi": 0.1798
+    },
+    {
+     "est": 0.2537,
+     "lo": 0.1839,
+     "hi": 0.3535
+    },
+    {
+     "est": 0.1772,
+     "lo": 0.1217,
+     "hi": 0.2283
+    },
+    {
+     "est": 0.1364,
+     "lo": 0.0835,
+     "hi": 0.1824
+    }
+   ],
+   "flex_share": {
+    "est": 0.064,
+    "lo": 0.037,
+    "hi": 0.0893
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0495,
+     "lo": 0.0173,
+     "hi": 0.0787
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0562,
+     "lo": 0.0173,
+     "hi": 0.1199
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0127,
+     "lo": 0.0006,
+     "hi": 0.0337
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0175,
+     "lo": 0.001,
+     "hi": 0.0421
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0505,
+     "lo": 0.0205,
+     "hi": 0.0857
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0489,
+     "lo": 0.0212,
+     "hi": 0.0762
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0245,
+     "lo": 0.006,
+     "hi": 0.0473
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0275,
+     "lo": 0.0089,
+     "hi": 0.0512
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1604,
+     "lo": 0.0973,
+     "hi": 0.2136
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0242,
+     "lo": 0.0031,
+     "hi": 0.0517
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0933,
+     "lo": 0.0503,
+     "hi": 0.1346
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0301,
+     "lo": 0.0022,
+     "hi": 0.0563
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0488,
+     "lo": 0.0183,
+     "hi": 0.0837
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0594,
+     "lo": 0.0308,
+     "hi": 0.0856
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.076,
+     "lo": 0.0405,
+     "hi": 0.123
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0612,
+     "lo": 0.0282,
+     "hi": 0.0958
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0341,
+     "lo": 0.0076,
+     "hi": 0.0571
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0057,
+     "lo": 0.0004,
+     "hi": 0.0209
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0726,
+     "lo": 0.0407,
+     "hi": 0.1139
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0468,
+     "lo": 0.0248,
+     "hi": 0.0783
+    }
+   ]
+  },
+  {
+   "key": "SILVER+GOLD+PLATINUM+EMERALD",
+   "label": "Silver + Gold + Platinum + Emerald",
+   "tiers": [
+    "SILVER",
+    "GOLD",
+    "PLATINUM",
+    "EMERALD"
+   ],
+   "players": 481,
+   "games": 8073,
+   "get_primary": [
+    {
+     "est": 0.7878,
+     "lo": 0.739,
+     "hi": 0.8195
+    },
+    {
+     "est": 0.6834,
+     "lo": 0.6161,
+     "hi": 0.7361
+    },
+    {
+     "est": 0.6817,
+     "lo": 0.6365,
+     "hi": 0.733
+    },
+    {
+     "est": 0.7292,
+     "lo": 0.6816,
+     "hi": 0.7767
+    },
+    {
+     "est": 0.6537,
+     "lo": 0.5982,
+     "hi": 0.7232
+    }
+   ],
+   "autofill": {
+    "est": 0.0606,
+    "lo": 0.0495,
+    "hi": 0.0732
+   },
+   "primary_share": [
+    {
+     "est": 0.1746,
+     "lo": 0.1389,
+     "hi": 0.205
+    },
+    {
+     "est": 0.1779,
+     "lo": 0.1483,
+     "hi": 0.211
+    },
+    {
+     "est": 0.1925,
+     "lo": 0.1539,
+     "hi": 0.2265
+    },
+    {
+     "est": 0.1581,
+     "lo": 0.1243,
+     "hi": 0.1892
+    },
+    {
+     "est": 0.2017,
+     "lo": 0.1682,
+     "hi": 0.2387
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2813,
+     "lo": 0.2278,
+     "hi": 0.3404
+    },
+    {
+     "est": 0.1769,
+     "lo": 0.1268,
+     "hi": 0.221
+    },
+    {
+     "est": 0.1913,
+     "lo": 0.1494,
+     "hi": 0.2533
+    },
+    {
+     "est": 0.1914,
+     "lo": 0.1374,
+     "hi": 0.2449
+    },
+    {
+     "est": 0.1591,
+     "lo": 0.1038,
+     "hi": 0.2089
+    }
+   ],
+   "flex_share": {
+    "est": 0.0953,
+    "lo": 0.0645,
+    "hi": 0.1319
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0775,
+     "lo": 0.0405,
+     "hi": 0.1105
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0559,
+     "lo": 0.0276,
+     "hi": 0.0879
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0275,
+     "lo": 0.003,
+     "hi": 0.0512
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0315,
+     "lo": 0.0081,
+     "hi": 0.0626
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0621,
+     "lo": 0.0328,
+     "hi": 0.1006
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0439,
+     "lo": 0.0207,
+     "hi": 0.0716
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.029,
+     "lo": 0.0117,
+     "hi": 0.0547
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0431,
+     "lo": 0.0208,
+     "hi": 0.0702
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1401,
+     "lo": 0.1013,
+     "hi": 0.1877
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0313,
+     "lo": 0.0074,
+     "hi": 0.055
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0753,
+     "lo": 0.0449,
+     "hi": 0.1133
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0429,
+     "lo": 0.0179,
+     "hi": 0.0711
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0525,
+     "lo": 0.0284,
+     "hi": 0.0793
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0498,
+     "lo": 0.0278,
+     "hi": 0.0806
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0394,
+     "lo": 0.0109,
+     "hi": 0.0683
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0417,
+     "lo": 0.0141,
+     "hi": 0.0694
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0265,
+     "lo": 0.0077,
+     "hi": 0.0506
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0182,
+     "lo": 0.001,
+     "hi": 0.0412
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0522,
+     "lo": 0.0255,
+     "hi": 0.088
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0596,
+     "lo": 0.0307,
+     "hi": 0.0906
+    }
+   ]
+  },
+  {
+   "key": "SILVER+GOLD+PLATINUM+DIAMOND",
+   "label": "Silver + Gold + Platinum + Diamond",
+   "tiers": [
+    "SILVER",
+    "GOLD",
+    "PLATINUM",
+    "DIAMOND"
+   ],
+   "players": 510,
+   "games": 8829,
+   "get_primary": [
+    {
+     "est": 0.771,
+     "lo": 0.7008,
+     "hi": 0.8029
+    },
+    {
+     "est": 0.6656,
+     "lo": 0.6076,
+     "hi": 0.7247
+    },
+    {
+     "est": 0.6735,
+     "lo": 0.6313,
+     "hi": 0.7245
+    },
+    {
+     "est": 0.7428,
+     "lo": 0.7083,
+     "hi": 0.7738
+    },
+    {
+     "est": 0.6585,
+     "lo": 0.588,
+     "hi": 0.7161
+    }
+   ],
+   "autofill": {
+    "est": 0.0749,
+    "lo": 0.0621,
+    "hi": 0.0901
+   },
+   "primary_share": [
+    {
+     "est": 0.1737,
+     "lo": 0.1406,
+     "hi": 0.2042
+    },
+    {
+     "est": 0.1837,
+     "lo": 0.1496,
+     "hi": 0.2205
+    },
+    {
+     "est": 0.205,
+     "lo": 0.1704,
+     "hi": 0.2505
+    },
+    {
+     "est": 0.1709,
+     "lo": 0.1395,
+     "hi": 0.2008
+    },
+    {
+     "est": 0.1898,
+     "lo": 0.158,
+     "hi": 0.2226
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2888,
+     "lo": 0.2281,
+     "hi": 0.3424
+    },
+    {
+     "est": 0.1552,
+     "lo": 0.1089,
+     "hi": 0.2052
+    },
+    {
+     "est": 0.1871,
+     "lo": 0.1231,
+     "hi": 0.2419
+    },
+    {
+     "est": 0.2055,
+     "lo": 0.1511,
+     "hi": 0.2604
+    },
+    {
+     "est": 0.1634,
+     "lo": 0.1124,
+     "hi": 0.2098
+    }
+   ],
+   "flex_share": {
+    "est": 0.0768,
+    "lo": 0.0466,
+    "hi": 0.1078
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0591,
+     "lo": 0.023,
+     "hi": 0.0929
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0466,
+     "lo": 0.018,
+     "hi": 0.0745
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0302,
+     "lo": 0.0075,
+     "hi": 0.0528
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0244,
+     "lo": 0.0039,
+     "hi": 0.0444
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0589,
+     "lo": 0.0296,
+     "hi": 0.0915
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0352,
+     "lo": 0.0131,
+     "hi": 0.0596
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.032,
+     "lo": 0.0108,
+     "hi": 0.0564
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0391,
+     "lo": 0.0171,
+     "hi": 0.0635
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1485,
+     "lo": 0.1067,
+     "hi": 0.1885
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0338,
+     "lo": 0.0068,
+     "hi": 0.0636
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.086,
+     "lo": 0.0485,
+     "hi": 0.1251
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0388,
+     "lo": 0.0144,
+     "hi": 0.0692
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0522,
+     "lo": 0.0262,
+     "hi": 0.08
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0508,
+     "lo": 0.0268,
+     "hi": 0.0748
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0539,
+     "lo": 0.025,
+     "hi": 0.0805
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0612,
+     "lo": 0.0342,
+     "hi": 0.0914
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0291,
+     "lo": 0.0121,
+     "hi": 0.0522
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0114,
+     "lo": 0.0005,
+     "hi": 0.0282
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0515,
+     "lo": 0.0245,
+     "hi": 0.0806
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0573,
+     "lo": 0.029,
+     "hi": 0.0887
+    }
+   ]
+  },
+  {
+   "key": "SILVER+GOLD+EMERALD+DIAMOND",
+   "label": "Silver + Gold + Emerald + Diamond",
+   "tiers": [
+    "SILVER",
+    "GOLD",
+    "EMERALD",
+    "DIAMOND"
+   ],
+   "players": 512,
+   "games": 8785,
+   "get_primary": [
+    {
+     "est": 0.7573,
+     "lo": 0.6749,
+     "hi": 0.8023
+    },
+    {
+     "est": 0.6637,
+     "lo": 0.6061,
+     "hi": 0.7372
+    },
+    {
+     "est": 0.6635,
+     "lo": 0.6303,
+     "hi": 0.6995
+    },
+    {
+     "est": 0.7494,
+     "lo": 0.7118,
+     "hi": 0.7813
+    },
+    {
+     "est": 0.6669,
+     "lo": 0.6196,
+     "hi": 0.7202
+    }
+   ],
+   "autofill": {
+    "est": 0.0739,
+    "lo": 0.0623,
+    "hi": 0.0853
+   },
+   "primary_share": [
+    {
+     "est": 0.1753,
+     "lo": 0.144,
+     "hi": 0.2099
+    },
+    {
+     "est": 0.1662,
+     "lo": 0.1292,
+     "hi": 0.1958
+    },
+    {
+     "est": 0.2295,
+     "lo": 0.1885,
+     "hi": 0.263
+    },
+    {
+     "est": 0.1791,
+     "lo": 0.1442,
+     "hi": 0.2124
+    },
+    {
+     "est": 0.1954,
+     "lo": 0.1626,
+     "hi": 0.2312
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2856,
+     "lo": 0.2351,
+     "hi": 0.3424
+    },
+    {
+     "est": 0.1577,
+     "lo": 0.1112,
+     "hi": 0.2124
+    },
+    {
+     "est": 0.1955,
+     "lo": 0.1329,
+     "hi": 0.2519
+    },
+    {
+     "est": 0.186,
+     "lo": 0.1326,
+     "hi": 0.235
+    },
+    {
+     "est": 0.1752,
+     "lo": 0.1272,
+     "hi": 0.2346
+    }
+   ],
+   "flex_share": {
+    "est": 0.0546,
+    "lo": 0.0367,
+    "hi": 0.0795
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0556,
+     "lo": 0.0202,
+     "hi": 0.0859
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.061,
+     "lo": 0.0296,
+     "hi": 0.0952
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0194,
+     "lo": 0.0027,
+     "hi": 0.0393
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0261,
+     "lo": 0.0064,
+     "hi": 0.0535
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0497,
+     "lo": 0.0209,
+     "hi": 0.0776
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0254,
+     "lo": 0.0088,
+     "hi": 0.0465
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0172,
+     "lo": 0.0033,
+     "hi": 0.0353
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0377,
+     "lo": 0.0172,
+     "hi": 0.06
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1597,
+     "lo": 0.1141,
+     "hi": 0.2078
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.038,
+     "lo": 0.013,
+     "hi": 0.0649
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.09,
+     "lo": 0.0596,
+     "hi": 0.1231
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0467,
+     "lo": 0.0203,
+     "hi": 0.0695
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0555,
+     "lo": 0.0303,
+     "hi": 0.0843
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0485,
+     "lo": 0.0253,
+     "hi": 0.0767
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0617,
+     "lo": 0.0286,
+     "hi": 0.0978
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0646,
+     "lo": 0.0373,
+     "hi": 0.0958
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0207,
+     "lo": 0.0063,
+     "hi": 0.0385
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0157,
+     "lo": 0.0013,
+     "hi": 0.0345
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0474,
+     "lo": 0.0246,
+     "hi": 0.0737
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0594,
+     "lo": 0.034,
+     "hi": 0.0865
+    }
+   ]
+  },
+  {
+   "key": "SILVER+PLATINUM+EMERALD+DIAMOND",
+   "label": "Silver + Platinum + Emerald + Diamond",
+   "tiers": [
+    "SILVER",
+    "PLATINUM",
+    "EMERALD",
+    "DIAMOND"
+   ],
+   "players": 515,
+   "games": 8940,
+   "get_primary": [
+    {
+     "est": 0.7515,
+     "lo": 0.6603,
+     "hi": 0.8011
+    },
+    {
+     "est": 0.7009,
+     "lo": 0.6451,
+     "hi": 0.7546
+    },
+    {
+     "est": 0.6759,
+     "lo": 0.6405,
+     "hi": 0.7174
+    },
+    {
+     "est": 0.7685,
+     "lo": 0.7358,
+     "hi": 0.7939
+    },
+    {
+     "est": 0.6653,
+     "lo": 0.6002,
+     "hi": 0.7224
+    }
+   ],
+   "autofill": {
+    "est": 0.0698,
+    "lo": 0.0603,
+    "hi": 0.0815
+   },
+   "primary_share": [
+    {
+     "est": 0.1758,
+     "lo": 0.1427,
+     "hi": 0.2145
+    },
+    {
+     "est": 0.1749,
+     "lo": 0.1429,
+     "hi": 0.2015
+    },
+    {
+     "est": 0.2043,
+     "lo": 0.1652,
+     "hi": 0.2367
+    },
+    {
+     "est": 0.1731,
+     "lo": 0.141,
+     "hi": 0.2094
+    },
+    {
+     "est": 0.1987,
+     "lo": 0.1685,
+     "hi": 0.2321
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.2742,
+     "lo": 0.2174,
+     "hi": 0.3339
+    },
+    {
+     "est": 0.1508,
+     "lo": 0.1113,
+     "hi": 0.1977
+    },
+    {
+     "est": 0.2124,
+     "lo": 0.1617,
+     "hi": 0.2723
+    },
+    {
+     "est": 0.1954,
+     "lo": 0.1437,
+     "hi": 0.2406
+    },
+    {
+     "est": 0.1672,
+     "lo": 0.1068,
+     "hi": 0.2177
+    }
+   ],
+   "flex_share": {
+    "est": 0.0731,
+    "lo": 0.0411,
+    "hi": 0.1
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0641,
+     "lo": 0.0345,
+     "hi": 0.0939
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0511,
+     "lo": 0.026,
+     "hi": 0.0909
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.0246,
+     "lo": 0.003,
+     "hi": 0.0522
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0207,
+     "lo": 0.0016,
+     "hi": 0.0454
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0539,
+     "lo": 0.024,
+     "hi": 0.0848
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0372,
+     "lo": 0.0166,
+     "hi": 0.0658
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.0247,
+     "lo": 0.007,
+     "hi": 0.0422
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.0355,
+     "lo": 0.0151,
+     "hi": 0.0551
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.1462,
+     "lo": 0.0952,
+     "hi": 0.1872
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.0226,
+     "lo": 0.0065,
+     "hi": 0.0439
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.093,
+     "lo": 0.0623,
+     "hi": 0.129
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0429,
+     "lo": 0.0184,
+     "hi": 0.0708
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0401,
+     "lo": 0.0162,
+     "hi": 0.0692
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0571,
+     "lo": 0.0303,
+     "hi": 0.0855
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0639,
+     "lo": 0.0329,
+     "hi": 0.0967
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0681,
+     "lo": 0.038,
+     "hi": 0.1019
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0341,
+     "lo": 0.016,
+     "hi": 0.0555
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0071,
+     "lo": 0.0004,
+     "hi": 0.0239
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0601,
+     "lo": 0.0353,
+     "hi": 0.0878
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.053,
+     "lo": 0.0284,
+     "hi": 0.0842
+    }
+   ]
+  },
+  {
+   "key": "GOLD+PLATINUM+EMERALD+DIAMOND",
+   "label": "Gold + Platinum + Emerald + Diamond",
+   "tiers": [
+    "GOLD",
+    "PLATINUM",
+    "EMERALD",
+    "DIAMOND"
+   ],
+   "players": 530,
+   "games": 9189,
+   "get_primary": [
+    {
+     "est": 0.7543,
+     "lo": 0.5866,
+     "hi": 0.8075
+    },
+    {
+     "est": 0.684,
+     "lo": 0.6341,
+     "hi": 0.7572
+    },
+    {
+     "est": 0.6623,
+     "lo": 0.6227,
+     "hi": 0.7215
+    },
+    {
+     "est": 0.7515,
+     "lo": 0.7098,
+     "hi": 0.7887
+    },
+    {
+     "est": 0.6516,
+     "lo": 0.599,
+     "hi": 0.6981
+    }
+   ],
+   "autofill": {
+    "est": 0.0758,
+    "lo": 0.0637,
+    "hi": 0.0875
+   },
+   "primary_share": [
+    {
+     "est": 0.1626,
+     "lo": 0.1333,
+     "hi": 0.2135
+    },
+    {
+     "est": 0.1773,
+     "lo": 0.1409,
+     "hi": 0.208
+    },
+    {
+     "est": 0.2204,
+     "lo": 0.1752,
+     "hi": 0.2558
+    },
+    {
+     "est": 0.1845,
+     "lo": 0.15,
+     "hi": 0.219
+    },
+    {
+     "est": 0.1924,
+     "lo": 0.1594,
+     "hi": 0.23
+    }
+   ],
+   "secondary_share": [
+    {
+     "est": 0.3172,
+     "lo": 0.2481,
+     "hi": 0.37
+    },
+    {
+     "est": 0.1484,
+     "lo": 0.1077,
+     "hi": 0.2013
+    },
+    {
+     "est": 0.2255,
+     "lo": 0.1722,
+     "hi": 0.2867
+    },
+    {
+     "est": 0.1751,
+     "lo": 0.1294,
+     "hi": 0.2238
+    },
+    {
+     "est": 0.1338,
+     "lo": 0.0877,
+     "hi": 0.1808
+    }
+   ],
+   "flex_share": {
+    "est": 0.0629,
+    "lo": 0.0354,
+    "hi": 0.0896
+   },
+   "pairs": [
+    {
+     "primary": "Top",
+     "secondary": "Jungle",
+     "est": 0.0484,
+     "lo": 0.0221,
+     "hi": 0.0792
+    },
+    {
+     "primary": "Top",
+     "secondary": "Mid",
+     "est": 0.0523,
+     "lo": 0.0269,
+     "hi": 0.0961
+    },
+    {
+     "primary": "Top",
+     "secondary": "ADC",
+     "est": 0.014,
+     "lo": 0.0007,
+     "hi": 0.0296
+    },
+    {
+     "primary": "Top",
+     "secondary": "Support",
+     "est": 0.0237,
+     "lo": 0.0063,
+     "hi": 0.0492
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Top",
+     "est": 0.0545,
+     "lo": 0.0291,
+     "hi": 0.0856
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Mid",
+     "est": 0.0449,
+     "lo": 0.0222,
+     "hi": 0.0716
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "ADC",
+     "est": 0.025,
+     "lo": 0.0064,
+     "hi": 0.0454
+    },
+    {
+     "primary": "Jungle",
+     "secondary": "Support",
+     "est": 0.031,
+     "lo": 0.0143,
+     "hi": 0.052
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Top",
+     "est": 0.174,
+     "lo": 0.1228,
+     "hi": 0.2148
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Jungle",
+     "est": 0.035,
+     "lo": 0.0108,
+     "hi": 0.0571
+    },
+    {
+     "primary": "Mid",
+     "secondary": "ADC",
+     "est": 0.0843,
+     "lo": 0.0512,
+     "hi": 0.1106
+    },
+    {
+     "primary": "Mid",
+     "secondary": "Support",
+     "est": 0.0299,
+     "lo": 0.0054,
+     "hi": 0.0556
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Top",
+     "est": 0.0615,
+     "lo": 0.0276,
+     "hi": 0.0925
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Jungle",
+     "est": 0.0521,
+     "lo": 0.0302,
+     "hi": 0.0811
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Mid",
+     "est": 0.0651,
+     "lo": 0.0291,
+     "hi": 0.1013
+    },
+    {
+     "primary": "ADC",
+     "secondary": "Support",
+     "est": 0.0493,
+     "lo": 0.0236,
+     "hi": 0.0794
+    },
+    {
+     "primary": "Support",
+     "secondary": "Top",
+     "est": 0.0272,
+     "lo": 0.0052,
+     "hi": 0.0474
+    },
+    {
+     "primary": "Support",
+     "secondary": "Jungle",
+     "est": 0.0129,
+     "lo": 0.0005,
+     "hi": 0.0306
+    },
+    {
+     "primary": "Support",
+     "secondary": "Mid",
+     "est": 0.0633,
+     "lo": 0.0358,
+     "hi": 0.0944
+    },
+    {
+     "primary": "Support",
+     "secondary": "ADC",
+     "est": 0.0517,
+     "lo": 0.0301,
+     "hi": 0.0854
+    }
+   ]
+  }
+ ]
+}
