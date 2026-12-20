@@ -47,7 +47,11 @@ from pathlib import Path
 from .my_comps import EOG, GOLD, SILVER, classify, find_grade, load_ddragon, wilson
 from .comp_traits import IDENTITIES
 
-K_PLAN = 400      # team identity: each count's win rate is shrunk towards 50% by this many teams
+# Per-champion situations that came true in unseen games (leave-one-patch-out, 23k games, 26.19-26.23; slope 1 =
+# real, 0 = noise): vs_ad 1.5 (CI 1.2-1.8), ally_ad 0.45 (0.2-0.7). The rest (enemy 3+ melee/ranged, AP-heavy,
+# 2+ tanks, dive, poke; no tank, ally AP-heavy) scored 0 or below, so they are no longer scored or shown.
+SCORED_SITUATIONS = {"vs_ad", "ally_ad"}
+K_PLAN = 400     # team identity: each count's win rate is shrunk towards 50% by this many teams
 PLAN_CAP = 3.0     # most points a pick gets (or loses) for building towards a plan
 
 HERE = Path(__file__).resolve().parent
@@ -565,6 +569,7 @@ class Scorer:
         if ac["tank"] == 0 and ac["n"] >= 3 and allies_after <= 1: active.append("no_tank")
         if ac["ad"] >= 3: active.append("ally_ad")
         if ac["ap"] >= 3: active.append("ally_ap")
+        active = [k for k in active if k in SCORED_SITUATIONS]
         # team mix: allies locked, then hovered, then each open role's usual pick
         known, open_roles, mix_rows = [], [], []
         for c in sorted(allies):

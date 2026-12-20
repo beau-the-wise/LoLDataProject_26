@@ -149,6 +149,33 @@ def find_grade(block) -> str:
     return ""
 
 
+def write_recent(df: pd.DataFrame, out: Path, n: int = 40) -> None:
+    """A plain page of your newest games with the per-game numbers (KDA, gold, team shares, grade)."""
+    import html as h
+    r = df.sort_values("match_id").tail(n).iloc[::-1]
+    pc = lambda x: f"{x * 100:.0f}%"
+    rows = "".join(
+        f"<tr class='{'w' if g.win else 'l'}'><td>{g.game_date}</td><td>{h.escape(g.queue)}</td><td><b>{h.escape(g.champion)}</b></td>"
+        f"<td>{h.escape(str(g.position).title())}</td><td>{'Win' if g.win else 'Loss'}</td><td>{g.kills}/{g.deaths}/{g.assists}</td>"
+        f"<td>{g.kda:.1f}</td><td>{g.gold_earned:,}</td><td>{g.gold_per_min:.0f}</td><td>{g.cs_per_min:.1f}</td>"
+        f"<td>{pc(g.kill_participation)}</td><td>{pc(g.damage_share)}</td><td>{pc(g.gold_share)}</td>"
+        f"<td>{g.vision_score}</td><td>{h.escape(g.grade) or '–'}</td><td>{g.duration_min:.0f}m</td></tr>" for g in r.itertuples())
+    by = df.groupby(df["win"].astype(int))[["kda", "kill_participation", "damage_share", "gold_per_min"]].mean()
+    avg = lambda w: (f"KDA {by.loc[w, 'kda']:.1f} · kill part. {pc(by.loc[w, 'kill_participation'])} · "
+                     f"damage share {pc(by.loc[w, 'damage_share'])} · gold/min {by.loc[w, 'gold_per_min']:.0f}")
+    out.write_text(f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Your recent games</title>
+<style>body{{font:14px/1.4 "Segoe UI",system-ui,sans-serif;margin:24px;background:#fbfbf2;color:#13242e}}
+@media (prefers-color-scheme:dark){{body{{background:#0d1c24;color:#e3eef2}} td,th{{border-color:#24414f!important}}}}
+table{{border-collapse:collapse}}th,td{{padding:4px 9px;border-bottom:1px solid #d9d6c3;text-align:right}}
+th:nth-child(-n+5),td:nth-child(-n+5){{text-align:left}}tr.w td:nth-child(5){{color:#1d7a4c}}tr.l td:nth-child(5){{color:#b8322f}}
+p{{color:#5b6b72;max-width:900px}}</style></head><body><h1>Your recent games</h1>
+<p>Your {len(df)} games on average. Wins: {avg(1)}. Losses: {avg(0)}.<br>Shares are of your own team's total.
+Grade comes from the client's end-of-game screen, saved while live_lobby is running (games before that show –).</p>
+<table><tr><th>Date</th><th>Queue</th><th>Champion</th><th>Role</th><th>Result</th><th>K/D/A</th><th>KDA</th><th>Gold</th>
+<th>Gold/min</th><th>CS/min</th><th>Kill part.</th><th>Dmg share</th><th>Gold share</th><th>Vision</th><th>Grade</th><th>Length</th></tr>
+{rows}</table></body></html>""", encoding="utf-8")
+
+
 def eog_grades() -> dict[str, str]:
     """match_id (e.g. NA1_5701759518) -> grade, from the end-of-game blocks live_lobby saved."""
     out = {}
@@ -293,6 +320,8 @@ def main() -> None:
     df.drop(columns=["my_team", "enemy_team"]).assign(win=df["win"].astype(int)).to_csv(
         gold / "powerbi" / "fact_my_game.csv", index=False)
 
+    if args.label:
+        write_recent(df, gold / "recent_games.html")
     pct = lambda t: t.assign(**{c: (t[c] * 100).round(1) for c in ("win_rate", "wr_lo", "wr_hi")})
     print(f"{len(df)} games ({df['game_date'].min()} to {df['game_date'].max()}), "
           f"overall win rate {df['win'].mean():.1%}; {missing} match files not downloaded yet\n")

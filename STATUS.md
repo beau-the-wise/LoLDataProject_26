@@ -81,6 +81,16 @@ original observations.
   Also measured: poke (1 poke champion is best, 0 slightly worse), hard CC, shields, ranged (0 or 5 ranged
   low, small samples), stealth: none clear. The all-AD penalty is the same "too much of one thing" pattern,
   and it is scored. Later, not now: in-game builds (too many extra dimensions for this stage).
+- **Own team vs enemy comp (your question, 2026-12-20).** Your 600 games: your own team's comp class moves
+  your win rate (p = 0.049, borderline), the enemy's does not (p = 0.95). Ladder, leave-one-patch-out on 23k
+  games: the per-champion "Enemy has ..." deltas do not come true in unseen games (slope 0.015, 1 = real) except
+  "Enemy is AD-heavy" (slope 1.5). Only that and "rest of your team AD-heavy" are still scored and shown
+  (`SCORED_SITUATIONS` in live_lobby); the "2+ tanks / 3+ melee / ..." lines are gone. (On the ladder as a
+  whole, own-comp and enemy-comp effects are mirror images, so the real question is per champion, as tested.)
+- **Per-game numbers and grades (2026-12-20).** Your games now keep KDA, gold earned, kill participation,
+  damage and gold share: `data/gold/players/me/recent_games.html`. Riot's match data has no S/A grade and
+  mastery's grade list resets, so live_lobby saves the client's end-of-game screen (`data/bronze/eog/`);
+  check after your next game (with live_lobby running) that the grade is found.
 - **Team plan (identity), built 2026-12-20.** Five plans (dive, poke & siege, protect the carry, teamfight,
   split push), champion lists in `comp_traits.py` IDENTITIES. Measured, same 18k games: being "committed"
   to one plan does not win more by itself (3 of a plan 50.0%, 4 of a plan 49.2%). What matters is which:
