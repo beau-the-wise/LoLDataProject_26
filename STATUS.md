@@ -70,6 +70,19 @@ role's usual pick, and drives the "needs" flags ("Team needs a frontline", "Fron
 So "too AD" is the real risk, not "too AP", and a bruiser fronts as well as a tank. The notes below are the
 original observations.
 
+- **Too much of one thing invites counter-items (your note, 2026-12-20).** Stack one trait and the enemy buys
+  the answer (anti-heal vs healing, armor vs all-AD, control wards vs stealth). Healing measured (40 champions
+  with real healing, same games): 0 healers 48.5% (clearly below 50%), 2 healers 51.2% (clearly above),
+  **4+ healers 44.8%** (241 teams, 95% range about 38.6-51.0, so suggestive, not proven): some healing helps,
+  stacking it may cost. Rare (under 1% of teams), so noted, not scored yet.
+  Mobility (your "run-and-gun" idea): no clear effect; if anything more mobility trends slightly down
+  (0 mobile 51.3%, 4 mobile 48.0%, both inside the noise). Full chart: `python -m lol_roles.comp_traits`
+  -> `data/gold/comp_traits.html` (10 traits, win rate by count, 95% ranges).
+  Also measured: poke (1 poke champion is best, 0 slightly worse), hard CC, shields, ranged (0 or 5 ranged
+  low, small samples), stealth: none clear. The all-AD penalty is the same "too much of one thing" pattern,
+  and it is scored. Later, not now: in-game builds (too many extra dimensions for this stage).
+  Idea to try: "team identity" (dive / poke / protect-the-carry) with strong picks that fit it.
+
 - **Recommendations keep changing after you lock.** Once your champion is locked, live champ select still
   re-ranks "Your options" as other players pick, as if you still had a choice. Should freeze, or switch to
   a "your locked pick" view (matchup, your record vs them).

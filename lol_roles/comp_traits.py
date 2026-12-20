@@ -1,0 +1,116 @@
+"""Team-comp traits vs win rate: how a finished team's makeup moves its chance to win, from the ladder crawl.
+
+    python -m lol_roles.comp_traits                 # newest 3 crawl patches -> data/gold/comp_traits.json + .html
+    python -m lol_roles.comp_traits --patches 4
+
+For each trait (AP damage, AD damage, frontline, healing, mobility, hard CC, poke, shields, ranged, stealth) it
+counts how many of a team's 5 champions have it and gives the team win rate at each count, with a 95% interval.
+Trait lists below are hand-made from champion kits (Data Dragon has no such tags): a champion is in a list when
+that trait is a main part of its kit. They are judgement calls; edit them and re-run.
+
+Read it as association, not proof: a 4-healer team might lose for reasons that come with picking 4 healers.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .champ_map import ROLES, champ_info, client_patch, is_front, patch_key
+from .my_comps import GOLD, SILVER, load_ddragon
+
+HERE = Path(__file__).resolve().parent
+TEMPLATE = HERE / "comp_traits_template.html"
+
+HEALING = {"Soraka", "Yuumi", "Sona", "Nami", "Seraphine", "Milio", "Senna", "Rakan", "Taric", "Alistar", "Aatrox",
+           "Warwick", "Vladimir", "Swain", "Dr. Mundo", "Sylas", "Fiddlesticks", "Briar", "Olaf", "Illaoi", "Trundle",
+           "Volibear", "Nasus", "Maokai", "Zac", "Gwen", "Samira", "Kayn", "Fiora", "Tahm Kench", "Mordekaiser",
+           "Kindred", "Nidalee", "Ekko", "Gragas", "Viego", "Bel'Veth", "Renekton", "Yone", "Darius"}
+MOBILITY = {"Ahri", "Akali", "Akshan", "Ambessa", "Aurora", "Bel'Veth", "Briar", "Camille", "Diana", "Ekko",
+            "Evelynn", "Ezreal", "Fiora", "Fizz", "Graves", "Gwen", "Hecarim", "Irelia", "Jax", "Kai'Sa", "Kalista",
+            "Kassadin", "Katarina", "Kayn", "Kha'Zix", "Kindred", "Kled", "LeBlanc", "Lee Sin", "Lillia", "Lucian",
+            "Master Yi", "Naafiri", "Nidalee", "Nilah", "Nocturne", "Pyke", "Qiyana", "Quinn", "Rakan", "Rengar",
+            "Riven", "Samira", "Shaco", "Sylas", "Talon", "Tristana", "Tryndamere", "Vayne", "Vi", "Viego", "Wukong",
+            "Xin Zhao", "Yasuo", "Yone", "Zed", "Zeri", "Zac", "Udyr", "Rammus", "Hwei", "Smolder"} - {"Hwei", "Smolder"}
+HARD_CC = {"Leona", "Nautilus", "Alistar", "Rell", "Rakan", "Amumu", "Malphite", "Sejuani", "Zac", "Ornn", "Maokai",
+           "Sion", "Jarvan IV", "Vi", "Wukong", "Galio", "Thresh", "Blitzcrank", "Pyke", "Annie", "Lissandra",
+           "Ashe", "Varus", "Neeko", "Seraphine", "Kennen", "Orianna", "Diana", "Gragas", "Poppy", "Rammus",
+           "Skarner", "Zyra", "Fiddlesticks", "Hecarim", "Nocturne", "Braum", "Morgana", "Lux", "Cho'Gath",
+           "Warwick", "Lee Sin", "Sona", "Taric", "Twisted Fate", "Yasuo", "Yone", "Zilean", "Veigar", "Swain"}
+POKE = {"Xerath", "Vel'Koz", "Ziggs", "Lux", "Jayce", "Varus", "Ezreal", "Zoe", "Hwei", "Nidalee", "Karma",
+        "Caitlyn", "Jhin", "Kog'Maw", "Corki", "Mel", "Smolder", "Brand", "Syndra", "Viktor", "Heimerdinger",
+        "Teemo", "Gangplank", "Kennen", "Aurelion Sol", "Lissandra", "Anivia", "Malzahar", "Cassiopeia", "Taliyah"}
+SHIELDS = {"Lulu", "Janna", "Karma", "Milio", "Seraphine", "Yuumi", "Sona", "Nami", "Renata Glasc", "Ivern",
+           "Orianna", "Lux", "Morgana", "Taric", "Braum", "Shen", "Rakan", "Senna", "Soraka"}
+STEALTH = {"Evelynn", "Twitch", "Shaco", "Rengar", "Kha'Zix", "Akali", "Pyke", "Talon", "Wukong", "Vayne", "Senna",
+           "Teemo", "Qiyana", "LeBlanc"}
+
+TRAITS = {   # key -> (label, short explanation, test on the champion's name and its Data Dragon info)
+    "ap": ("AP damage", "champions dealing mostly magic damage", lambda n, d: d.get("dmg") == "AP"),
+    "ad": ("AD damage", "champions dealing mostly physical damage", lambda n, d: d.get("dmg") == "AD"),
+    "front": ("Frontline", "tanks and bruisers (fighters)", lambda n, d: is_front(d)),
+    "healing": ("Healing", "real healing or lifesteal in the kit", lambda n, d: n in HEALING),
+    "mobility": ("Mobility", "several dashes or blinks (run-and-gun)", lambda n, d: n in MOBILITY),
+    "hard_cc": ("Hard CC", "a reliable stun, knock-up, root or pull", lambda n, d: n in HARD_CC),
+    "poke": ("Poke", "long-range damage before a fight", lambda n, d: n in POKE),
+    "shields": ("Shields", "shields or protection for allies", lambda n, d: n in SHIELDS),
+    "ranged": ("Ranged", "attack range 300+", lambda n, d: bool(d.get("ranged"))),
+    "stealth": ("Stealth", "invisibility or camouflage", lambda n, d: n in STEALTH),
+}
+
+
+def build(n_patches: int) -> dict:
+    info, dd = champ_info(), load_ddragon()
+    p = pd.read_parquet(SILVER / "draft_picks.parquet")
+    p = p[p["queue"].eq(420) & p["position"].isin(ROLES)].copy()
+    p["name"] = p["champion_id"].map(lambda i: dd.get(i, {}).get("name")).fillna(p["champion"])
+    patches = sorted(p["patch"].unique(), key=patch_key)[-n_patches:]
+    p = p[p["patch"].isin(patches)].copy()
+    p["win"] = p["win"].astype(int)
+    for k, (_, _, test) in TRAITS.items():
+        p[k] = [int(test(n, info.get(n, {}))) for n in p["name"]]
+    t = p.groupby(["match_id", "team_id"]).agg(win=("win", "first"), n=("name", "size"),
+                                               **{k: (k, "sum") for k in TRAITS})
+    t = t[t["n"] == 5]
+    out = []
+    for k, (label, expl, _) in TRAITS.items():
+        g = t.groupby(k)["win"].agg(["size", "sum"])
+        rows = []
+        for cnt, r in g.iterrows():
+            n, w = int(r["size"]), int(r["sum"])
+            wr = w / n
+            se = np.sqrt(max(wr * (1 - wr), 0.0025) / n)
+            rows.append({"count": int(cnt), "teams": n, "wr": round(wr, 4), "lo": round(wr - 1.96 * se, 4),
+                         "hi": round(wr + 1.96 * se, 4), "share": round(n / len(t), 4)})
+        sig = [r for r in rows if r["teams"] >= 100 and (r["hi"] < 0.5 or r["lo"] > 0.5)]
+        spread = max((abs(r["wr"] - 0.5) for r in sig), default=0.0)
+        members = sorted(n for n in set(p["name"]) if TRAITS[k][2](n, info.get(n, {})))
+        out.append({"key": k, "label": label, "explain": expl, "rows": rows, "spread": round(spread, 4),
+                    "champions": members if k not in ("ap", "ad", "ranged", "front") else []})
+    out.sort(key=lambda x: -x["spread"])
+    return {"built": date.today().isoformat(), "patches": [client_patch(patches[0]), client_patch(patches[-1])],
+            "teams": int(len(t)), "games": int(len(t) // 2), "traits": out}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--patches", type=int, default=3)
+    a = ap.parse_args()
+    data = build(a.patches)
+    GOLD.mkdir(parents=True, exist_ok=True)
+    (GOLD / "comp_traits.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+    html = TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", json.dumps(data, separators=(",", ":")))
+    out = GOLD / "comp_traits.html"
+    out.write_text(html, encoding="utf-8")
+    for tr in data["traits"]:
+        cells = " ".join(f"{r['count']}:{r['wr'] * 100:.1f}" for r in tr["rows"] if r["teams"] >= 100)
+        print(f"{tr['label']:<11} {cells}")
+    print(f"{data['games']:,} games, patches {data['patches'][0]}-{data['patches'][1]} -> {out}")
+
+
+if __name__ == "__main__":
+    main()

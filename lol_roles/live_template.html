@@ -32,6 +32,12 @@ h2{font-size:17px;margin:0 0 6px;font-weight:800}
 .chip{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--band);border:1px solid var(--line)}
 .chip.on{background:var(--contour);border-color:var(--contour);color:#fff}
 .top3{display:grid;gap:8px;margin-bottom:10px}
+.mixbar{display:grid;grid-template-columns:70px 1fr 34px auto;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.mixbar .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.mixbar .track i{display:block;height:100%;background:var(--mute)}
+.mixbar.warn .track i{background:var(--bad)}
+.mixbar .note{color:var(--mute);font-size:12px}
+.mixbar.warn .note{color:var(--bad)}
 .big{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--mx);border-radius:12px;padding:10px 12px}
 .big.AP{border-left-color:var(--ap)}.big.AD{border-left-color:var(--ad)}
 .big .h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
@@ -99,6 +105,21 @@ const RN={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support",
 const app=document.getElementById("app");
 const tierTag=x=>`<span class="tier ${x.sc?"sc":""}">${esc(x.tier)}</span>`;
 function big(x){return `<div class="big ${esc(x.dmg)}"><div class="h"><span class="nm">${esc(x.champion)}</span>${tierTag(x)}${x.pool?'<span class="pool">pool</span>':""}<span class="num" style="color:var(--mute);font-size:13px">${(x.wr*100).toFixed(1)}% · ${esc(x.dmg)}${x.tank?" · tank":""}${x.me[0]?` · you ${x.me[1]}-${x.me[0]-x.me[1]}`:""}</span></div><div class="why">${x.why.map(esc).join(" · ")}</div></div>`}
+function mixCard(M,locked){
+  if(!M)return "";
+  const RS={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support"};
+  const who=M.rows.map(r=>{
+    if(r.src==="open"){const u=r.usual||{};const top=["AP","AD","Mixed"].sort((a,b)=>(u[b]||0)-(u[a]||0))[0];
+      return `<li><span class="r">${esc(RS[r.role]||r.role)}</span><span style="color:var(--mute)">to pick · usually ${top} (${Math.round((u[top]||0)*100)}%)${u.front>=0.5?`, frontline ${Math.round(u.front*100)}%`:""}</span></li>`}
+    return `<li><span class="r">${esc(RS[r.role]||r.role)}</span><span>${esc(r.champion)}${r.src==="hover"?' <i style="color:var(--mute)">(hover)</i>':""} <span style="color:var(--mute);font-size:12px">${esc(r.dmg||"")}${r.front?" · frontline":""}</span></span></li>`}).join("");
+  const bar=(label,v,warn,note)=>`<div class="mixbar${warn?" warn":""}"><span>${label}</span><span class="track"><i style="width:${Math.min(100,v/4*100)}%"></i></span><span class="num">${v.toFixed(1)}</span><span class="note">${note}</span></div>`;
+  const worth=locked?"":`<p class="hint" style="font-size:13px;color:var(--ink)">${M.worth_ap>=0.5?`An AP pick is worth <b>+${M.worth_ap.toFixed(1)}</b> over AD. `:M.worth_ap<=-0.5?`An AD pick is worth <b>+${(-M.worth_ap).toFixed(1)}</b> over AP. `:"AP or AD: no difference. "}${M.worth_front>=0.5?`A tank/bruiser is worth <b>+${M.worth_front.toFixed(1)}</b>.`:"Frontline: covered."}</p>`;
+  return `<div class="card"><h2>Team mix <span style="font-weight:400;color:var(--mute);font-size:12px">your 4 teammates</span></h2><ul class="team">${who}</ul>
+  ${bar("AP",M.ap,M.p_no_ap>=0.3,M.p_no_ap>=0.1?`${Math.round(M.p_no_ap*100)}% chance of no AP`:"")}
+  ${bar("AD",M.ad,M.p_ad3>=0.3,M.p_ad3>=0.1?`${Math.round(M.p_ad3*100)}% chance of 3+ AD`:"")}
+  ${bar("Frontline",M.front,M.p_front0>=0.3,M.p_front0>=0.1?`${Math.round(M.p_front0*100)}% chance of none`:"")}
+  ${worth}<p class="hint">Expected counts. Open roles count as what they usually play. In ladder games a finished team with no AP loses ${Math.abs(M.pts.ap0).toFixed(1)} pts, 4+ AD ${Math.abs(M.pts.ad4).toFixed(1)}, 0–1 frontline ${Math.abs(M.pts.front01).toFixed(1)}.</p></div>`;
+}
 function rows(list,max){return `<ul class="rows">${list.map(x=>`<li><span><b>${esc(x.champion)}</b> ${x.pool?'<span class="pool">pool</span>':""}</span><span class="bar"><i style="width:${Math.max(4,Math.min(100,(x.score/max)*100))}%"></i></span>${tierTag(x)}</li>`).join("")}</ul>`}
 const LR={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support",FILL:"Fill",UNSELECTED:"not set","":"not set"};
 const pc=x=>Math.round(x*100)+"%";
@@ -168,7 +189,7 @@ function render(S){
   <div>`:`<div class="cols"><div>${banBox}<h2>Pick now</h2><div class="top3">${d.picks.slice(0,3).map(big).join("")}</div>
   ${rows(d.picks.slice(3),max)}</div>
   <div><div class="card"><h2>From your pool</h2>${d.pool.length?rows(d.pool,max):'<p class="hint">No pool champions for this role yet.</p>'}</div>`}
-  <div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
+  ${mixCard(d.mix,!!d.my_pick)}<div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
   <h2 style="margin-top:8px">Bans</h2><p class="hint" style="font-size:14px;color:var(--ink)">${d.bans.map(esc).join(", ")||"none yet"}</p></div></div></div>`;
 }
 let lastS=null;

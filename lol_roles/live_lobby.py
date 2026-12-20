@@ -473,6 +473,8 @@ class Scorer:
         terms = {"ap0": lambda a, d, f: a == 0, "ap1": lambda a, d, f: a == 1,
                  "ad4": lambda a, d, f: d >= 4, "front01": lambda a, d, f: f <= 1}
 
+        self._mix_dist = dist   # kept for the page's Team mix panel
+
         def expected(dmg: str, front: bool) -> dict:
             out = {k: 0.0 for k in pts}
             for (a, d, f), p in dist.items():
@@ -520,13 +522,18 @@ class Scorer:
         if ac["ad"] >= 3: active.append("ally_ad")
         if ac["ap"] >= 3: active.append("ally_ap")
         # team mix: allies locked, then hovered, then each open role's usual pick
-        known, open_roles = [], []
-        for c in allies:
+        known, open_roles, mix_rows = [], [], []
+        for c in sorted(allies):
             n = picks.get(c) or self.name(mine[c].get("championPickIntent"))
+            r = POS.get((mine[c].get("assignedPosition") or "").lower())
             if n and n in self.L["info"]:
                 known.append(n)
+                ci = self.L["info"][n]
+                mix_rows.append({"role": r or "?", "champion": n, "src": "locked" if picks.get(c) else "hover",
+                                 "dmg": ci.get("dmg"), "front": bool(ci.get("front"))})
             else:
-                open_roles.append(POS.get((mine[c].get("assignedPosition") or "").lower()))
+                open_roles.append(r)
+                mix_rows.append({"role": r or "?", "champion": None, "src": "open"})
         mix_e = self.team_mix(known, open_roles)
         mix_base, front_of = None, (lambda c: bool(self.L["info"].get(c["champion"], {}).get(
             "front", c["tank"] or c.get("archetype") in ("Tank", "Fighter"))))
@@ -620,7 +627,7 @@ class Scorer:
             threats.append({"champion": name, "score": round(ban_score, 2),
                             "hurt": round(hurt, 1), "tier": c["tier"]})
         threats.sort(key=lambda x: -x["score"])
-        needs = []
+        needs, mix_panel = [], None
         if mix_e:
             # flags come from the same numbers: what an AP pick, or a frontline pick, is worth over the alternative
             tot = lambda dmg, fr: sum(mix_e(dmg, fr).values())
@@ -634,6 +641,19 @@ class Scorer:
             if fr_gain >= 1.0:
                 needs.append(f"{'Frontline falls to you' if not open_roles else 'Team needs a frontline'}: "
                              f"a tank or bruiser is worth about +{fr_gain:.1f}")
+            dist = self._mix_dist
+            ev = lambda i: sum(k[i] * p for k, p in dist.items())
+            pr = lambda test: sum(p for k, p in dist.items() if test(*k))
+            for row in mix_rows:   # what an open role usually brings
+                if row["src"] == "open":
+                    cells = self.L["mix"]["role_prior"].get(row["role"], [])
+                    tot_p = sum(p for _, _, p in cells) or 1
+                    row["usual"] = {d: round(sum(p for d_, _, p in cells if d_ == d) / tot_p, 2) for d in ("AP", "AD", "Mixed")}
+                    row["usual"]["front"] = round(sum(p for _, f, p in cells if f) / tot_p, 2)
+            mix_panel = {"rows": mix_rows, "ap": round(ev(0), 1), "ad": round(ev(1), 1), "front": round(ev(2), 1),
+                         "p_no_ap": round(pr(lambda a, d, f: a == 0), 2), "p_ad3": round(pr(lambda a, d, f: d >= 3), 2),
+                         "p_front0": round(pr(lambda a, d, f: f == 0), 2),
+                         "worth_ap": round(ap_gain, 1), "worth_front": round(fr_gain, 1), "pts": self.L["mix"]["pts"]}
         else:
             if ac["tank"] == 0 and ec["n"] + ac["n"] >= 3: needs.append("No tank on your team yet")
             if ac["ad"] >= 3: needs.append("Team is AD-heavy: AP helps")
@@ -662,6 +682,7 @@ class Scorer:
                 "picks": out[:10], "pool": [x for x in out if x["pool"]][:6], "bans_suggested": threats[:5],
                 # once you've locked: your champion's own row (its notes still follow the enemy picks)
                 "mine": next((x for x in out if x["champion"] == my_pick), None) if my_pick else None,
+                "mix": mix_panel,
                 "all_ranked": [(x["champion"], x["score"]) for x in out],
                 "time_left": round(s.get("timer", {}).get("adjustedTimeLeftInPhase", 0) / 1000)}
 
