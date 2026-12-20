@@ -81,6 +81,14 @@ original observations.
   Also measured: poke (1 poke champion is best, 0 slightly worse), hard CC, shields, ranged (0 or 5 ranged
   low, small samples), stealth: none clear. The all-AD penalty is the same "too much of one thing" pattern,
   and it is scored. Later, not now: in-game builds (too many extra dimensions for this stage).
+- **"Bot or Top primary, Fill secondary" checked (2026-12-20).** The ~96% "get your primary" for X/Fill is
+  overstated. It comes from the model's one-role players, but one-role is mostly a low-demand-role effect
+  (52% of Support mains and 41% of Jungle mains play one role 90%+, only 25% of Bot and 12% of Mid mains),
+  not a Fill effect, and the group is defined by having few off-role games (circular). Off-role games of
+  one-role players land mostly on Mid/Top, not evenly (model splits them 25% each). Off-role costs ~10 pts
+  (41.3% vs 51.2%, 322 games). Riot doesn't record queue choices, so X/Fill vs X/Y is untestable on the
+  ladder; the fix is logging your own queued roles per game (not done yet). Riot 2026: autofilled players
+  are matched against autofilled players in the same position first, and dodging keeps your autofill status.
 - **Own team vs enemy comp (your question, 2026-12-20).** Your 600 games: your own team's comp class moves
   your win rate (p = 0.049, borderline), the enemy's does not (p = 0.95). Ladder, leave-one-patch-out on 23k
   games: the per-champion "Enemy has ..." deltas do not come true in unseen games (slope 0.015, 1 = real) except
