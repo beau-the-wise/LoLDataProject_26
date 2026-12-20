@@ -128,7 +128,39 @@ def summarise(df: pd.DataFrame, by: list[str]) -> pd.DataFrame:
 
 
 EXTRA_COLS = ["account", "kills", "deaths", "assists", "cs", "cs_per_min", "damage_per_min",
-              "gold_per_min", "vision_score", "lane_opponent"]
+              "gold_per_min", "vision_score", "lane_opponent", "kda", "gold_earned", "kill_participation",
+              "damage_share", "gold_share", "grade"]
+EOG = BRONZE / "eog"   # end-of-game screens saved by live_lobby (the client's grade lives only there)
+
+
+def find_grade(block) -> str:
+    """The game grade (S+, A-, ...) from a saved end-of-game block: the first short text under a key with
+    'grade' in its name. The client's field name isn't documented, so this searches rather than assumes."""
+    stack = [block]
+    while stack:
+        x = stack.pop()
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if "grade" in k.lower() and isinstance(v, str) and 0 < len(v) <= 3:
+                    return v
+                stack.append(v)
+        elif isinstance(x, list):
+            stack.extend(x)
+    return ""
+
+
+def eog_grades() -> dict[str, str]:
+    """match_id (e.g. NA1_5701759518) -> grade, from the end-of-game blocks live_lobby saved."""
+    out = {}
+    for f in EOG.glob("*.json"):
+        try:
+            b = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        g = find_grade(b)
+        if g and b.get("gameId"):
+            out[f"{b.get('platformId', 'NA1')}_{b['gameId']}"] = g
+    return out
 POSITION_LABELS = {"TOP": "Top", "JUNGLE": "Jungle", "MIDDLE": "Mid", "BOTTOM": "ADC",
                    "UTILITY": "Support", "UNKNOWN": "Unknown"}
 
@@ -162,6 +194,7 @@ def game_row(mid: str, info: dict, me: dict, champs: dict, account: str) -> dict
     opp = next((p for p in parts if p["teamId"] != me["teamId"] and p["teamPosition"] == position
                 and position != "UNKNOWN"), None)
     name = lambda cid, fallback="": champs.get(cid, {}).get("name", fallback or str(cid))
+    team_sum = lambda k: sum(p.get(k, 0) for p in parts if p["teamId"] == me["teamId"])
     return {
         "match_id": mid,
         "game_date": pd.to_datetime(info["gameCreation"], unit="ms").date(),
@@ -186,6 +219,13 @@ def game_row(mid: str, info: dict, me: dict, champs: dict, account: str) -> dict
         "gold_per_min": round(me.get("goldEarned", 0) / minutes, 1),
         "vision_score": me.get("visionScore", 0),
         "lane_opponent": name(opp["championId"], opp["championName"]) if opp else "",
+        # your share of the team: high numbers in a loss point at the rest of the game, not at you
+        "kda": round((me.get("kills", 0) + me.get("assists", 0)) / max(1, me.get("deaths", 0)), 2),
+        "gold_earned": me.get("goldEarned", 0),
+        "kill_participation": round((me.get("kills", 0) + me.get("assists", 0)) / max(1, team_sum("kills")), 3),
+        "damage_share": round(me.get("totalDamageDealtToChampions", 0) / max(1, team_sum("totalDamageDealtToChampions")), 3),
+        "gold_share": round(me.get("goldEarned", 0) / max(1, team_sum("goldEarned")), 3),
+        "grade": "",
     }
 
 
@@ -220,6 +260,7 @@ def main() -> None:
     if not rows:
         raise SystemExit("No usable games found.")
     df = pd.DataFrame(rows).sort_values("game_date")
+    df["grade"] = df["match_id"].map(eog_grades()).fillna("")
     for col in ("my_comp", "enemy_comp"):
         df[col] = pd.Categorical(df[col], COMP_ORDER, ordered=True)
 

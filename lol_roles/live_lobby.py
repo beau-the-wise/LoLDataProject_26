@@ -44,7 +44,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .my_comps import GOLD, SILVER, classify, load_ddragon, wilson
+from .my_comps import EOG, GOLD, SILVER, classify, find_grade, load_ddragon, wilson
 from .comp_traits import IDENTITIES
 
 K_PLAN = 400      # team identity: each count's win rate is shrunk towards 50% by this many teams
@@ -73,6 +73,25 @@ LOCKFILES = [Path(r"C:\Riot Games\League of Legends\lockfile"), Path(r"D:\Riot G
 
 
 # ---------------------------------------------------------------- League client (LCU) connection
+def save_eog(client) -> Path | None:
+    """Save the client's end-of-game screen once per game (data/bronze/eog/<gameId>.json). Riot's match data
+    has no game grade (S+, A-, ...); this screen does, and my_comps adds it to your games from there."""
+    try:
+        block, status = client.get("/lol-end-of-game/v1/eog-stats-block")
+        if status != "ok" or not isinstance(block, dict) or not block.get("gameId"):
+            return None
+        out = EOG / f"{block['gameId']}.json"
+        if out.exists():
+            return None
+        EOG.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(block), encoding="utf-8")
+        print(f"saved end-of-game screen {out.name} (grade: {find_grade(block) or 'not found'})")
+        return out
+    except Exception as e:   # never let this stop the draft helper
+        print(f"end-of-game save skipped: {e}")
+        return None
+
+
 class Client:
     def __init__(self, lockfile: str | None):
         self.lockfile = Path(lockfile) if lockfile else None
@@ -870,7 +889,7 @@ def main() -> None:
 
     def poll():
         nonlocal scorer, odds, planner
-        loaded, last_check = sig(), time.time()
+        loaded, last_check, last_eog = sig(), time.time(), 0.0
         client = Client(a.lockfile)
         # demo: a few seconds in a Bot/Support lobby, then the scripted draft
         demo = itertools.cycle([None] * 3 + list(demo_sessions(scorer.ids, a.cell, a.role or "bottom"))) if a.demo else None
@@ -887,6 +906,9 @@ def main() -> None:
                 sess, status = client.get("/lol-champ-select/v1/session")
                 if not sess and status == "idle":
                     lobby = read_lobby(client, odds, a.tier, cache, planner)
+            if not demo and not sess and time.time() - last_eog > 15:   # after a game: keep the end-of-game screen
+                last_eog = time.time()
+                save_eog(client)
             if not sess and time.time() - last_check > 60:   # between drafts: pick up refreshed data
                 last_check = time.time()
                 now = sig()
