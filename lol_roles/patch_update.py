@@ -11,7 +11,7 @@ Steps (each is the normal module, run in order; a failed step stops the run):
      Enter changes with sc_tiers.py; champions without a SkillCapped tier fall back to data tiers.
   3. collect + draft_data: new ladder games (needs a valid key in .env; dev keys expire every 24 hours).
   4. my_history + my_comps for --label (only with --riot-id): your newest ranked games.
-  5. champ_map, lobby, and draft_eval for --label (tracks backtest + live draft win rates).
+  5. champ_map, pool_slots, lobby, and draft_eval for --label (tracks backtest + live draft win rates).
 """
 from __future__ import annotations
 
@@ -119,6 +119,7 @@ def main() -> None:
         run("my_history", "--label", a.label, "--riot-id", *a.riot_id)
         run("my_comps", "--label", a.label)
     run("champ_map", "--label", a.label)
+    run("pool_slots", "--label", a.label)
     run("lobby", "--label", a.label)
     run("draft_eval", "--label", a.label)
 

@@ -1,0 +1,364 @@
+# Pool slots: each champion's main job (slot) in a role, and an optional second one (slot2).
+# Edit freely, then re-run python -m lol_roles.pool_slots. A re-run keeps your rows and only adds new ones.
+# Slot keys per role (see SLOTS in pool_slots.py for what each means):
+#   TOP: tank, side, bully, carry, ranged
+#   JUNGLE: engage, gank, assassin, carry
+#   MIDDLE: control, assassin, roam, carry, bully
+#   BOTTOM: carry, bully, utility, mage
+#   UTILITY: engage, peel, enchanter, damage
+# source: default (hand-made list), rule (from the champion's class: worth checking), or anything you write.
+role,champion,slot,slot2,source
+TOP,Aatrox,bully,side,default
+TOP,Ambessa,bully,side,default
+TOP,Briar,bully,,default
+TOP,Darius,bully,,default
+TOP,Ekko,bully,,default
+TOP,Kayn,bully,,default
+TOP,Kled,bully,,default
+TOP,Mordekaiser,bully,side,default
+TOP,Naafiri,bully,,default
+TOP,Olaf,bully,side,default
+TOP,Pantheon,bully,,default
+TOP,Renekton,bully,,default
+TOP,Rumble,bully,,default
+TOP,Sett,bully,tank,default
+TOP,Swain,bully,tank,default
+TOP,Sylas,bully,,default
+TOP,Volibear,bully,tank,default
+TOP,Warwick,bully,side,default
+TOP,Wukong,bully,tank,default
+TOP,Xin Zhao,bully,,default
+TOP,Zaahen,bully,side,default
+TOP,Aurelion Sol,carry,,default
+TOP,Gangplank,carry,side,default
+TOP,Kayle,carry,side,default
+TOP,Nasus,carry,side,default
+TOP,Ryze,carry,,default
+TOP,Smolder,carry,ranged,default
+TOP,Veigar,carry,ranged,default
+TOP,Vladimir,carry,,default
+TOP,Yasuo,carry,side,default
+TOP,Yone,carry,side,default
+TOP,Ahri,ranged,,default
+TOP,Anivia,ranged,,default
+TOP,Aurora,ranged,,default
+TOP,Brand,ranged,,default
+TOP,Cassiopeia,ranged,carry,default
+TOP,Corki,ranged,,default
+TOP,Fiddlesticks,ranged,,default
+TOP,Heimerdinger,ranged,,default
+TOP,Jayce,ranged,bully,default
+TOP,Kennen,ranged,,default
+TOP,Lissandra,ranged,,default
+TOP,Malzahar,ranged,,default
+TOP,Quinn,ranged,side,default
+TOP,Teemo,ranged,side,default
+TOP,Twisted Fate,ranged,side,default
+TOP,Varus,ranged,,default
+TOP,Vayne,ranged,side,default
+TOP,Akali,side,bully,default
+TOP,Camille,side,bully,default
+TOP,Fiora,side,,default
+TOP,Garen,side,bully,default
+TOP,Gwen,side,carry,default
+TOP,Illaoi,side,bully,default
+TOP,Irelia,side,bully,default
+TOP,Jax,side,carry,default
+TOP,Master Yi,side,carry,default
+TOP,Riven,side,bully,default
+TOP,Shyvana,side,,default
+TOP,Singed,side,tank,default
+TOP,Trundle,side,,default
+TOP,Tryndamere,side,carry,default
+TOP,Udyr,side,,default
+TOP,Urgot,side,bully,default
+TOP,Yorick,side,,default
+TOP,Zed,side,,default
+TOP,Cho'Gath,tank,,default
+TOP,Dr. Mundo,tank,,default
+TOP,Galio,tank,,default
+TOP,Gnar,tank,ranged,default
+TOP,Gragas,tank,bully,default
+TOP,K'Sante,tank,,default
+TOP,Malphite,tank,,default
+TOP,Maokai,tank,,default
+TOP,Ornn,tank,,default
+TOP,Poppy,tank,,default
+TOP,Sejuani,tank,,default
+TOP,Shen,tank,side,default
+TOP,Sion,tank,side,default
+TOP,Tahm Kench,tank,,default
+TOP,Zac,tank,,default
+JUNGLE,Diana,assassin,engage,default
+JUNGLE,Ekko,assassin,gank,default
+JUNGLE,Evelynn,assassin,,default
+JUNGLE,Fizz,assassin,,default
+JUNGLE,Kayn,assassin,carry,default
+JUNGLE,Kha'Zix,assassin,,default
+JUNGLE,Locke,assassin,,default
+JUNGLE,Naafiri,assassin,,default
+JUNGLE,Nidalee,assassin,gank,default
+JUNGLE,Nocturne,assassin,gank,default
+JUNGLE,Qiyana,assassin,,default
+JUNGLE,Rengar,assassin,,default
+JUNGLE,Shaco,assassin,,default
+JUNGLE,Talon,assassin,gank,default
+JUNGLE,Zed,assassin,,default
+JUNGLE,Aurelion Sol,carry,,default
+JUNGLE,Bel'Veth,carry,,default
+JUNGLE,Brand,carry,,default
+JUNGLE,Graves,carry,gank,default
+JUNGLE,Gwen,carry,,default
+JUNGLE,Jax,carry,gank,default
+JUNGLE,Karthus,carry,,default
+JUNGLE,Kindred,carry,,default
+JUNGLE,Lillia,carry,gank,default
+JUNGLE,Master Yi,carry,,default
+JUNGLE,Mordekaiser,carry,,default
+JUNGLE,Morgana,carry,,default
+JUNGLE,Nasus,carry,,default
+JUNGLE,Shyvana,carry,,default
+JUNGLE,Teemo,carry,,default
+JUNGLE,Tryndamere,carry,,default
+JUNGLE,Udyr,carry,engage,default
+JUNGLE,Viego,carry,assassin,default
+JUNGLE,Zyra,carry,,default
+JUNGLE,Amumu,engage,,default
+JUNGLE,Cho'Gath,engage,carry,default
+JUNGLE,Dr. Mundo,engage,carry,default
+JUNGLE,Fiddlesticks,engage,carry,default
+JUNGLE,Gragas,engage,gank,default
+JUNGLE,Hecarim,engage,gank,default
+JUNGLE,Ivern,engage,,default
+JUNGLE,Malphite,engage,,default
+JUNGLE,Maokai,engage,,default
+JUNGLE,Nunu & Willump,engage,gank,default
+JUNGLE,Poppy,engage,,default
+JUNGLE,Rammus,engage,,default
+JUNGLE,Sejuani,engage,,default
+JUNGLE,Shen,engage,gank,default
+JUNGLE,Sion,engage,,default
+JUNGLE,Skarner,engage,,default
+JUNGLE,Wukong,engage,gank,default
+JUNGLE,Zac,engage,,default
+JUNGLE,Aatrox,gank,,default
+JUNGLE,Ambessa,gank,,default
+JUNGLE,Briar,gank,,default
+JUNGLE,Darius,gank,,default
+JUNGLE,Elise,gank,assassin,default
+JUNGLE,Jarvan IV,gank,engage,default
+JUNGLE,Jayce,gank,,default
+JUNGLE,Lee Sin,gank,,default
+JUNGLE,Olaf,gank,,default
+JUNGLE,Pantheon,gank,,default
+JUNGLE,Quinn,gank,,default
+JUNGLE,Rek'Sai,gank,,default
+JUNGLE,Sylas,gank,carry,default
+JUNGLE,Taliyah,gank,,default
+JUNGLE,Trundle,gank,engage,default
+JUNGLE,Vi,gank,engage,default
+JUNGLE,Volibear,gank,engage,default
+JUNGLE,Warwick,gank,engage,default
+JUNGLE,Xin Zhao,gank,,default
+JUNGLE,Zaahen,gank,,default
+MIDDLE,Ahri,assassin,roam,default
+MIDDLE,Akali,assassin,,default
+MIDDLE,Aurora,assassin,roam,default
+MIDDLE,Diana,assassin,roam,default
+MIDDLE,Ekko,assassin,roam,default
+MIDDLE,Fizz,assassin,,default
+MIDDLE,Katarina,assassin,,default
+MIDDLE,LeBlanc,assassin,,default
+MIDDLE,Locke,assassin,,default
+MIDDLE,Naafiri,assassin,,default
+MIDDLE,Qiyana,assassin,roam,default
+MIDDLE,Talon,assassin,roam,default
+MIDDLE,Zed,assassin,,default
+MIDDLE,Zoe,assassin,control,default
+MIDDLE,Akshan,bully,roam,default
+MIDDLE,Ambessa,bully,,default
+MIDDLE,Briar,bully,,default
+MIDDLE,Caitlyn,bully,,default
+MIDDLE,Garen,bully,,default
+MIDDLE,Gwen,bully,,default
+MIDDLE,Irelia,bully,,default
+MIDDLE,Jayce,bully,,default
+MIDDLE,Lucian,bully,,default
+MIDDLE,Miss Fortune,bully,,default
+MIDDLE,Mordekaiser,bully,,default
+MIDDLE,Renekton,bully,,default
+MIDDLE,Riven,bully,,default
+MIDDLE,Singed,bully,,default
+MIDDLE,Sylas,bully,assassin,default
+MIDDLE,Teemo,bully,,default
+MIDDLE,Tristana,bully,carry,default
+MIDDLE,Tryndamere,bully,,default
+MIDDLE,Volibear,bully,,default
+MIDDLE,Aurelion Sol,carry,control,default
+MIDDLE,Azir,carry,control,default
+MIDDLE,Cassiopeia,carry,control,default
+MIDDLE,Corki,carry,control,default
+MIDDLE,Gangplank,carry,,default
+MIDDLE,Kai'Sa,carry,,default
+MIDDLE,Karthus,carry,,default
+MIDDLE,Kassadin,carry,assassin,default
+MIDDLE,Kayle,carry,,default
+MIDDLE,Kog'Maw,carry,,default
+MIDDLE,Nasus,carry,,default
+MIDDLE,Ryze,carry,control,default
+MIDDLE,Smolder,carry,,default
+MIDDLE,Twitch,carry,,default
+MIDDLE,Veigar,carry,control,default
+MIDDLE,Vladimir,carry,,default
+MIDDLE,Yasuo,carry,bully,default
+MIDDLE,Yone,carry,assassin,default
+MIDDLE,Anivia,control,,default
+MIDDLE,Brand,control,,default
+MIDDLE,Cho'Gath,control,roam,default
+MIDDLE,Ezreal,control,,default
+MIDDLE,Heimerdinger,control,,default
+MIDDLE,Hwei,control,,default
+MIDDLE,Jhin,control,,default
+MIDDLE,Karma,control,,default
+MIDDLE,Lissandra,control,roam,default
+MIDDLE,Lux,control,,default
+MIDDLE,Malzahar,control,,default
+MIDDLE,Mel,control,,default
+MIDDLE,Morgana,control,,default
+MIDDLE,Orianna,control,,default
+MIDDLE,Swain,control,bully,default
+MIDDLE,Syndra,control,,default
+MIDDLE,Vel'Koz,control,,default
+MIDDLE,Vex,control,roam,default
+MIDDLE,Viktor,control,,default
+MIDDLE,Xerath,control,,default
+MIDDLE,Ziggs,control,,default
+MIDDLE,Zilean,control,,default
+MIDDLE,Zyra,control,,default
+MIDDLE,Annie,roam,control,default
+MIDDLE,Galio,roam,,default
+MIDDLE,Gragas,roam,,default
+MIDDLE,Kennen,roam,bully,default
+MIDDLE,Malphite,roam,,default
+MIDDLE,Neeko,roam,,default
+MIDDLE,Nunu & Willump,roam,,default
+MIDDLE,Pantheon,roam,bully,default
+MIDDLE,Quinn,roam,,default
+MIDDLE,Sion,roam,,default
+MIDDLE,Taliyah,roam,control,default
+MIDDLE,Twisted Fate,roam,,default
+BOTTOM,Caitlyn,bully,utility,default
+BOTTOM,Draven,bully,,default
+BOTTOM,Kalista,bully,,default
+BOTTOM,Katarina,bully,,default
+BOTTOM,Lucian,bully,,default
+BOTTOM,Miss Fortune,bully,utility,default
+BOTTOM,Nilah,bully,,default
+BOTTOM,Samira,bully,,default
+BOTTOM,Teemo,bully,,default
+BOTTOM,Tristana,bully,carry,default
+BOTTOM,Yasuo,bully,,default
+BOTTOM,Yone,bully,,default
+BOTTOM,Aphelios,carry,,default
+BOTTOM,Jinx,carry,,default
+BOTTOM,Kai'Sa,carry,,default
+BOTTOM,Kog'Maw,carry,,default
+BOTTOM,Sivir,carry,utility,default
+BOTTOM,Smolder,carry,,default
+BOTTOM,Twitch,carry,,default
+BOTTOM,Vayne,carry,,default
+BOTTOM,Xayah,carry,,default
+BOTTOM,Yunara,carry,,default
+BOTTOM,Zeri,carry,,default
+BOTTOM,Aurelion Sol,mage,,default
+BOTTOM,Brand,mage,,default
+BOTTOM,Hwei,mage,,default
+BOTTOM,Karthus,mage,,default
+BOTTOM,Kennen,mage,,default
+BOTTOM,Lux,mage,utility,default
+BOTTOM,Malzahar,mage,,default
+BOTTOM,Mel,mage,,default
+BOTTOM,Seraphine,mage,utility,default
+BOTTOM,Swain,mage,,default
+BOTTOM,Syndra,mage,,default
+BOTTOM,Taliyah,mage,,default
+BOTTOM,Twisted Fate,mage,utility,default
+BOTTOM,Veigar,mage,,default
+BOTTOM,Vel'Koz,mage,,default
+BOTTOM,Viktor,mage,,default
+BOTTOM,Vladimir,mage,,default
+BOTTOM,Xerath,mage,,default
+BOTTOM,Ziggs,mage,,default
+BOTTOM,Ashe,utility,,default
+BOTTOM,Corki,utility,carry,default
+BOTTOM,Ezreal,utility,,default
+BOTTOM,Jhin,utility,,default
+BOTTOM,Senna,utility,carry,default
+BOTTOM,Tahm Kench,utility,,default
+BOTTOM,Varus,utility,,default
+UTILITY,Anivia,damage,,default
+UTILITY,Annie,damage,engage,default
+UTILITY,Ashe,damage,engage,default
+UTILITY,Brand,damage,,default
+UTILITY,Ezreal,damage,,default
+UTILITY,Hwei,damage,,default
+UTILITY,LeBlanc,damage,,default
+UTILITY,Lux,damage,,default
+UTILITY,Mel,damage,,default
+UTILITY,Miss Fortune,damage,,default
+UTILITY,Morgana,damage,peel,default
+UTILITY,Nidalee,damage,,default
+UTILITY,Senna,damage,enchanter,default
+UTILITY,Shaco,damage,,default
+UTILITY,Swain,damage,engage,default
+UTILITY,Sylas,damage,,default
+UTILITY,Teemo,damage,,default
+UTILITY,Twitch,damage,,default
+UTILITY,Veigar,damage,,default
+UTILITY,Vel'Koz,damage,,default
+UTILITY,Xerath,damage,,default
+UTILITY,Zoe,damage,,default
+UTILITY,Zyra,damage,,default
+UTILITY,Ivern,enchanter,,default
+UTILITY,Janna,enchanter,,default
+UTILITY,Karma,enchanter,damage,default
+UTILITY,Lulu,enchanter,,default
+UTILITY,Milio,enchanter,,default
+UTILITY,Nami,enchanter,,default
+UTILITY,Renata Glasc,enchanter,,default
+UTILITY,Seraphine,enchanter,damage,default
+UTILITY,Sona,enchanter,,default
+UTILITY,Soraka,enchanter,,default
+UTILITY,Yuumi,enchanter,,default
+UTILITY,Zilean,enchanter,,default
+UTILITY,Alistar,engage,peel,default
+UTILITY,Amumu,engage,,default
+UTILITY,Bard,engage,enchanter,default
+UTILITY,Blitzcrank,engage,,default
+UTILITY,Camille,engage,,default
+UTILITY,Elise,engage,damage,default
+UTILITY,Fiddlesticks,engage,damage,default
+UTILITY,Galio,engage,peel,default
+UTILITY,Gragas,engage,,default
+UTILITY,Jarvan IV,engage,,default
+UTILITY,Lee Sin,engage,,default
+UTILITY,Leona,engage,,default
+UTILITY,Lissandra,engage,damage,default
+UTILITY,Malphite,engage,,default
+UTILITY,Maokai,engage,peel,default
+UTILITY,Nautilus,engage,,default
+UTILITY,Neeko,engage,damage,default
+UTILITY,Pantheon,engage,damage,default
+UTILITY,Pyke,engage,damage,default
+UTILITY,Rakan,engage,enchanter,default
+UTILITY,Rell,engage,,default
+UTILITY,Sett,engage,,default
+UTILITY,Sion,engage,,default
+UTILITY,Thresh,engage,peel,default
+UTILITY,Zac,engage,,default
+UTILITY,Braum,peel,,default
+UTILITY,Cho'Gath,peel,,default
+UTILITY,Poppy,peel,engage,default
+UTILITY,Shen,peel,engage,default
+UTILITY,Tahm Kench,peel,,default
+UTILITY,Taric,peel,enchanter,default

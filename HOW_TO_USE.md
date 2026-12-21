@@ -9,6 +9,7 @@ If `python` complains about missing packages, run `.\.venv\Scripts\Activate.ps1`
 | [Live champ select](#1-live-champ-select) | `python -m lol_roles.live_lobby`, then http://127.0.0.1:8833 | rebuild the champion map |
 | [Draft win-rate tracker](#1b-draft-win-rate-tracker) | `python -m lol_roles.draft_eval` | runs at the end of `patch_update` |
 | [Champion map](#2-champion-map) | `start data\gold\players\me\me_champ_map.html` | `python -m lol_roles.champ_map` |
+| [Pool slots](#2b-pool-slots) | `python -m lol_roles.pool_slots` (prints your pool check) | edit `lol_roles\pool_slots.csv`, re-run |
 | [Patch update](#3-patch-update-one-command-per-patch) | — | `python -m lol_roles.patch_update --no-collect` |
 | [Lobby rubric (Senna)](#4-lobby-rubric-senna-page) | `start data\gold\players\me\me_lobby_rubric.html` | `python -m lol_roles.lobby` |
 | [League dashboard](#5-league-dashboard-my-games) | `start data\gold\players\me\me_league_dashboard.html` | `my_history` → `my_comps` → `player_dash` |
@@ -111,6 +112,41 @@ python -m lol_roles.champ_map --patches 3        # use the newest 3 crawl patche
 | `DMG_FIX` | list of champions | AP/AD fixes where Riot's ratings mislead |
 
 Outputs: `data\gold\players\me\champ_map\champions.csv`, `situations.csv`, `live.json`.
+
+---
+
+## 2b. Pool slots
+
+**What it's for:** the job each champion does for its team in each role (its *slot*), so you can see which parts
+of a champion pool are covered, which are empty, and which champions overlap. Phase 1 of the pool planner; the
+session toggles, coverage chart and live champ select replacements build on it.
+
+**Run it:**
+```powershell
+python -m lol_roles.pool_slots
+```
+It prints each role of `lobby_pool.csv` by slot (second slots in brackets), the empty slots, and the tags no pool
+champion has. It runs after the champion map in the daily refresh and in `patch_update`.
+
+**Slots:**
+
+| Role | Slots |
+|---|---|
+| Top | Tank / frontline, Side lane / split, Early bully / dive, Scaling carry, Ranged / counterpick |
+| Jungle | Engage / tank, Early ganker, Assassin / pick, Farming carry |
+| Mid | Control mage, Assassin, Roam / engage, Scaling carry, Lane bully / skirmisher |
+| Bot | Scaling carry, Lane bully, Utility / long range, Mage bot |
+| Support | Engage / catch, Peel tank, Enchanter, Mage / damage |
+
+**Tags** (worked out on every run, can cover several slots): AP, AD, frontline, ranged, blind-pick safe (top 40%
+of the role's blind score, 200+ games), good vs melee-heavy teams (+2 pts or more, measured), shreds tanks (hand list).
+
+**Change it:** edit `lol_roles\pool_slots.csv`: one row per champion and role, with `slot` (main job) and
+`slot2` (optional). Re-running keeps your rows and only adds champions new to a role (`source` = `rule` means
+it came from the champion's class: worth a look). `--reset` rewrites the file from the defaults in
+`pool_slots.py`. Slot names and labels are `SLOTS` in `pool_slots.py`.
+
+Output: `data\gold\pool_slots.json` (for live champ select).
 
 ---
 

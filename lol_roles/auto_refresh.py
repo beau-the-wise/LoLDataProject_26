@@ -6,7 +6,7 @@
                                                # the last one) and it's night (00:00-08:00), otherwise daily
 
 daily   needs the key for:  my_history (newest ranked games), mastery
-        always runs:        Data Dragon check, my_comps, champ_map, lobby, draft_eval
+        always runs:        Data Dragon check, my_comps, champ_map, pool_slots, lobby, draft_eval
 weekly  adds with the key:  collect (ladder crawl), draft_data, build_tables, mixture (--jobs 4)
         the heavy steps are skipped while a League game is running, and run on the next weekly start.
 
@@ -121,6 +121,7 @@ def run(a, out: Path, prev: dict) -> None:
     step("champion mastery", "mastery", "--label", a.label, "--platform", a.platform, needs_key=True)
     step("your win-rate tables", "my_comps", "--label", a.label, "--platform", a.platform)
     step("champion map", "champ_map", "--label", a.label)
+    step("pool slots", "pool_slots", "--label", a.label)
     step("lobby rubric", "lobby", "--label", a.label)
     step("draft tracking", "draft_eval", "--label", a.label)
 

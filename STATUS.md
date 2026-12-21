@@ -49,7 +49,13 @@
 2. Each patch: add SkillCapped's tiers to `lol_roles/skillcapped_tiers.csv`, then run
    `python -m lol_roles.patch_update --riot-id "Beau the Wise#NA1"` (crawl, my games, map, rubric).
    Season 17 (27.1) brings new items and runes, so expect big tier shifts.
-3. Possible later work (not started): move to Microsoft Fabric. The data is already laid out for a
+3. **Pool planner** (scoped 2026-12-20). Phase 1 done: `pool_slots.py` gives every champion in every role a slot
+   (main job) and tags; `lol_roles/pool_slots.csv` is yours to edit. Next: 2) availability per champion (ban rate +
+   enemy takes it first, from `draft_bans` / `draft_picks`; 26.24 numbers after the weekly crawl), 3–4) a Pool tab
+   in live champ select with session toggles and a coverage chart, 5) starting preferences, 6) replacements from the
+   same slot when a pick is banned/taken, and from the slot the team needs.
+   Current gaps: Top has no tank, Jungle no assassin, Mid no scaling carry or lane bully, Bot no mage.
+4. Possible later work (not started): move to Microsoft Fabric. The data is already laid out for a
    lakehouse; the README's design note lists the three steps.
 
 ## Playtest notes (2026-12-19 games, noted 2026-12-20)
