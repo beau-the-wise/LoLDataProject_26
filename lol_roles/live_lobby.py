@@ -12,7 +12,9 @@ Scoring (points, added up; read it as a ranking, not a promise). Inputs come fro
   tier      SkillCapped's tier where listed (else the data tier) and the champion's win rate in your role.
   blind     blind-pick safety, weighted by the chance your lane opponent still picks after you.
   matchup   once your lane opponent is locked: your shrunk win rate against them minus your usual one.
-  pool      +1.5 for champions in your pool (comfort).
+  pool      +1.5 for champions in your pool (comfort). Your pool is this session's focus list from the Pool tab
+            (data/gold/players/<label>/session_pool.json, started from lobby_pool.csv) for any role that has one,
+            else the champion map's pool (10+ games, or a lobby_pool.csv row).
   comp      measured win-rate changes for enemy situations that are already true (enemy has 3+ melee, ...).
   team mix  what your pick does to your team's finished damage mix and frontline (champ_map's fitted terms: no AP
             at all, 4+ AD, 0-1 tank/bruiser). Teammates count as locked, else as hovered, else as their role's
@@ -46,6 +48,7 @@ from pathlib import Path
 
 from .my_comps import EOG, GOLD, SILVER, classify, find_grade, load_ddragon, wilson
 from .comp_traits import IDENTITIES
+from .pool_slots import load_session, load_slots, long_term_pool, save_session
 
 # Per-champion situations that came true in unseen games (leave-one-patch-out, 23k games, 26.19-26.23; slope 1 =
 # real, 0 = noise): vs_ad 1.5 (CI 1.2-1.8), ally_ad 0.45 (0.2-0.7). The rest (enemy 3+ melee/ranged, AP-heavy,
@@ -450,6 +453,31 @@ class Scorer:
                     self.plan_wr[t["key"][3:]] = {r["count"]: (r["wr"], r["teams"]) for r in t["rows"]}
         except (OSError, ValueError, KeyError):
             pass
+
+    def apply_session(self, session: dict[str, list[str]]) -> None:
+        """Your pool = the session's focus list for each role that has one; other roles keep the champion map's."""
+        for role, champs in self.by_role.items():
+            focus = set(session.get(role) or [])
+            for name, c in champs.items():
+                c.setdefault("in_pool_map", c["in_pool"])
+                c["in_pool"] = (name in focus) if focus else c["in_pool_map"]
+
+    def pool_view(self, session: dict[str, list[str]], role_hint: str | None) -> dict:
+        """Everything the Pool tab draws: slots, every champion's slot/tags/availability/tier, your session."""
+        S = load_slots()
+        if not S:
+            return {"error": "no pool slot data: run python -m lol_roles.pool_slots"}
+        roles = {r: [] for r in ROLES}
+        for row in S["champions"]:
+            c = self.by_role.get(row["role"], {}).get(row["champion"])
+            if not c:
+                continue
+            roles[row["role"]].append({**row, "tier": c["tier"], "sc": c["tier_src"] == "SkillCapped",
+                                       "strength": c["strength"], "games": c["games"], "dmg": c["dmg"],
+                                       "my_games": c["my_games"], "my_wins": c["my_wins"]})
+        return {"slots": S["slots"], "tags": S["tags"], "availability": S["availability"],
+                "availability_meta": S.get("availability_meta"), "thin_cover": S.get("thin_cover", 0.85),
+                "roles": roles, "session": session, "long_term": long_term_pool(), "role": role_hint}
 
     def plan_step(self, plan: str, k: int) -> float:
         """Win-rate points from going to k+1 champions of a plan from k. The step is shrunk towards 0 by the
@@ -872,8 +900,11 @@ def main() -> None:
     status_path = GOLD / "players" / a.label / "refresh_status.json"
     sig = lambda: tuple(f.stat().st_mtime if f.exists() else 0 for f in watched)
 
+    session = load_session(a.label)
+
     def load():
         sc = Scorer(json.loads(live_path.read_text(encoding="utf-8")), Personal(a.label))
+        sc.apply_session(session)
         od = RoleOdds()
         return sc, od, RolePlanner(a.label, od, sc.L)
 
@@ -946,6 +977,12 @@ def main() -> None:
             if self.path.startswith("/state"):
                 with lock:
                     body, ctype = json.dumps(state).encode(), "application/json"
+            elif self.path.startswith("/pool"):
+                with lock:
+                    d = state.get("draft") or {}
+                    lob = state.get("lobby") or {}
+                    hint = d.get("role") or lob.get("first") or role
+                    body, ctype = json.dumps(scorer.pool_view(session, hint)).encode(), "application/json"
             elif self.path in ("/", "/index.html"):
                 body, ctype = PAGE.read_bytes(), "text/html; charset=utf-8"
             else:
@@ -953,6 +990,41 @@ def main() -> None:
                 return
             self.send_response(200)
             self.send_header("Content-Type", ctype)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            """Pool tab edits: {role, champion, on} toggles one champion; {role, reset: true} goes back to
+            lobby_pool.csv for that role; {role, clear: true} empties it (the champion map's pool is used)."""
+            if not self.path.startswith("/pool"):
+                self.send_error(404)
+                return
+            try:
+                req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+                r = req["role"]
+                if r not in ROLES:
+                    raise ValueError(r)
+            except (ValueError, KeyError, TypeError):
+                self.send_error(400)
+                return
+            with lock:
+                if req.get("reset"):
+                    session[r] = long_term_pool()[r]
+                elif req.get("clear"):
+                    session[r] = []
+                else:
+                    name = req.get("champion")
+                    if name not in scorer.by_role[r]:
+                        self.send_error(400)
+                        return
+                    cur = [c for c in session[r] if c != name]
+                    session[r] = cur + [name] if req.get("on") else cur
+                save_session(a.label, session)
+                scorer.apply_session(session)
+                body = json.dumps({"session": session}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)

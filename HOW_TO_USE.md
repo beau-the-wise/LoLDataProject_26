@@ -38,6 +38,18 @@ python -m lol_roles.live_lobby --demo --cell 4 --role utility --speed 2
 `--cell` is your pick slot (0 = B1, 1 = B2, 2 = B3, 3 = B4, 4 = B5), `--speed` is seconds per draft step.
 For every champion in every role with no draft at all, use the champion map (sheet 2).
 
+**Pool tab** (switch at the top right: Draft / Pool): pick the champions you're focusing on this session.
+- Choose a role, then click champions in the list on the right (grouped by slot, sorted by tier) to add or remove them.
+- **Coverage** shows each slot's cover with its status: ✕ Empty, ! Thin (under 85%: add a backup), ✓ Filled,
+  ✓ Backed up (2+ champions, 95%+). Dashed chips count through their second slot. Below it, the tags the pool
+  has and lacks.
+- **To fill the gaps** suggests up to 3 champions for each empty or thin slot, ranked by tier, ladder win rate,
+  your games on it, how many gaps it closes, and how often it's available; **+ add** puts one in.
+- **Reset to my pool** goes back to `lol_roles\lobby_pool.csv` for that role; **Clear** empties it.
+- Saved to `data\gold\players\me\session_pool.json` on every click, so it survives a restart. Draft suggestions
+  use it right away: the +1.5 pool bonus and the "From your pool" card follow the session list. A role with no
+  session champions falls back to the champion map's pool (10+ games, or a `lobby_pool.csv` row).
+
 **Other options:** `--role bottom` for blind/normal games (no assigned role), `--port 8833`, `--lockfile <path>` if League
 isn't in `C:\Riot Games\League of Legends`, `--label me`.
 
@@ -158,7 +170,7 @@ Thin-slot cut: `THIN_COVER` (0.85) in `pool_slots.py`.
 it came from the champion's class: worth a look). `--reset` rewrites the file from the defaults in
 `pool_slots.py`. Slot names and labels are `SLOTS` in `pool_slots.py`.
 
-Output: `data\gold\pool_slots.json` (for live champ select).
+Output: `data\gold\pool_slots.json`, which live champ select's Pool tab reads on every visit (sheet 1).
 
 ---
 

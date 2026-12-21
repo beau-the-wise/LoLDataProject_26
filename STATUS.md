@@ -52,8 +52,9 @@
 3. **Pool planner** (scoped 2026-12-20). Phase 1 done: `pool_slots.py` gives every champion in every role a slot
    (main job) and tags; `lol_roles/pool_slots.csv` is yours to edit. Phase 2 done: availability per champion (ban
    rate, pick rate, unavailable at an average draft position) and each slot's cover, from the crawl (26.20-26.23 for
-   now; 26.24 after the weekly crawl, so Kayle's ban rate, 2.5% before her OP patch, will rise). Next: 3–4) a Pool tab
-   in live champ select with session toggles and a coverage chart, 5) starting preferences, 6) replacements from the
+   now; 26.24 after the weekly crawl, so Kayle's ban rate, 2.5% before her OP patch, will rise). Phases 3–4 done: a
+   Pool tab in live champ select (session toggles saved to `session_pool.json`, coverage chart, gap suggestions with
+   + add); the session list is your pool for live scoring. Next: 5) starting preferences, 6) replacements from the
    same slot when a pick is banned/taken, and from the slot the team needs.
    Current gaps: Top has no tank and a thin counterpick slot (Teemo alone, 21% unavailable), Jungle no assassin,
    Mid no scaling carry or lane bully, Bot no mage.

@@ -90,12 +90,49 @@ h2{font-size:17px;margin:0 0 6px;font-weight:800}
 .roles .rr{color:var(--mute)}
 .key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:2px 0 0}
 .key span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:var(--c)}
+.tabs{margin-left:auto}
+.timer{margin-left:0}
+.pv-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.pv-head .btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;padding:3px 11px;cursor:pointer}
+.pv-head .btn:hover{border-color:var(--contour)}
+.cov{display:grid;gap:6px;margin:6px 0 8px;padding:0;list-style:none}
+.cov li{display:grid;grid-template-columns:minmax(0,11em) minmax(80px,1fr) 3em 6.2em;gap:4px 10px;align-items:center;font-size:14px}
+.cov .sl{font-weight:800;line-height:1.15}.cov .sl small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+.cov .meter{height:12px;border-radius:6px;background:var(--band);position:relative;overflow:hidden}
+.cov .meter i{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--c)}
+.cov .meter b{position:absolute;top:-2px;bottom:-2px;border-left:1.5px dashed var(--ink);opacity:.45}
+.cov .pct{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.cov .st{font-size:12px;font-weight:800;color:var(--c)}
+.cov .who{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;padding-left:min(11em,30%);font-size:13px}
+.cov .who span{padding:1px 8px;border-radius:99px;background:var(--band);border:1px solid var(--line)}
+.cov .who span.second{background:transparent;border-style:dashed;color:var(--mute)}
+.cov .who em{font-style:normal;color:var(--mute);font-size:11px;margin-left:4px}
+.tagrow{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 0}
+.tagrow span{font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);background:var(--band)}
+.tagrow span.miss{border-color:var(--bad);color:var(--bad);background:transparent}
+.sugg{display:grid;gap:6px;margin:4px 0 0;padding:0;list-style:none}
+.sugg>li{font-size:14px}
+.sugg ol{display:grid;gap:3px;margin:3px 0 0;padding:0 0 0 12px;list-style:none}
+.sugg ol li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.sugg .add{font:inherit;font-size:12px;font-weight:800;border:1px solid var(--contour);color:var(--contour);background:transparent;border-radius:99px;padding:0 9px;cursor:pointer}
+.sugg .add:hover{background:var(--contour);color:#fff}
+.sugg .r{color:var(--mute);font-size:12px}
+.pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:8px}
+.pick-grid h3{font-size:13px;margin:0 0 4px;font-weight:800}
+.pick-grid ul{display:grid;gap:3px;margin:0;padding:0;list-style:none}
+.tg{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;font:inherit;font-size:13px;text-align:left;padding:3px 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tg:hover{border-color:var(--contour)}
+.tg[aria-pressed=true]{background:var(--contour);border-color:var(--contour);color:#fff}
+.tg[aria-pressed=true] .tier{background:rgba(255,255,255,.25);color:#fff}
+.tg .u{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+.tg small{opacity:.75;font-size:11px}
+.filter{font:inherit;font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:12em}
 .compline{font-size:14px;margin:0 0 10px;padding:6px 10px;border-radius:8px;background:var(--band);border:1px solid var(--line)}
 </style>
 </head>
 <body>
 <div class="wrap">
-<div class="hud"><h1 id="h1">Live champ select</h1><span class="sub" id="sub">connecting…</span><span class="timer" id="timer"></span></div>
+<div class="hud"><h1 id="h1">Live champ select</h1><span class="sub" id="sub">connecting…</span><span class="seg tabs" id="tabs"><button type="button" data-tab="draft">Draft</button><button type="button" data-tab="pool">Pool</button></span><span class="timer" id="timer"></span></div>
 <div id="app"><div class="status">Starting…</div></div>
 </div>
 <script>
@@ -182,6 +219,7 @@ function render(S){
   sub.textContent=`patch ${S.patch}${S.demo?" · demo draft":""}${S.at?" · "+S.at:""}${rtxt}`;
   sub.style.color=R&&(R.key!=="ok"||(R.failed&&R.failed.length)||ago>48)?"var(--bad)":"";
   const d=S.draft;
+  if(tab==="pool"){if(d&&!d.my_pick)document.getElementById("timer").textContent=d.time_left?d.time_left+"s":"";return}
   if(!(S.lobby&&!d))lastLobby="";
   if(!d){document.getElementById("h1").textContent="Live champ select";document.getElementById("timer").textContent="";
     if(S.lobby){const k=JSON.stringify(S.lobby);if(k!==lastLobby){lastLobby=k;app.innerHTML=planCard(S.lobby.plan)+lobbyCard(S.lobby)}return}
@@ -203,8 +241,93 @@ function render(S){
   ${teamPlanCard(d.plan,!!d.my_pick)}${mixCard(d.mix,!!d.my_pick)}<div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
   <h2 style="margin-top:8px">Bans</h2><p class="hint" style="font-size:14px;color:var(--ink)">${d.bans.map(esc).join(", ")||"none yet"}</p></div></div></div>`;
 }
+// ------------------------------------------------------------ Pool tab
+let tab=localStorage.getItem("tab")||"draft",P=null,pRole=localStorage.getItem("poolRole"),pFilter="";
+const TP={OP:5,S:4,A:3,B:2,C:1,D:0};
+const ROLE_ORDER=["TOP","JUNGLE","MIDDLE","BOTTOM","UTILITY"];
+function setTabs(){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===tab))}
+const unav=n=>(P.availability[n]||{}).unavailable||0;
+function coverOf(names){let m=1;names.forEach(n=>m*=unav(n));return names.length?1-m:0}
+function slotStatus(names,cover){
+  if(!names.length)return{k:"Empty",c:"var(--bad)"};
+  if(cover<P.thin_cover)return{k:"Thin",c:"var(--contour)"};
+  if(names.length>=2&&cover>=0.95)return{k:"Backed up",c:"var(--good)"};
+  return{k:"Filled",c:"var(--mute)"};
+}
+function analyse(role,focus){
+  const champs=P.roles[role],mine=champs.filter(c=>focus.includes(c.champion));
+  const slots=Object.entries(P.slots[role]).map(([k,s])=>{
+    const main=mine.filter(c=>c.slot===k).map(c=>c.champion),second=mine.filter(c=>c.slot2===k).map(c=>c.champion);
+    const cover=coverOf(main.concat(second));return{k,...s,main,second,cover,status:slotStatus(main.concat(second),cover)};
+  });
+  const tags=Object.entries(P.tags).map(([k,l])=>({k,l,n:mine.filter(c=>c.tags.includes(k)).length}));
+  return{champs,mine,slots,tags};
+}
+function suggestions(role,focus,A){
+  const gaps=A.slots.filter(s=>s.status.k==="Empty"||s.status.k==="Thin");
+  const missTags=A.tags.filter(t=>!t.n).map(t=>t.k);
+  return gaps.map(s=>{
+    const cands=A.champs.filter(c=>!focus.includes(c.champion)&&(c.slot===s.k||c.slot2===s.k)).map(c=>{
+      const closes=gaps.filter(g=>g.k===c.slot||g.k===c.slot2).length,brings=c.tags.filter(t=>missTags.includes(t));
+      const gain=coverOf(s.main.concat(s.second,[c.champion]))-s.cover;
+      const score=(TP[c.tier]??1)*3+(c.strength-0.5)*100+Math.min(c.my_games,20)/4+closes*4+brings.length*2+gain*10-unav(c.champion)*10;
+      return{...c,score,closes,brings,gain};
+    }).sort((a,b)=>b.score-a.score).slice(0,3);
+    return{slot:s,cands};
+  });
+}
+function poolView(){
+  if(!P)return'<div class="status">Loading pool…</div>';
+  if(P.error)return`<div class="status">${esc(P.error)}</div>`;
+  const role=pRole&&P.roles[pRole]?pRole:(P.role&&P.roles[P.role]?P.role:"TOP");
+  const focus=P.session[role]||[],A=analyse(role,focus);
+  const roleSeg=`<span class="seg">${ROLE_ORDER.map(r=>`<button type="button" data-prole="${r}" aria-pressed="${r===role}">${RN[r]}</button>`).join("")}</span>`;
+  const usingMap=!focus.length;
+  const cov=A.slots.map(s=>`<li style="--c:${s.status.c}" title="${esc(s.about)}"><span class="sl">${esc(s.label)}<small>${esc(s.about)}</small></span>
+    <span class="meter" role="img" aria-label="${esc(s.label)} cover ${Math.round(s.cover*100)}%"><i style="width:${s.cover*100}%"></i><b style="left:${P.thin_cover*100}%"></b></span>
+    <span class="pct">${s.main.length+s.second.length?Math.round(s.cover*100)+"%":"—"}</span><span class="st">${s.status.k==="Empty"?"✕ ":s.status.k==="Thin"?"! ":"✓ "}${s.status.k}</span>
+    <span class="who">${s.main.map(n=>`<span title="unavailable ${Math.round(unav(n)*100)}% of drafts">${esc(n)}<em>${Math.round(unav(n)*100)}%</em></span>`).join("")}${s.second.map(n=>`<span class="second" title="second slot · unavailable ${Math.round(unav(n)*100)}%">${esc(n)}<em>${Math.round(unav(n)*100)}%</em></span>`).join("")}${!s.main.length&&!s.second.length?'<span class="second">nobody</span>':""}</span></li>`).join("");
+  const tagRow=`<div class="tagrow">${A.tags.map(t=>`<span class="${t.n?"":"miss"}">${t.n?"✓":"✕"} ${esc(t.l)}${t.n?` · ${t.n}`:""}</span>`).join("")}</div>`;
+  const S=suggestions(role,focus,A).filter(g=>g.cands.length);
+  const sug=S.length?`<div class="card"><h2>To fill the gaps</h2><ul class="sugg">${S.map(g=>`<li><b>${esc(g.slot.label)}</b> <span class="r">${g.slot.status.k.toLowerCase()}</span><ol>${g.cands.map(c=>`<li><button type="button" class="add" data-add="${esc(c.champion)}" aria-label="Add ${esc(c.champion)}">+ add</button><b>${esc(c.champion)}</b> ${tierTag(c)} <span class="r">${Math.round(unav(c.champion)*100)}% unavailable${c.my_games?` · you ${c.my_wins}-${c.my_games-c.my_wins}`:""}${c.brings.length?" · adds "+c.brings.map(t=>P.tags[t]).join(", "):""}${c.closes>1?` · fills ${c.closes} gaps`:""}</span></li>`).join("")}</ol></li>`).join("")}</ul>
+    <p class="hint">Ranked by tier, ladder win rate, your games on it, how many gaps it closes, and how often it's available.</p></div>`:"";
+  const meta=P.availability_meta;
+  return `<div class="pv-head"><h2 style="margin:0">Session pool</h2>${roleSeg}<button type="button" class="btn" data-preset="reset">Reset to my pool</button><button type="button" class="btn" data-preset="clear">Clear</button></div>
+  ${usingMap?`<p class="hint" style="font-size:14px;color:var(--ink)">No session focus for ${RN[role]}: live suggestions use the champion map's pool. Click champions below to pick this session's focus.</p>`:""}
+  <div class="cols"><div><div class="card"><h2>Coverage <span style="font-weight:400;color:var(--mute);font-size:12px">${focus.length} champions</span></h2><ul class="cov">${cov}</ul>
+  <p class="hint">Cover: chance at least one champion in the slot is available (not banned, not taken before your pick). Dashed line: ${Math.round(P.thin_cover*100)}%, below it a slot needs a backup. Dashed chips: second slot. %: how often that champion is unavailable${meta?` (patches ${esc(meta.patches[0])}–${esc(meta.patches[meta.patches.length-1])}, ${meta.games.toLocaleString()} games)`:""}.</p>
+  <h2 style="margin-top:8px">What the pool brings</h2>${tagRow}</div>${sug}</div>
+  <div><div class="card"><div class="ph"><h2>All ${RN[role]} champions</h2><input class="filter" id="pfilter" type="search" placeholder="filter…" value="${esc(pFilter)}" aria-label="Filter champions"></div><div id="plist">${pickList(role,focus,A)}</div>
+  <p class="hint">Click to add or remove for this session. Sorted by tier. % = unavailable; "you" = your games in this role.</p></div></div></div>`;
+}
+function pickList(role,focus,A){
+  const q=pFilter.trim().toLowerCase();
+  return `<div class="pick-grid">${A.slots.map(s=>{
+    const list=A.champs.filter(c=>c.slot===s.k&&(!q||c.champion.toLowerCase().includes(q))).sort((a,b)=>(TP[b.tier]??1)-(TP[a.tier]??1)||b.strength-a.strength);
+    if(!list.length)return"";
+    return `<div><h3>${esc(s.label)}</h3><ul>${list.map(c=>`<li><button type="button" class="tg" data-tg="${esc(c.champion)}" aria-pressed="${focus.includes(c.champion)}" title="${esc(c.tags.map(t=>P.tags[t]).join(" · "))}${c.slot2?" · second slot: "+esc(P.slots[role][c.slot2].label):""}"><span>${esc(c.champion)}${c.my_games?` <small>you ${c.my_wins}-${c.my_games-c.my_wins}</small>`:""}</span><span class="u">${Math.round(unav(c.champion)*100)}%</span>${tierTag(c)}</button></li>`).join("")}</ul></div>`}).join("")}</div>`;
+}
+function curRole(){return pRole&&P&&P.roles[pRole]?pRole:(P&&P.role&&P.roles[P.role]?P.role:"TOP")}
+async function loadPool(){try{P=await (await fetch("/pool",{cache:"no-store"})).json()}catch(e){P={error:"Couldn't load the pool from live_lobby.py"}}if(tab==="pool")app.innerHTML=poolView()}
+async function postPool(body){
+  try{const r=await fetch("/pool",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!r.ok)throw new Error(r.status);P.session=(await r.json()).session}catch(e){alert("Couldn't save the pool change: "+e.message)}
+  if(tab==="pool")app.innerHTML=poolView();
+}
 let lastS=null;
-app.addEventListener("click",e=>{const b=e.target.closest("[data-mode]");if(!b)return;planMode=b.dataset.mode;localStorage.setItem("planMode",planMode);lastLobby="";if(lastS)render(lastS)});
+app.addEventListener("click",e=>{
+  const m=e.target.closest("[data-mode]");if(m){planMode=m.dataset.mode;localStorage.setItem("planMode",planMode);lastLobby="";if(lastS)render(lastS);return}
+  if(!P||P.error)return;
+  const role=curRole();
+  const r=e.target.closest("[data-prole]");if(r){pRole=r.dataset.prole;localStorage.setItem("poolRole",pRole);app.innerHTML=poolView();return}
+  const t=e.target.closest("[data-tg]");if(t){postPool({role,champion:t.dataset.tg,on:t.getAttribute("aria-pressed")!=="true"});return}
+  const a=e.target.closest("[data-add]");if(a){postPool({role,champion:a.dataset.add,on:true});return}
+  const p=e.target.closest("[data-preset]");if(p){if(p.dataset.preset==="clear"&&!confirm(`Clear this session's ${RN[role]} focus? Live suggestions will use the champion map's pool.`))return;postPool({role,[p.dataset.preset]:true})}
+});
+app.addEventListener("input",e=>{if(e.target.id!=="pfilter"||!P)return;pFilter=e.target.value;const role=curRole();document.getElementById("plist").innerHTML=pickList(role,P.session[role]||[],analyse(role,P.session[role]||[]))});
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;localStorage.setItem("tab",tab);setTabs();lastLobby="";
+  if(tab==="pool"){app.innerHTML=poolView();loadPool()}else if(lastS)render(lastS)});
+setTabs();if(tab==="pool")loadPool();
 async function tick(){try{const r=await fetch("/state",{cache:"no-store"});lastS=await r.json();render(lastS)}catch(e){document.getElementById("sub").textContent="lost connection to live_lobby.py"}}
 tick();setInterval(tick,1000);
 }

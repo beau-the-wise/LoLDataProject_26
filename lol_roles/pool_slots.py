@@ -320,6 +320,45 @@ def pool_check(rows: list[dict], avail: dict) -> None:
             print(f"  no pool champion is: {', '.join(missing)}")
 
 
+# ---------------------------------------------------------------- session pool (live champ select's Pool tab)
+def session_path(label: str) -> Path:
+    return GOLD / "players" / label / "session_pool.json"
+
+
+def long_term_pool() -> dict[str, list[str]]:
+    """lobby_pool.csv by role: the pool a new session starts from."""
+    if not POOL_CSV.exists():
+        return {r: [] for r in ROLES}
+    pool = pd.read_csv(POOL_CSV, comment="#")
+    return {r: pool.loc[pool["role"] == r, "champion"].tolist() for r in ROLES}
+
+
+def load_session(label: str) -> dict[str, list[str]]:
+    """The champions you're focusing on this session, by role; starts as a copy of lobby_pool.csv."""
+    try:
+        s = json.loads(session_path(label).read_text(encoding="utf-8"))["roles"]
+        return {r: list(s.get(r, [])) for r in ROLES}
+    except (OSError, ValueError, KeyError):
+        return long_term_pool()
+
+
+def save_session(label: str, roles: dict[str, list[str]]) -> None:
+    from datetime import datetime
+    p = session_path(label)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"updated": datetime.now().isoformat(timespec="seconds"), "roles": roles}, indent=1),
+                   encoding="utf-8")
+    tmp.replace(p)
+
+
+def load_slots() -> dict | None:
+    try:
+        return json.loads(OUT_JSON.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--label", default="me", help="player label whose champion map to read (default me)")
