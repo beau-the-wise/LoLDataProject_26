@@ -18,8 +18,19 @@ Tags are worked out fresh on every run (not stored in the CSV) and can cover mor
   vs_melee    measured: +2 win-rate pts or more when the enemy has 3+ melee (champ_map's situations)
   anti_tank   kit or build shreds tanks (hand list ANTI_TANK)
 
-Output: data/gold/pool_slots.json (slots, labels, every champion's slot and tags) for live champ select, and a
-printed check of the pool in lobby_pool.csv: champions per slot, empty slots, and tags no pool champion has.
+Availability (per champion, any role: a ban or a pick by anyone blocks it for you), from the crawl's newest
+--patches patches (solo queue):
+  ban         share of games it is banned
+  pick        share of the games it isn't banned in where someone picks it
+  unavailable ban + (1 - ban) * pick * BEFORE_YOU: the pick part counts only picks made before yours. The crawl
+              has no pick order, so BEFORE_YOU is the average (half of the other picks); live champ select can
+              swap in your real position.
+A slot's cover is the chance at least one pool champion with it (main or second slot) is available, treating
+champions as independent: 1 - product of their unavailable shares.
+
+Output: data/gold/pool_slots.json (slots, labels, every champion's slot and tags, availability) for live champ
+select, and a printed check of the pool in lobby_pool.csv: each slot's champions and cover, empty and thin slots,
+tags no pool champion has, and the pool champions most often unavailable.
 """
 from __future__ import annotations
 
@@ -29,13 +40,15 @@ from pathlib import Path
 
 import pandas as pd
 
-from .champ_map import POOL_CSV, ROLES, champ_info, is_front
-from .my_comps import GOLD
+from .champ_map import POOL_CSV, ROLES, champ_info, client_patch, is_front, patch_key
+from .my_comps import GOLD, SILVER, load_ddragon
 
 HERE = Path(__file__).resolve().parent
 SLOTS_CSV = HERE / "pool_slots.csv"
 OUT_JSON = GOLD / "pool_slots.json"
 BLIND_PCT, BLIND_MIN_GAMES, VS_MELEE_PTS = 0.60, 200, 2.0
+BEFORE_YOU = 0.5        # share of the other 9 picks made before yours, on average
+THIN_COVER = 0.85       # a slot with cover below this is "thin": it needs a backup
 
 # role -> slot key -> (label, what it does for the team)
 SLOTS = {
@@ -248,21 +261,60 @@ def tags_for(champs: pd.DataFrame, sits: pd.DataFrame, info: dict) -> dict[tuple
     return out
 
 
-def pool_check(rows: list[dict]) -> None:
+def availability(n_patches: int) -> tuple[dict[str, dict], dict]:
+    """champion name -> {ban, pick, unavailable}, from the newest n_patches crawl patches (solo queue)."""
+    picks = pd.read_parquet(SILVER / "draft_picks.parquet", columns=["match_id", "patch", "queue", "champion_id"])
+    bans = pd.read_parquet(SILVER / "draft_bans.parquet", columns=["match_id", "champion_id"])
+    picks = picks[picks["queue"].eq(420)]
+    patches = sorted(picks["patch"].unique(), key=patch_key)[-n_patches:]
+    picks = picks[picks["patch"].isin(patches)]
+    games = picks["match_id"].nunique()
+    bans = bans[bans["match_id"].isin(set(picks["match_id"]))]
+    dd = load_ddragon()
+    n_ban = bans.drop_duplicates().groupby("champion_id")["match_id"].nunique()
+    n_pick = picks.groupby("champion_id")["match_id"].nunique()
+    out = {}
+    for cid in set(n_ban.index) | set(n_pick.index):
+        name = dd.get(cid, {}).get("name")
+        if not name:
+            continue
+        ban = n_ban.get(cid, 0) / games
+        pick = n_pick.get(cid, 0) / max(games - n_ban.get(cid, 0), 1)
+        out[name] = {"ban": round(ban, 4), "pick": round(pick, 4),
+                     "unavailable": round(ban + (1 - ban) * pick * BEFORE_YOU, 4)}
+    meta = {"games": int(games), "patches": [client_patch(p) for p in patches], "before_you": BEFORE_YOU}
+    print(f"availability: {games:,} solo-queue games, patches {meta['patches'][0]}-{meta['patches'][-1]}")
+    return out, meta
+
+
+def slot_cover(champs: list[str], avail: dict) -> float:
+    miss = 1.0
+    for c in champs:
+        miss *= avail.get(c, {}).get("unavailable", 0.0)
+    return 1 - miss if champs else 0.0
+
+
+def pool_check(rows: list[dict], avail: dict) -> None:
     if not POOL_CSV.exists():
         return
     pool = pd.read_csv(POOL_CSV, comment="#")
     by = {(r["role"], r["champion"]): r for r in rows}
+    pct = lambda c: f"{avail.get(c, {}).get('unavailable', 0):.0%}"
     for role in ROLES:
         mine = [by[(role, c)] for c in pool.loc[pool["role"] == role, "champion"] if (role, c) in by]
         if not mine:
             continue
-        print(f"\n{role} pool ({len(mine)}):")
+        print(f"\n{role} pool ({len(mine)}):  slot / cover / champions (second slot in brackets, % = unavailable)")
         for key, (label, _) in SLOTS[role].items():
             main = [r["champion"] for r in mine if r["slot"] == key]
             second = [r["champion"] for r in mine if r["slot2"] == key]
-            fill = ", ".join(main + [f"({c})" for c in second]) or "-- EMPTY --"
-            print(f"  {label:26s} {fill}")
+            if not main + second:
+                print(f"  {label:26s}   --  EMPTY")
+                continue
+            cover = slot_cover(main + second, avail)
+            flag = "  THIN" if cover < THIN_COVER else ""
+            fill = ", ".join([f"{c} {pct(c)}" for c in main] + [f"({c} {pct(c)})" for c in second])
+            print(f"  {label:26s} {cover:4.0%}  {fill}{flag}")
         missing = [TAGS[t] for t in TAGS if not any(t in r["tags"] for r in mine)]
         if missing:
             print(f"  no pool champion is: {', '.join(missing)}")
@@ -272,6 +324,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--label", default="me", help="player label whose champion map to read (default me)")
     ap.add_argument("--reset", action="store_true", help="rewrite pool_slots.csv from the defaults")
+    ap.add_argument("--patches", type=int, default=4, help="newest crawl patches for ban/pick rates (default 4)")
     a = ap.parse_args()
     base = GOLD / "players" / a.label / "champ_map"
     if not (base / "champions.csv").exists():
@@ -281,14 +334,17 @@ def main() -> None:
     info = champ_info()
     slots = sync_csv(champs, info, a.reset)
     tags = tags_for(champs, sits, info)
+    avail, avail_meta = availability(a.patches)
     rows = [{"role": r.role, "champion": r.champion, "slot": r.slot, "slot2": r.slot2, "source": r.source,
              "tags": tags.get((r.role, r.champion), [])} for r in slots.itertuples()
             if (r.role, r.champion) in tags]
     OUT_JSON.write_text(json.dumps({"slots": {role: {k: {"label": v[0], "about": v[1]} for k, v in s.items()}
                                               for role, s in SLOTS.items()},
-                                    "tags": TAGS, "champions": rows}, indent=1), encoding="utf-8")
+                                    "tags": TAGS, "champions": rows, "availability": avail,
+                                    "availability_meta": avail_meta, "thin_cover": THIN_COVER},
+                                   indent=1), encoding="utf-8")
     print(f"wrote {OUT_JSON.relative_to(GOLD.parent.parent)}: {len(rows)} champion-role rows")
-    pool_check(rows)
+    pool_check(rows, avail)
 
 
 if __name__ == "__main__":

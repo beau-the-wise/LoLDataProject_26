@@ -125,8 +125,9 @@ session toggles, coverage chart and live champ select replacements build on it.
 ```powershell
 python -m lol_roles.pool_slots
 ```
-It prints each role of `lobby_pool.csv` by slot (second slots in brackets), the empty slots, and the tags no pool
-champion has. It runs after the champion map in the daily refresh and in `patch_update`.
+It prints each role of `lobby_pool.csv` by slot (second slots in brackets) with each champion's **unavailable**
+share and the slot's **cover**, flags empty slots and thin ones (cover under 85%: add a backup), and lists the tags
+no pool champion has. It runs after the champion map in the daily refresh and in `patch_update`.
 
 **Slots:**
 
@@ -140,6 +141,17 @@ champion has. It runs after the champion map in the daily refresh and in `patch_
 
 **Tags** (worked out on every run, can cover several slots): AP, AD, frontline, ranged, blind-pick safe (top 40%
 of the role's blind score, 200+ games), good vs melee-heavy teams (+2 pts or more, measured), shreds tanks (hand list).
+
+**Availability** (per champion, any role, newest `--patches` crawl patches, default 4):
+
+| Number | Meaning |
+|---|---|
+| ban | share of solo-queue games it is banned |
+| pick | share of the games it isn't banned in where someone picks it |
+| unavailable | ban + (1 − ban) × pick × 0.5: the crawl has no pick order, so half the picks count as before yours (`BEFORE_YOU`) |
+| cover (slot) | chance at least one pool champion in the slot (main or second) is available: 1 − product of their unavailable shares |
+
+Thin-slot cut: `THIN_COVER` (0.85) in `pool_slots.py`.
 
 **Change it:** edit `lol_roles\pool_slots.csv`: one row per champion and role, with `slot` (main job) and
 `slot2` (optional). Re-running keeps your rows and only adds champions new to a role (`source` = `rule` means
