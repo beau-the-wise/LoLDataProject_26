@@ -45,11 +45,17 @@ For every champion in every role with no draft at all, use the champion map (she
   has and lacks.
 - **To fill the gaps** suggests up to 3 champions for each empty or thin slot, ranked by tier, ladder win rate,
   your games on it, how many gaps it closes, and how often it's available; **+ add** puts one in.
+- **Target size** (top of the tab, per role, default 8, kept in this browser): when a role has more champions,
+  **Pool too wide** lists the ones to drop to reach it, picked one at a time so the drops together can't empty
+  a slot. It drops first what adds least: lower tier and ladder win rate, few of your games, slot cover it
+  doesn't hold up, no trait only it brings. **− remove** takes one out of the session.
 - **Click a trait** under "What the pool brings" (e.g. ✕ Shreds tanks) to list only the champions that have it,
   still grouped by slot, so you can add one and remove it again; click it again or **✕ show all** to clear.
 - **Missing extras** does the same as "To fill the gaps" for each tag no pool champion has (hover a tag for what it means). Tags are
   extras, not requirements: one that 5 or fewer champions in the role have is dimmed, and usually fine to skip.
-- **Save as my pool** writes that role's session list into `lol_roles\lobby_pool.csv`, so it becomes your
+- **Save as my pool** writes the selected role's session list (the session itself saves every click for all
+  roles); **Save all roles** does it for every role that differs from `lobby_pool.csv`, with one confirmation
+  listing each role's changes (roles with no session champions are left alone) into `lol_roles\lobby_pool.csv`, so it becomes your
   long-term pool (the starting point of the next session, and what `lobby.py` and the champion map use). It asks
   first, listing what it adds and removes. Kept champions keep their `target_share` and `style`; new ones get the
   role's average share and a style from their slot (edit the CSV to change them); the role's shares are then

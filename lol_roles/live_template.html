@@ -113,6 +113,15 @@ h2{font-size:17px;margin:0 0 6px;font-weight:800}
 .tagrow button.miss{border-color:var(--bad);color:var(--bad);background:transparent}
 .tagrow button.miss.rare{border-color:var(--line);border-style:dashed;color:var(--mute)}
 .tagrow button[aria-pressed=true]{background:var(--contour);border-color:var(--contour);color:#fff;border-style:solid}
+.wide{margin:0 0 10px;padding:8px 12px;border-radius:10px;border:1px solid var(--contour);border-left:5px solid var(--contour);background:var(--panel);font-size:14px}
+.wide.ok{border-color:var(--line);border-left-color:var(--good)}
+.wide ol{display:grid;gap:3px;margin:5px 0 0;padding:0;list-style:none}
+.wide ol li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.wide .r{color:var(--mute);font-size:12px}
+.wide .rm{font:inherit;font-size:12px;font-weight:800;border:1px solid var(--bad);color:var(--bad);background:transparent;border-radius:99px;padding:0 9px;cursor:pointer}
+.wide .rm:hover{background:var(--bad);color:#fff}
+.tsize{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.tsize input{font:inherit;font-size:13px;width:3.4em;padding:2px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .tagbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin:4px 0 0;padding:5px 9px;border-radius:8px;background:var(--band);border:1px solid var(--contour)}
 .tagbar button{font:inherit;font-size:12px;border:0;background:transparent;color:var(--contour);font-weight:800;cursor:pointer;padding:0 4px}
 .sugg{display:grid;gap:6px;margin:4px 0 0;padding:0;list-style:none}
@@ -283,6 +292,40 @@ function render(S){
 // ------------------------------------------------------------ Pool tab
 let tab=localStorage.getItem("tab")||"draft",P=null,pRole=localStorage.getItem("poolRole"),pFilter="",pTag=null;
 const TP={OP:5,S:4,A:3,B:2,C:1,D:0};
+const TARGET_DEFAULT=8;
+const targets=JSON.parse(localStorage.getItem("poolTargets")||"{}");
+const targetOf=role=>targets[role]||TARGET_DEFAULT;
+// How much each pool champion adds: cover it holds up in its slots, traits only it brings, its quality.
+// The lowest are the first to drop when the pool is wider than the target.
+function dropOrder(role,focus,A){
+  return A.mine.map(c=>{
+    const rest=focus.filter(n=>n!==c.champion);
+    let coverLoss=0;const hurts=[];
+    A.slots.forEach(s=>{
+      const names=s.main.concat(s.second);
+      if(!names.includes(c.champion))return;
+      const after=coverOf(names.filter(n=>n!==c.champion));
+      coverLoss+=s.cover-after;
+      const st=slotStatus(names.filter(n=>n!==c.champion),after).k;
+      if(st!==s.status.k&&(st==="Empty"||st==="Thin"))hurts.push(`${s.label} ${st.toLowerCase()}`);
+    });
+    const onlyTags=c.tags.filter(t=>A.tags.find(x=>x.k===t).n===1).map(t=>P.tags[t]);
+    const value=(TP[c.tier]??1)*3+(c.strength-0.5)*100+Math.min(c.my_games,30)/3+coverLoss*60+onlyTags.length*3+hurts.length*15;
+    return{...c,value,coverLoss,onlyTags,hurts};
+  }).sort((a,b)=>a.value-b.value);
+}
+function wideCard(role,focus,A){
+  const n=focus.length,tgt=targetOf(role);
+  const input=`<label class="tsize">Target size <input type="number" min="1" max="30" id="ptarget" value="${tgt}" aria-label="Target pool size for ${RN[role]}"></label>`;
+  if(!n)return"";
+  if(n<=tgt)return `<div class="wide ok">${input} <span class="r">· ${n} of ${tgt}: within your target.</span></div>`;
+  // one at a time, re-scored after each drop, so a set of drops can't empty a slot together
+  const order=[];let rest=focus.slice();
+  for(let i=0;i<n-tgt;i++){const x=dropOrder(role,rest,analyse(role,rest))[0];if(!x)break;order.push(x);rest=rest.filter(c=>c!==x.champion)}
+  return `<div class="wide"><b>Pool too wide:</b> ${n} ${RN[role]} champions, target ${tgt}. ${input}
+  <p class="hint" style="margin:3px 0 0">Comfort and mastery only pay off on champions you play a lot. Dropping these ${n-tgt} gets you to ${tgt} while losing the least (picked one at a time; removing changes only this session until you Save as my pool):</p>
+  <ol>${order.map(c=>`<li><button type="button" class="rm" data-rm="${esc(c.champion)}" aria-label="Remove ${esc(c.champion)}">− remove</button><b>${esc(c.champion)}</b> ${tierTag(c)} <span class="r">${esc(P.slots[role][c.slot].label)}${c.my_games?` · you ${c.my_wins}-${c.my_games-c.my_wins}`:" · no games of yours"}${c.coverLoss<0.01?" · its slot stays covered without it":` · slot cover −${Math.round(c.coverLoss*100)}%`}${c.onlyTags.length?" · only "+c.onlyTags.join(", ")+" in the pool":""}${c.hurts.length?" · leaves "+c.hurts.join(", "):""}</span></li>`).join("")}</ol></div>`;
+}
 const TAG_WHY={AP:"deals magic damage",AD:"deals physical damage",frontline:"tank or bruiser",ranged:"attacks from range",
   blind:"safe to pick before the enemy laner shows",vs_melee:"measured +2 pts or more when the enemy has 3+ melee",
   anti_tank:"kit or build shreds tanks"};
@@ -351,7 +394,8 @@ function poolView(){
     ${tagSug?`<h2 style="margin-top:${S.length?10:0}px">Missing extras</h2><ul class="sugg">${tagSug}</ul>`:""}
     <p class="hint">Ranked by tier, ladder win rate, your games on it, how many gaps it closes, and how often it's available.</p></div>`:"";
   const meta=P.availability_meta;
-  return `<div class="pv-head"><h2 style="margin:0">Session pool</h2>${roleSeg}<button type="button" class="btn" data-preset="save" title="Make this role's session list your long-term pool in lol_roles/lobby_pool.csv">Save as my pool</button><button type="button" class="btn" data-preset="reset" title="Back to this role's champions in lol_roles/lobby_pool.csv (your long-term pool)">Reset to lobby_pool.csv</button><button type="button" class="btn" data-preset="clear">Clear</button></div>
+  return `<div class="pv-head"><h2 style="margin:0">Session pool</h2>${roleSeg}<button type="button" class="btn" data-preset="save" title="Make this role's session list your long-term pool in lol_roles/lobby_pool.csv">Save as my pool</button><button type="button" class="btn" data-save-all="1" title="Save every role whose session list differs from lol_roles/lobby_pool.csv">Save all roles</button><button type="button" class="btn" data-preset="reset" title="Back to this role's champions in lol_roles/lobby_pool.csv (your long-term pool)">Reset to lobby_pool.csv</button><button type="button" class="btn" data-preset="clear">Clear</button></div>
+  ${wideCard(role,focus,A)}
   ${usingMap?`<p class="hint" style="font-size:14px;color:var(--ink)">No session focus for ${RN[role]}: live suggestions use the champion map's pool. Click champions below to pick this session's focus.</p>`:""}
   <div class="cols"><div><div class="card"><h2>Coverage <span style="font-weight:400;color:var(--mute);font-size:12px">${focus.length} champions</span></h2><ul class="cov">${cov}</ul>
   <p class="hint">Cover: chance at least one champion in the slot is available (not banned, not taken before your pick). Dashed line: ${Math.round(P.thin_cover*100)}%, below it a slot needs a backup. Dashed chips: second slot. %: how often that champion is unavailable${meta?` (patches ${esc(meta.patches[0])}–${esc(meta.patches[meta.patches.length-1])}, ${meta.games.toLocaleString()} games)`:""}.</p>
@@ -385,6 +429,18 @@ app.addEventListener("click",e=>{
   const role=curRole();
   const tg=e.target.closest("[data-tag]");if(tg){pTag=pTag===tg.dataset.tag?null:tg.dataset.tag;app.innerHTML=poolView();
     const L=document.getElementById("plist");if(L&&pTag&&L.getBoundingClientRect().top<0)L.scrollIntoView({block:"start"});return}
+  const sa=e.target.closest("[data-save-all]");if(sa){
+    const base=P.long_term||{},lines=[];
+    ROLE_ORDER.forEach(r=>{const cur=P.session[r]||[],b=base[r]||[];if(!cur.length)return;
+      const add=cur.filter(c=>!b.includes(c)),drop=b.filter(c=>!cur.includes(c));
+      if(add.length||drop.length)lines.push(`${RN[r]}: `+[add.length?"adds "+add.join(", "):"",drop.length?"removes "+drop.join(", "):""].filter(Boolean).join("; "))});
+    if(!lines.length){alert("Every role already matches lobby_pool.csv.");return}
+    if(!confirm(`Save these roles as your pool in lobby_pool.csv?\n\n${lines.join("\n")}\n\nKept champions keep their target share and style; new ones get the role's average share and a style from their slot; each role's shares are rescaled to add up to 1. Roles with no session champions are left alone.`))return;
+    (async()=>{try{const r=await fetch("/pool",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({save_all:true})});
+      if(!r.ok)throw new Error(r.status);const j=await r.json();
+      alert("Saved to lobby_pool.csv: "+Object.keys(j.saved||{}).map(k=>RN[k]).join(", ")+".")}catch(err){alert("Couldn't save: "+err.message+" (restart live_lobby if it was started before this button existed)")}
+      loadPool()})();return}
+  const rm=e.target.closest("[data-rm]");if(rm){postPool({role,champion:rm.dataset.rm,on:false});return}
   const tc=e.target.closest("[data-tag-clear]");if(tc){pTag=null;app.innerHTML=poolView();return}
   const r=e.target.closest("[data-prole]");if(r){pRole=r.dataset.prole;localStorage.setItem("poolRole",pRole);app.innerHTML=poolView();return}
   const t=e.target.closest("[data-tg]");if(t){postPool({role,champion:t.dataset.tg,on:t.getAttribute("aria-pressed")!=="true"});return}
@@ -404,6 +460,8 @@ app.addEventListener("click",e=>{
       if(!confirm(`Save this session's ${RN[role]} list as your pool in lobby_pool.csv?`+(add.length?`\n\nAdds: ${add.join(", ")}`:"")+(drop.length?`\nRemoves: ${drop.join(", ")}`:"")+`\n\nKept champions keep their target share and style. New ones get the average share and a style from their slot (edit the CSV to change them), and the role's shares are rescaled to add up to 1.`))return}
     postPool({role,[p.dataset.preset]:true})}
 });
+app.addEventListener("change",e=>{if(e.target.id!=="ptarget"||!P)return;const v=Math.max(1,Math.min(30,parseInt(e.target.value)||TARGET_DEFAULT));
+  targets[curRole()]=v;localStorage.setItem("poolTargets",JSON.stringify(targets));app.innerHTML=poolView()});
 app.addEventListener("input",e=>{if(e.target.id!=="pfilter"||!P)return;pFilter=e.target.value;const role=curRole();document.getElementById("plist").innerHTML=pickList(role,P.session[role]||[],analyse(role,P.session[role]||[]))});
 document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;localStorage.setItem("tab",tab);setTabs();lastLobby="";
   if(tab==="pool"){app.innerHTML=poolView();loadPool()}else if(lastS)render(lastS)});

@@ -392,6 +392,13 @@ def save_long_term(role: str, champs: list[str], slot_of: dict) -> dict:
     return {"added": [c for c in champs if c not in old.index], "removed": [c for c in old.index if c not in champs]}
 
 
+def save_all_long_term(session: dict[str, list[str]], slot_of: dict) -> dict[str, dict]:
+    """save_long_term for every role whose session list differs from lobby_pool.csv (empty roles are skipped)."""
+    base = long_term_pool()
+    return {r: save_long_term(r, champs, slot_of) for r, champs in session.items()
+            if champs and set(champs) != set(base.get(r, []))}
+
+
 def load_slots() -> dict | None:
     try:
         return json.loads(OUT_JSON.read_text(encoding="utf-8"))
