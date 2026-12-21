@@ -54,7 +54,7 @@ from pathlib import Path
 
 from .my_comps import EOG, GOLD, SILVER, classify, find_grade, load_ddragon, wilson
 from .comp_traits import IDENTITIES
-from .pool_slots import OUT_JSON as SLOTS_JSON, load_session, load_slots, long_term_pool, save_session
+from .pool_slots import OUT_JSON as SLOTS_JSON, load_session, load_slots, long_term_pool, save_long_term, save_session
 
 # Per-champion situations that came true in unseen games (leave-one-patch-out, 23k games, 26.19-26.23; slope 1 =
 # real, 0 = noise): vs_ad 1.5 (CI 1.2-1.8), ally_ad 0.45 (0.2-0.7). The rest (enemy 3+ melee/ranged, AP-heavy,
@@ -1085,7 +1085,8 @@ def main() -> None:
 
         def do_POST(self):
             """Pool tab edits: {role, champion, on} toggles one champion; {role, reset: true} goes back to
-            lobby_pool.csv for that role; {role, clear: true} empties it (the champion map's pool is used)."""
+            lobby_pool.csv for that role; {role, clear: true} empties it (the champion map's pool is used);
+            {role, save: true} writes the role's session list into lobby_pool.csv (your long-term pool)."""
             if not self.path.startswith("/pool"):
                 self.send_error(404)
                 return
@@ -1097,8 +1098,14 @@ def main() -> None:
             except (ValueError, KeyError, TypeError):
                 self.send_error(400)
                 return
+            saved = None
             with lock:
-                if req.get("reset"):
+                if req.get("save"):
+                    if not session[r]:
+                        self.send_error(400, "nothing to save")
+                        return
+                    saved = save_long_term(r, session[r], scorer.slot_of)
+                elif req.get("reset"):
                     session[r] = long_term_pool()[r]
                 elif req.get("clear"):
                     session[r] = []
@@ -1111,7 +1118,7 @@ def main() -> None:
                     session[r] = cur + [name] if req.get("on") else cur
                 save_session(a.label, session)
                 scorer.apply_session(session)
-                body = json.dumps({"session": session}).encode()
+                body = json.dumps({"session": session, "saved": saved}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Cache-Control", "no-store")

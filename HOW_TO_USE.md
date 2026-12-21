@@ -45,7 +45,18 @@ For every champion in every role with no draft at all, use the champion map (she
   has and lacks.
 - **To fill the gaps** suggests up to 3 champions for each empty or thin slot, ranked by tier, ladder win rate,
   your games on it, how many gaps it closes, and how often it's available; **+ add** puts one in.
-- **Reset to my pool** goes back to `lol_roles\lobby_pool.csv` for that role; **Clear** empties it.
+- **Click a trait** under "What the pool brings" (e.g. ✕ Shreds tanks) to list only the champions that have it,
+  still grouped by slot, so you can add one and remove it again; click it again or **✕ show all** to clear.
+- **Missing extras** does the same as "To fill the gaps" for each tag no pool champion has (hover a tag for what it means). Tags are
+  extras, not requirements: one that 5 or fewer champions in the role have is dimmed, and usually fine to skip.
+- **Save as my pool** writes that role's session list into `lol_roles\lobby_pool.csv`, so it becomes your
+  long-term pool (the starting point of the next session, and what `lobby.py` and the champion map use). It asks
+  first, listing what it adds and removes. Kept champions keep their `target_share` and `style`; new ones get the
+  role's average share and a style from their slot (edit the CSV to change them); the role's shares are then
+  rescaled to add up to 1. Comment lines and other roles are left alone. The file is in git, so a save can be undone.
+- **Reset to lobby_pool.csv** puts that role back to its rows in `lol_roles\lobby_pool.csv` (your long-term pool,
+  not a built-in default). It asks first, listing the session champions it would remove. **Clear** empties the
+  role. Champions added in the Pool tab live only in `session_pool.json` until you add them to `lobby_pool.csv`.
 - Saved to `data\gold\players\me\session_pool.json` on every click, so it survives a restart. Draft suggestions
   use it right away: the +1.5 pool bonus and the "From your pool" card follow the session list. A role with no
   session champions falls back to the champion map's pool (10+ games, or a `lobby_pool.csv` row).

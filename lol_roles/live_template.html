@@ -108,8 +108,13 @@ h2{font-size:17px;margin:0 0 6px;font-weight:800}
 .cov .who span.second{background:transparent;border-style:dashed;color:var(--mute)}
 .cov .who em{font-style:normal;color:var(--mute);font-size:11px;margin-left:4px}
 .tagrow{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 0}
-.tagrow span{font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);background:var(--band)}
-.tagrow span.miss{border-color:var(--bad);color:var(--bad);background:transparent}
+.tagrow button{font:inherit;font-size:12px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);background:var(--band);color:var(--ink);cursor:pointer}
+.tagrow button:hover{border-color:var(--contour)}
+.tagrow button.miss{border-color:var(--bad);color:var(--bad);background:transparent}
+.tagrow button.miss.rare{border-color:var(--line);border-style:dashed;color:var(--mute)}
+.tagrow button[aria-pressed=true]{background:var(--contour);border-color:var(--contour);color:#fff;border-style:solid}
+.tagbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin:4px 0 0;padding:5px 9px;border-radius:8px;background:var(--band);border:1px solid var(--contour)}
+.tagbar button{font:inherit;font-size:12px;border:0;background:transparent;color:var(--contour);font-weight:800;cursor:pointer;padding:0 4px}
 .sugg{display:grid;gap:6px;margin:4px 0 0;padding:0;list-style:none}
 .sugg>li{font-size:14px}
 .sugg ol{display:grid;gap:3px;margin:3px 0 0;padding:0 0 0 12px;list-style:none}
@@ -276,8 +281,11 @@ function render(S){
   <h2 style="margin-top:8px">Bans</h2><p class="hint" style="font-size:14px;color:var(--ink)">${d.bans.map(esc).join(", ")||"none yet"}</p></div></div></div>`;
 }
 // ------------------------------------------------------------ Pool tab
-let tab=localStorage.getItem("tab")||"draft",P=null,pRole=localStorage.getItem("poolRole"),pFilter="";
+let tab=localStorage.getItem("tab")||"draft",P=null,pRole=localStorage.getItem("poolRole"),pFilter="",pTag=null;
 const TP={OP:5,S:4,A:3,B:2,C:1,D:0};
+const TAG_WHY={AP:"deals magic damage",AD:"deals physical damage",frontline:"tank or bruiser",ranged:"attacks from range",
+  blind:"safe to pick before the enemy laner shows",vs_melee:"measured +2 pts or more when the enemy has 3+ melee",
+  anti_tank:"kit or build shreds tanks"};
 const ROLE_ORDER=["TOP","JUNGLE","MIDDLE","BOTTOM","UTILITY"];
 function setTabs(){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tab===tab))}
 const unav=n=>(P.availability[n]||{}).unavailable||0;
@@ -310,6 +318,18 @@ function suggestions(role,focus,A){
     return{slot:s,cands};
   });
 }
+function tagSuggestions(focus,A){
+  const gapKeys=A.slots.filter(s=>s.status.k==="Empty"||s.status.k==="Thin").map(s=>s.k);
+  return A.tags.filter(t=>!t.n).map(t=>{
+    const all=A.champs.filter(c=>c.tags.includes(t.k));
+    const cands=all.filter(c=>!focus.includes(c.champion)).map(c=>{
+      const fillsGap=gapKeys.includes(c.slot)||gapKeys.includes(c.slot2);
+      const score=(TP[c.tier]??1)*3+(c.strength-0.5)*100+Math.min(c.my_games,20)/4+(fillsGap?4:0)-unav(c.champion)*10;
+      return{...c,score,fillsGap};
+    }).sort((a,b)=>b.score-a.score).slice(0,3);
+    return{tag:t,cands,inRole:all.length};
+  });
+}
 function poolView(){
   if(!P)return'<div class="status">Loading pool…</div>';
   if(P.error)return`<div class="status">${esc(P.error)}</div>`;
@@ -321,12 +341,17 @@ function poolView(){
     <span class="meter" role="img" aria-label="${esc(s.label)} cover ${Math.round(s.cover*100)}%"><i style="width:${s.cover*100}%"></i><b style="left:${P.thin_cover*100}%"></b></span>
     <span class="pct">${s.main.length+s.second.length?Math.round(s.cover*100)+"%":"—"}</span><span class="st">${s.status.k==="Empty"?"✕ ":s.status.k==="Thin"?"! ":"✓ "}${s.status.k}</span>
     <span class="who">${s.main.map(n=>`<span title="unavailable ${Math.round(unav(n)*100)}% of drafts">${esc(n)}<em>${Math.round(unav(n)*100)}%</em></span>`).join("")}${s.second.map(n=>`<span class="second" title="second slot · unavailable ${Math.round(unav(n)*100)}%">${esc(n)}<em>${Math.round(unav(n)*100)}%</em></span>`).join("")}${!s.main.length&&!s.second.length?'<span class="second">nobody</span>':""}</span></li>`).join("");
-  const tagRow=`<div class="tagrow">${A.tags.map(t=>`<span class="${t.n?"":"miss"}">${t.n?"✓":"✕"} ${esc(t.l)}${t.n?` · ${t.n}`:""}</span>`).join("")}</div>`;
+  const TS=tagSuggestions(focus,A);
+  const rare=k=>{const x=TS.find(g=>g.tag.k===k);return x&&x.inRole<=5};
+  const tagRow=`<div class="tagrow">${A.tags.map(t=>`<button type="button" data-tag="${t.k}" aria-pressed="${pTag===t.k}" class="${t.n?"":rare(t.k)?"miss rare":"miss"}" title="${esc(TAG_WHY[t.k]||"")} · click to list the ${RN[role]} champions that have it">${t.n?"✓":"✕"} ${esc(t.l)}${t.n?` · ${t.n}`:""}</button>`).join("")}</div>
+  <p class="hint">Click a trait to list only the champions that have it (on the right).${A.tags.some(t=>!t.n)?` ✕ = no pool champion has it; see <b>Missing extras</b> below. These are extras, not requirements: a dimmed one is rare in ${RN[role]} (5 or fewer champions), so it's usually fine to skip.`:""}</p>`;
   const S=suggestions(role,focus,A).filter(g=>g.cands.length);
-  const sug=S.length?`<div class="card"><h2>To fill the gaps</h2><ul class="sugg">${S.map(g=>`<li><b>${esc(g.slot.label)}</b> <span class="r">${g.slot.status.k.toLowerCase()}</span><ol>${g.cands.map(c=>`<li><button type="button" class="add" data-add="${esc(c.champion)}" aria-label="Add ${esc(c.champion)}">+ add</button><b>${esc(c.champion)}</b> ${tierTag(c)} <span class="r">${Math.round(unav(c.champion)*100)}% unavailable${c.my_games?` · you ${c.my_wins}-${c.my_games-c.my_wins}`:""}${c.brings.length?" · adds "+c.brings.map(t=>P.tags[t]).join(", "):""}${c.closes>1?` · fills ${c.closes} gaps`:""}</span></li>`).join("")}</ol></li>`).join("")}</ul>
+  const tagSug=TS.filter(g=>g.cands.length).map(g=>`<li><b>${esc(g.tag.l)}</b> <span class="r">${esc(TAG_WHY[g.tag.k]||"")} · ${g.inRole} ${RN[role]} champion${g.inRole===1?" has":"s have"} it</span><ol>${g.cands.map(c=>`<li><button type="button" class="add" data-add="${esc(c.champion)}" aria-label="Add ${esc(c.champion)}">+ add</button><b>${esc(c.champion)}</b> ${tierTag(c)} <span class="r">${esc(P.slots[role][c.slot].label)} · ${Math.round(unav(c.champion)*100)}% unavailable${c.my_games?` · you ${c.my_wins}-${c.my_games-c.my_wins}`:""}${c.fillsGap?" · also fills a gap":""}</span></li>`).join("")}</ol></li>`).join("");
+  const sug=S.length||tagSug?`<div class="card">${S.length?`<h2>To fill the gaps</h2><ul class="sugg">${S.map(g=>`<li><b>${esc(g.slot.label)}</b> <span class="r">${g.slot.status.k.toLowerCase()}</span><ol>${g.cands.map(c=>`<li><button type="button" class="add" data-add="${esc(c.champion)}" aria-label="Add ${esc(c.champion)}">+ add</button><b>${esc(c.champion)}</b> ${tierTag(c)} <span class="r">${Math.round(unav(c.champion)*100)}% unavailable${c.my_games?` · you ${c.my_wins}-${c.my_games-c.my_wins}`:""}${c.brings.length?" · adds "+c.brings.map(t=>P.tags[t]).join(", "):""}${c.closes>1?` · fills ${c.closes} gaps`:""}</span></li>`).join("")}</ol></li>`).join("")}</ul>`:""}
+    ${tagSug?`<h2 style="margin-top:${S.length?10:0}px">Missing extras</h2><ul class="sugg">${tagSug}</ul>`:""}
     <p class="hint">Ranked by tier, ladder win rate, your games on it, how many gaps it closes, and how often it's available.</p></div>`:"";
   const meta=P.availability_meta;
-  return `<div class="pv-head"><h2 style="margin:0">Session pool</h2>${roleSeg}<button type="button" class="btn" data-preset="reset">Reset to my pool</button><button type="button" class="btn" data-preset="clear">Clear</button></div>
+  return `<div class="pv-head"><h2 style="margin:0">Session pool</h2>${roleSeg}<button type="button" class="btn" data-preset="save" title="Make this role's session list your long-term pool in lol_roles/lobby_pool.csv">Save as my pool</button><button type="button" class="btn" data-preset="reset" title="Back to this role's champions in lol_roles/lobby_pool.csv (your long-term pool)">Reset to lobby_pool.csv</button><button type="button" class="btn" data-preset="clear">Clear</button></div>
   ${usingMap?`<p class="hint" style="font-size:14px;color:var(--ink)">No session focus for ${RN[role]}: live suggestions use the champion map's pool. Click champions below to pick this session's focus.</p>`:""}
   <div class="cols"><div><div class="card"><h2>Coverage <span style="font-weight:400;color:var(--mute);font-size:12px">${focus.length} champions</span></h2><ul class="cov">${cov}</ul>
   <p class="hint">Cover: chance at least one champion in the slot is available (not banned, not taken before your pick). Dashed line: ${Math.round(P.thin_cover*100)}%, below it a slot needs a backup. Dashed chips: second slot. %: how often that champion is unavailable${meta?` (patches ${esc(meta.patches[0])}–${esc(meta.patches[meta.patches.length-1])}, ${meta.games.toLocaleString()} games)`:""}.</p>
@@ -336,16 +361,19 @@ function poolView(){
 }
 function pickList(role,focus,A){
   const q=pFilter.trim().toLowerCase();
-  return `<div class="pick-grid">${A.slots.map(s=>{
-    const list=A.champs.filter(c=>c.slot===s.k&&(!q||c.champion.toLowerCase().includes(q))).sort((a,b)=>(TP[b.tier]??1)-(TP[a.tier]??1)||b.strength-a.strength);
+  const bar=pTag?`<div class="tagbar">Showing ${esc(P.tags[pTag])} only: ${A.champs.filter(c=>c.tags.includes(pTag)).length} ${RN[role]} champions <button type="button" data-tag-clear="1" aria-label="Show all champions">✕ show all</button></div>`:"";
+  const groups=A.slots.map(s=>{
+    const list=A.champs.filter(c=>c.slot===s.k&&(!q||c.champion.toLowerCase().includes(q))&&(!pTag||c.tags.includes(pTag))).sort((a,b)=>(TP[b.tier]??1)-(TP[a.tier]??1)||b.strength-a.strength);
     if(!list.length)return"";
-    return `<div><h3>${esc(s.label)}</h3><ul>${list.map(c=>`<li><button type="button" class="tg" data-tg="${esc(c.champion)}" aria-pressed="${focus.includes(c.champion)}" title="${esc(c.tags.map(t=>P.tags[t]).join(" · "))}${c.slot2?" · second slot: "+esc(P.slots[role][c.slot2].label):""}"><span>${esc(c.champion)}${c.my_games?` <small>you ${c.my_wins}-${c.my_games-c.my_wins}</small>`:""}</span><span class="u">${Math.round(unav(c.champion)*100)}%</span>${tierTag(c)}</button></li>`).join("")}</ul></div>`}).join("")}</div>`;
+    return `<div><h3>${esc(s.label)}</h3><ul>${list.map(c=>`<li><button type="button" class="tg" data-tg="${esc(c.champion)}" aria-pressed="${focus.includes(c.champion)}" title="${esc(c.tags.map(t=>P.tags[t]).join(" · "))}${c.slot2?" · second slot: "+esc(P.slots[role][c.slot2].label):""}"><span>${esc(c.champion)}${c.my_games?` <small>you ${c.my_wins}-${c.my_games-c.my_wins}</small>`:""}</span><span class="u">${Math.round(unav(c.champion)*100)}%</span>${tierTag(c)}</button></li>`).join("")}</ul></div>`}).join("");
+  return bar+(groups?`<div class="pick-grid">${groups}</div>`:'<p class="hint">No champions match.</p>');
 }
 function curRole(){return pRole&&P&&P.roles[pRole]?pRole:(P&&P.role&&P.roles[P.role]?P.role:"TOP")}
 async function loadPool(){try{P=await (await fetch("/pool",{cache:"no-store"})).json()}catch(e){P={error:"Couldn't load the pool from live_lobby.py"}}if(tab==="pool")app.innerHTML=poolView()}
 async function postPool(body){
   try{const r=await fetch("/pool",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    if(!r.ok)throw new Error(r.status);P.session=(await r.json()).session}catch(e){alert("Couldn't save the pool change: "+e.message)}
+    if(!r.ok)throw new Error(r.status);const j=await r.json();P.session=j.session;
+    if(j.saved)alert(`Saved to lobby_pool.csv.`+(j.saved.added.length?` Added: ${j.saved.added.join(", ")}.`:"")+(j.saved.removed.length?` Removed: ${j.saved.removed.join(", ")}.`:""))}catch(e){alert("Couldn't save the pool change: "+e.message)}
   if(tab==="pool")app.innerHTML=poolView();
   loadPool();   // the game plan is worked out on the server
 }
@@ -355,10 +383,26 @@ app.addEventListener("click",e=>{
   const m=e.target.closest("[data-mode]");if(m){planMode=m.dataset.mode;localStorage.setItem("planMode",planMode);lastLobby="";if(lastS)render(lastS);return}
   if(!P||P.error)return;
   const role=curRole();
+  const tg=e.target.closest("[data-tag]");if(tg){pTag=pTag===tg.dataset.tag?null:tg.dataset.tag;app.innerHTML=poolView();
+    const L=document.getElementById("plist");if(L&&pTag&&L.getBoundingClientRect().top<0)L.scrollIntoView({block:"start"});return}
+  const tc=e.target.closest("[data-tag-clear]");if(tc){pTag=null;app.innerHTML=poolView();return}
   const r=e.target.closest("[data-prole]");if(r){pRole=r.dataset.prole;localStorage.setItem("poolRole",pRole);app.innerHTML=poolView();return}
   const t=e.target.closest("[data-tg]");if(t){postPool({role,champion:t.dataset.tg,on:t.getAttribute("aria-pressed")!=="true"});return}
   const a=e.target.closest("[data-add]");if(a){postPool({role,champion:a.dataset.add,on:true});return}
-  const p=e.target.closest("[data-preset]");if(p){if(p.dataset.preset==="clear"&&!confirm(`Clear this session's ${RN[role]} focus? Live suggestions will use the champion map's pool.`))return;postPool({role,[p.dataset.preset]:true})}
+  const p=e.target.closest("[data-preset]");if(p){
+    if(p.dataset.preset==="clear"&&!confirm(`Clear this session's ${RN[role]} focus? Live suggestions will use the champion map's pool.`))return;
+    if(p.dataset.preset==="reset"){
+      const base=(P.long_term||{})[role]||[],cur=P.session[role]||[];
+      const drop=cur.filter(c=>!base.includes(c)),add=base.filter(c=>!cur.includes(c));
+      if(!drop.length&&!add.length){alert(`${RN[role]} already matches your pool in lobby_pool.csv.`);return}
+      if(!confirm(`Go back to your ${RN[role]} pool from lobby_pool.csv?`+(drop.length?`\n\nRemoves: ${drop.join(", ")}`:"")+(add.length?`\nAdds back: ${add.join(", ")}`:"")))return}
+    if(p.dataset.preset==="save"){
+      const base=(P.long_term||{})[role]||[],cur=P.session[role]||[];
+      const add=cur.filter(c=>!base.includes(c)),drop=base.filter(c=>!cur.includes(c));
+      if(!cur.length){alert(`No ${RN[role]} champions in this session to save.`);return}
+      if(!add.length&&!drop.length){alert(`${RN[role]} already matches lobby_pool.csv.`);return}
+      if(!confirm(`Save this session's ${RN[role]} list as your pool in lobby_pool.csv?`+(add.length?`\n\nAdds: ${add.join(", ")}`:"")+(drop.length?`\nRemoves: ${drop.join(", ")}`:"")+`\n\nKept champions keep their target share and style. New ones get the average share and a style from their slot (edit the CSV to change them), and the role's shares are rescaled to add up to 1.`))return}
+    postPool({role,[p.dataset.preset]:true})}
 });
 app.addEventListener("input",e=>{if(e.target.id!=="pfilter"||!P)return;pFilter=e.target.value;const role=curRole();document.getElementById("plist").innerHTML=pickList(role,P.session[role]||[],analyse(role,P.session[role]||[]))});
 document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;localStorage.setItem("tab",tab);setTabs();lastLobby="";

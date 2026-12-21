@@ -352,6 +352,46 @@ def save_session(label: str, roles: dict[str, list[str]]) -> None:
     tmp.replace(p)
 
 
+# Style for a new lobby_pool.csv row, from its slot (lobby.py's styles; edit the CSV if it's off).
+SLOT_STYLE = {"tank": "Peel tank", "peel": "Peel tank", "engage": "Engage", "roam": "Engage", "enchanter": "Enchanter",
+              "carry": "Hypercarry", "bully": "Lane bully", "side": "Lane bully", "gank": "Lane bully",
+              "assassin": "Lane bully", "ranged": "Ranged", "utility": "Utility", "control": "Utility",
+              "mage": "Utility", "damage": "Utility"}
+
+
+def save_long_term(role: str, champs: list[str], slot_of: dict) -> dict:
+    """Write one role's session list into lobby_pool.csv. Kept champions keep their target_share and style, new
+    ones get the role's average share and a style from their slot, then the role's shares are scaled to sum to 1.
+    Comment lines and other roles are left as they are."""
+    lines = POOL_CSV.read_text(encoding="utf-8").splitlines() if POOL_CSV.exists() else []
+    head = [ln for ln in lines if ln.startswith("#")]
+    pool = (pd.read_csv(POOL_CSV, comment="#", dtype={"target_share": float}) if POOL_CSV.exists()
+            else pd.DataFrame(columns=["role", "champion", "target_share", "style"]))
+    old = pool[pool["role"] == role].set_index("champion")
+    avg = float(old["target_share"].mean()) if len(old) else 1.0 / max(len(champs), 1)
+    rows = []
+    for c in champs:
+        if c in old.index:
+            rows.append({"role": role, "champion": c, "target_share": float(old.at[c, "target_share"]),
+                         "style": old.at[c, "style"]})
+        else:
+            slot = slot_of.get((role, c), {}).get("slot", "")
+            rows.append({"role": role, "champion": c, "target_share": avg, "style": SLOT_STYLE.get(slot, "Utility")})
+    total = sum(r["target_share"] for r in rows) or 1.0
+    for r in rows:
+        r["target_share"] = round(r["target_share"] / total, 3)
+    new = pd.DataFrame(rows, columns=["role", "champion", "target_share", "style"])
+    at = pool.index[pool["role"] == role]
+    cut = int(at[0]) if len(at) else len(pool)
+    rest = pool[pool["role"] != role]
+    out = pd.concat([rest[rest.index < cut], new, rest[rest.index > cut]], ignore_index=True)
+    text = "\n".join(head) + ("\n" if head else "") + out.to_csv(index=False, lineterminator="\n")
+    tmp = POOL_CSV.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(POOL_CSV)
+    return {"added": [c for c in champs if c not in old.index], "removed": [c for c in old.index if c not in champs]}
+
+
 def load_slots() -> dict | None:
     try:
         return json.loads(OUT_JSON.read_text(encoding="utf-8"))
