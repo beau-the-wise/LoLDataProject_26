@@ -323,7 +323,7 @@ function wideCard(role,focus,A){
   const order=[];let rest=focus.slice();
   for(let i=0;i<n-tgt;i++){const x=dropOrder(role,rest,analyse(role,rest))[0];if(!x)break;order.push(x);rest=rest.filter(c=>c!==x.champion)}
   return `<div class="wide"><b>Pool too wide:</b> ${n} ${RN[role]} champions, target ${tgt}. ${input}
-  <p class="hint" style="margin:3px 0 0">Comfort and mastery only pay off on champions you play a lot. Dropping these ${n-tgt} gets you to ${tgt} while losing the least (picked one at a time; removing changes only this session until you Save as my pool):</p>
+  <p class="hint" style="margin:3px 0 0">Comfort and mastery only pay off on champions you play a lot. Dropping these ${n-tgt} gets you to ${tgt} while losing the least (picked one at a time; removing changes only this session until you Save all roles):</p>
   <ol>${order.map(c=>`<li><button type="button" class="rm" data-rm="${esc(c.champion)}" aria-label="Remove ${esc(c.champion)}">− remove</button><b>${esc(c.champion)}</b> ${tierTag(c)} <span class="r">${esc(P.slots[role][c.slot].label)}${c.my_games?` · you ${c.my_wins}-${c.my_games-c.my_wins}`:" · no games of yours"}${c.coverLoss<0.01?" · its slot stays covered without it":` · slot cover −${Math.round(c.coverLoss*100)}%`}${c.onlyTags.length?" · only "+c.onlyTags.join(", ")+" in the pool":""}${c.hurts.length?" · leaves "+c.hurts.join(", "):""}</span></li>`).join("")}</ol></div>`;
 }
 const TAG_WHY={AP:"deals magic damage",AD:"deals physical damage",frontline:"tank or bruiser",ranged:"attacks from range",
@@ -394,7 +394,7 @@ function poolView(){
     ${tagSug?`<h2 style="margin-top:${S.length?10:0}px">Missing extras</h2><ul class="sugg">${tagSug}</ul>`:""}
     <p class="hint">Ranked by tier, ladder win rate, your games on it, how many gaps it closes, and how often it's available.</p></div>`:"";
   const meta=P.availability_meta;
-  return `<div class="pv-head"><h2 style="margin:0">Session pool</h2>${roleSeg}<button type="button" class="btn" data-preset="save" title="Make this role's session list your long-term pool in lol_roles/lobby_pool.csv">Save as my pool</button><button type="button" class="btn" data-save-all="1" title="Save every role whose session list differs from lol_roles/lobby_pool.csv">Save all roles</button><button type="button" class="btn" data-preset="reset" title="Back to this role's champions in lol_roles/lobby_pool.csv (your long-term pool)">Reset to lobby_pool.csv</button><button type="button" class="btn" data-preset="clear">Clear</button></div>
+  return `<div class="pv-head"><h2 style="margin:0">Session pool</h2>${roleSeg}<button type="button" class="btn" data-save-all="1" title="Save every role whose session list differs from lol_roles/lobby_pool.csv">Save all roles</button><button type="button" class="btn" data-preset="reset" title="Back to this role's champions in lol_roles/lobby_pool.csv (your long-term pool)">Reset to lobby_pool.csv</button><button type="button" class="btn" data-preset="clear">Clear</button></div>
   ${wideCard(role,focus,A)}
   ${usingMap?`<p class="hint" style="font-size:14px;color:var(--ink)">No session focus for ${RN[role]}: live suggestions use the champion map's pool. Click champions below to pick this session's focus.</p>`:""}
   <div class="cols"><div><div class="card"><h2>Coverage <span style="font-weight:400;color:var(--mute);font-size:12px">${focus.length} champions</span></h2><ul class="cov">${cov}</ul>
@@ -452,12 +452,6 @@ app.addEventListener("click",e=>{
       const drop=cur.filter(c=>!base.includes(c)),add=base.filter(c=>!cur.includes(c));
       if(!drop.length&&!add.length){alert(`${RN[role]} already matches your pool in lobby_pool.csv.`);return}
       if(!confirm(`Go back to your ${RN[role]} pool from lobby_pool.csv?`+(drop.length?`\n\nRemoves: ${drop.join(", ")}`:"")+(add.length?`\nAdds back: ${add.join(", ")}`:"")))return}
-    if(p.dataset.preset==="save"){
-      const base=(P.long_term||{})[role]||[],cur=P.session[role]||[];
-      const add=cur.filter(c=>!base.includes(c)),drop=base.filter(c=>!cur.includes(c));
-      if(!cur.length){alert(`No ${RN[role]} champions in this session to save.`);return}
-      if(!add.length&&!drop.length){alert(`${RN[role]} already matches lobby_pool.csv.`);return}
-      if(!confirm(`Save this session's ${RN[role]} list as your pool in lobby_pool.csv?`+(add.length?`\n\nAdds: ${add.join(", ")}`:"")+(drop.length?`\nRemoves: ${drop.join(", ")}`:"")+`\n\nKept champions keep their target share and style. New ones get the average share and a style from their slot (edit the CSV to change them), and the role's shares are rescaled to add up to 1.`))return}
     postPool({role,[p.dataset.preset]:true})}
 });
 app.addEventListener("change",e=>{if(e.target.id!=="ptarget"||!P)return;const v=Math.max(1,Math.min(30,parseInt(e.target.value)||TARGET_DEFAULT));

@@ -53,13 +53,13 @@ For every champion in every role with no draft at all, use the champion map (she
   still grouped by slot, so you can add one and remove it again; click it again or **✕ show all** to clear.
 - **Missing extras** does the same as "To fill the gaps" for each tag no pool champion has (hover a tag for what it means). Tags are
   extras, not requirements: one that 5 or fewer champions in the role have is dimmed, and usually fine to skip.
-- **Save as my pool** writes the selected role's session list (the session itself saves every click for all
-  roles); **Save all roles** does it for every role that differs from `lobby_pool.csv`, with one confirmation
-  listing each role's changes (roles with no session champions are left alone) into `lol_roles\lobby_pool.csv`, so it becomes your
-  long-term pool (the starting point of the next session, and what `lobby.py` and the champion map use). It asks
-  first, listing what it adds and removes. Kept champions keep their `target_share` and `style`; new ones get the
-  role's average share and a style from their slot (edit the CSV to change them); the role's shares are then
-  rescaled to add up to 1. Comment lines and other roles are left alone. The file is in git, so a save can be undone.
+- **Save all roles** writes every role whose session list differs from `lol_roles\lobby_pool.csv` into that
+  file, so it becomes your long-term pool (the starting point of the next session, and what `lobby.py` and the
+  champion map use). Switch roles freely first: the session itself saves every click, for all roles. It asks
+  once, listing each role's adds and removes; roles with no session champions are left alone. Kept champions keep
+  their `target_share` and `style`; new ones get the role's average share and a style from their slot (edit the
+  CSV to change them); each role's shares are then rescaled to add up to 1. Comment lines are kept. The file is
+  in git, so a save can be undone.
 - **Reset to lobby_pool.csv** puts that role back to its rows in `lol_roles\lobby_pool.csv` (your long-term pool,
   not a built-in default). It asks first, listing the session champions it would remove. **Clear** empties the
   role. Champions added in the Pool tab live only in `session_pool.json` until you add them to `lobby_pool.csv`.
