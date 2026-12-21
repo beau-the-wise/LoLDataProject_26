@@ -45,7 +45,7 @@
 0. **Run the pilot** ([pilot/README.md](pilot/README.md)): send the offer to 3–5 teams, post the findings piece,
    and decide go / no-go on a paid version after 4 weeks or 5 teams. Apply for a Riot personal/production key early.
 1. Play a few games with the new team-mix scoring (2026-12-20) and note where it still disagrees with your read.
-   Open: should live champ select suggest pool champions only?
+   Pool only vs all: now a switch in live champ select (All / Pool only).
 2. Each patch: add SkillCapped's tiers to `lol_roles/skillcapped_tiers.csv`, then run
    `python -m lol_roles.patch_update --riot-id "Beau the Wise#NA1"` (crawl, my games, map, rubric).
    Season 17 (27.1) brings new items and runes, so expect big tier shifts.
@@ -54,8 +54,10 @@
    rate, pick rate, unavailable at an average draft position) and each slot's cover, from the crawl (26.20-26.23 for
    now; 26.24 after the weekly crawl, so Kayle's ban rate, 2.5% before her OP patch, will rise). Phases 3–4 done: a
    Pool tab in live champ select (session toggles saved to `session_pool.json`, coverage chart, gap suggestions with
-   + add); the session list is your pool for live scoring. Next: 5) starting preferences, 6) replacements from the
-   same slot when a pick is banned/taken, and from the slot the team needs.
+   + add); the session list is your pool for live scoring. Phases 5–6 done: a game plan
+   (starting order + main/backup per slot) in the Pool tab and the lobby screen; in the draft, same-slot
+   replacements when a pool champion is banned or taken, which pool champions bring what the team needs, and an
+   All / Pool only switch. Next: play with it and tune `UNAVAIL_W`, the 85% thin cut and the slot lists.
    Current gaps: Top has no tank and a thin counterpick slot (Teemo alone, 21% unavailable), Jungle no assassin,
    Mid no scaling carry or lane bully, Bot no mage.
 4. Possible later work (not started): move to Microsoft Fabric. The data is already laid out for a
@@ -133,12 +135,11 @@ original observations.
   on AD-heavy teams AD champs lose about 1.9). With 2 AP teammates nothing happens at all.
 - **Comfort picks over meta picks.** Garen is strong but you fed against him; Warwick felt off. Plan: watch a
   SkillCapped tier video, then put the picks you're comfortable with in `lol_roles/lobby_pool.csv` (TOP) and
-  their tiers in `lol_roles/skillcapped_tiers.csv`. Open question: should live champ select suggest pool
-  champions only (or hide non-pool ones like Warwick)?
+  their tiers in `lol_roles/skillcapped_tiers.csv`. Answered 2026-12-20: live champ select has an
+  All / Pool only switch, and the Pool tab sets the session pool.
 
 ## Open decisions
 - `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04) is committed as of 2026-12-20.
-- Live champ select: suggest pool champions only, or keep showing others (like Warwick) lower down?
 
 ## How to run (PowerShell, project root)
 ```powershell

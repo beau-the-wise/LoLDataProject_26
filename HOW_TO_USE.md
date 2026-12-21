@@ -50,6 +50,20 @@ For every champion in every role with no draft at all, use the champion map (she
   use it right away: the +1.5 pool bonus and the "From your pool" card follow the session list. A role with no
   session champions falls back to the champion map's pool (10+ games, or a `lobby_pool.csv` row).
 
+**Game plan** (in the Pool tab, and at the top of the lobby screen for your queued role): your session pool in
+starting order, with "Start with …" on top. The order uses tier and ladder win rate, blind-pick safety (as if you
+pick first), mastery and your record, minus 10 points per share of drafts the champion is banned or taken before
+you (`UNAVAIL_W`). "If it's banned or taken" lists each slot's main pick, then its backups.
+
+**During the draft** (Draft tab):
+- **All / Pool only** above "Pick now": Pool only lists just your pool champions (it falls back to all when none
+  are left). Each row shows the champion's slot.
+- **From your pool** shows replacements when a pool champion is banned or taken: the best pick left in the same
+  slot, from your pool when there is one (e.g. "Teemo banned → Jayce · Ranged / counterpick").
+- It also shows which pool champions bring what the team needs: AP or AD damage, a frontline, something good vs a
+  melee-heavy enemy, or a tank shredder vs 2+ enemy tanks. This is display only: the team-mix and situation
+  scores already count these.
+
 **Other options:** `--role bottom` for blind/normal games (no assigned role), `--port 8833`, `--lockfile <path>` if League
 isn't in `C:\Riot Games\League of Legends`, `--label me`.
 

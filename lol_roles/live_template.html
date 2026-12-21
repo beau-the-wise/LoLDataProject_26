@@ -127,6 +127,18 @@ h2{font-size:17px;margin:0 0 6px;font-weight:800}
 .tg .u{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
 .tg small{opacity:.75;font-size:11px}
 .filter{font:inherit;font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:12em}
+.gp-first{font-size:15px;margin:0 0 6px}.gp-first b{font-size:20px}
+.gp-order{display:grid;gap:3px;margin:0 0 8px;padding:0;list-style:none;counter-reset:gp}
+.gp-order li{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:14px;counter-increment:gp}
+.gp-order li::before{content:counter(gp);font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums}
+.gp-order .r,.gp-slots .r{color:var(--mute);font-size:12px}
+.gp-slots{display:grid;gap:2px;margin:0;padding:0;list-style:none;font-size:13px}
+.gp-slots li{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:8px}
+.gp-slots .none{color:var(--bad)}
+.repl{display:grid;gap:3px;margin:0 0 8px;padding:0;list-style:none;font-size:14px}
+.repl li{padding:4px 8px;border-radius:7px;border:1px solid var(--line);border-left:4px solid var(--contour);background:var(--band)}
+.repl .r{color:var(--mute);font-size:12px}
+.slt{font-size:11px;color:var(--mute);margin-left:4px}
 .compline{font-size:14px;margin:0 0 10px;padding:6px 10px;border-radius:8px;background:var(--band);border:1px solid var(--line)}
 </style>
 </head>
@@ -168,7 +180,7 @@ function teamPlanCard(P,locked){
   <p class="hint" style="font-size:14px;color:var(--ink)">${head}</p><ul class="team">${li}</ul>${fit}
   <p class="hint">Points: how much ladder teams' win rate moves with one more champion of that plan (rare counts trusted less). Teamfight keeps paying (3 on a team: 51.7%, 4: 54.6%); dive turns bad at 4, poke at 3.</p></div>`;
 }
-function rows(list,max){return `<ul class="rows">${list.map(x=>`<li><span><b>${esc(x.champion)}</b> ${x.pool?'<span class="pool">pool</span>':""}</span><span class="bar"><i style="width:${Math.max(4,Math.min(100,(x.score/max)*100))}%"></i></span>${tierTag(x)}</li>`).join("")}</ul>`}
+function rows(list,max){return `<ul class="rows">${list.map(x=>`<li><span><b>${esc(x.champion)}</b> ${x.pool?'<span class="pool">pool</span>':""}${x.slot_label?`<span class="slt">${esc(x.slot_label)}</span>`:""}</span><span class="bar"><i style="width:${Math.max(4,Math.min(100,(x.score/max)*100))}%"></i></span>${tierTag(x)}</li>`).join("")}</ul>`}
 const LR={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support",FILL:"Fill",UNSELECTED:"not set","":"not set"};
 const pc=x=>Math.round(x*100)+"%";
 const RNAMES=["Top","Jungle","Mid","Bot","Support"];
@@ -202,6 +214,26 @@ function planCard(P){
   <ul class="roles">${roleRows}</ul>
   <p class="hint">${how} Your own games then move each role towards your record. Ranked out of ${M.of} queue choices.</p></div>`;
 }
+function gamePlanCard(G,title){
+  if(!G)return"";
+  if(!G.order.length)return `<div class="card" style="max-width:560px"><h2>${esc(title)}</h2><p class="hint">No pool champions for ${RN[G.role]} yet: pick some in the Pool tab.</p></div>`;
+  const pc_=x=>Math.round(x*100)+"%";
+  const first=G.order[0];
+  return `<div class="card" style="max-width:560px"><h2>${esc(title)}</h2>
+  <p class="gp-first">Start with <b>${esc(first.champion)}</b> ${tierTag(first)} <span class="r" style="color:var(--mute);font-size:12px">${esc(first.slot_label||"")}</span></p>
+  <ol class="gp-order">${G.order.map(o=>`<li><span><b>${esc(o.champion)}</b> <span class="r">${esc(o.slot_label||"")} · ${o.why.map(esc).join(" · ")}</span></span>${tierTag(o)}</li>`).join("")}</ol>
+  <h2 style="font-size:14px">If it's banned or taken</h2>
+  <ul class="gp-slots">${G.slots.map(s=>`<li><span class="r">${esc(s.label)}</span><span>${s.main?`<b>${esc(s.main)}</b>${s.backup.length?` <span class="r">then</span> ${s.backup.map(esc).join(", ")}`:' <span class="r">· no backup</span>'}`:'<span class="none">nobody</span>'}</span></li>`).join("")}</ul>
+  <p class="hint">Order: tier and ladder win rate, blind-pick safety (as if you pick first), mastery, your record, minus how often it's banned or taken before you. Each slot lists its main pick, then backups from the same slot.</p></div>`;
+}
+function poolExtras(d){
+  const R=d.replacements||[],N=d.pool_needs||[];
+  if(!R.length&&!N.length)return"";
+  const r=R.length?`<ul class="repl">${R.map(x=>`<li><b>${esc(x.lost)}</b> <span class="r">${esc(x.how)}</span> → ${x.with?`<b>${esc(x.with)}</b> ${x.pool?'<span class="pool">pool</span>':'<span class="r">(not in your pool)</span>'}`:'<span class="r">nothing left</span>'} <span class="r">· ${esc(x.slot)}</span></li>`).join("")}</ul>`:"";
+  const n=N.map(x=>`<p class="hint" style="font-size:13px;color:var(--ink);margin:0 0 4px">Team needs ${esc(x.need)}: ${x.champs.length?"your pool has "+x.champs.map(c=>`<b>${esc(c)}</b>`).join(", "):'<span style="color:var(--bad)">nobody in your pool</span>'}</p>`).join("");
+  return r+n;
+}
+let poolOnly=localStorage.getItem("poolOnly")==="1";
 let lastLobby="";
 function lobbyCard(L){
   const top=L.odds.filter(r=>r.slot!=="other");
@@ -222,11 +254,13 @@ function render(S){
   if(tab==="pool"){if(d&&!d.my_pick)document.getElementById("timer").textContent=d.time_left?d.time_left+"s":"";return}
   if(!(S.lobby&&!d))lastLobby="";
   if(!d){document.getElementById("h1").textContent="Live champ select";document.getElementById("timer").textContent="";
-    if(S.lobby){const k=JSON.stringify(S.lobby);if(k!==lastLobby){lastLobby=k;app.innerHTML=planCard(S.lobby.plan)+lobbyCard(S.lobby)}return}
+    if(S.lobby){const k=JSON.stringify(S.lobby);if(k!==lastLobby){lastLobby=k;app.innerHTML=gamePlanCard(S.lobby.game_plan,`Your ${RN[S.lobby.game_plan?S.lobby.game_plan.role:"?"]||""} game plan`)+planCard(S.lobby.plan)+lobbyCard(S.lobby)}return}
     app.innerHTML=`<div class="status">${S.status==="client"?"League client not found. Open League; this page connects by itself.":S.status==="idle"?"Client connected. Waiting for champ select…":"Status: "+esc(S.status)}</div>`;return}
   document.getElementById("h1").textContent=`${RN[d.role]} · ${d.slot}${d.my_pick?" · locked "+d.my_pick:d.intent?" · hovering "+d.intent:""}`;
   document.getElementById("timer").textContent=d.time_left?d.time_left+"s":"";
   const max=Math.max(...d.picks.map(x=>x.score),1);
+  const list=poolOnly&&d.pool.length?d.pool:d.picks;
+  const pickSeg=`<span class="seg">${[["0","All"],["1","Pool only"]].map(([k,l])=>`<button type="button" data-pool-only="${k}" aria-pressed="${(poolOnly?"1":"0")===k}">${l}</button>`).join("")}</span>`;
   const ctx=[d.opp?`Your lane opponent: ${d.opp}${d.opp_rec?` · you ${d.opp_rec.w}-${d.opp_rec.n-d.opp_rec.w} vs them`:""}`:`Lane opponent unknown · ${Math.round(d.p_blind*100)}% chance they pick after you`].concat(d.needs);
   const banBox=d.phase==="BAN"&&d.bans_suggested.length?`<div class="card"><h2>Ban now</h2><ul class="rows banlist">${d.bans_suggested.map(b=>`<li><span><b>${esc(b.champion)}</b></span><span class="num" style="font-size:13px;color:var(--mute)">${b.hurt>0?"-"+b.hurt.toFixed(1)+" pts to your pool":""}</span>${tierTag(b)}</li>`).join("")}</ul><p class="hint">Strong in your lane and worst for your pool's top picks.</p></div>`:"";
   const team=(arr,isEnemy)=>`<ul class="team">${arr.map(p=>`<li><span class="r">${esc(RN[p.role]||p.role)}</span><span class="${isEnemy&&p.champion===d.opp?"opp":""}">${esc(p.champion||(p.intent?p.intent+" (hover)":"—"))}</span></li>`).join("")||'<li><span class="r">—</span><span>no picks yet</span></li>'}</ul>`;
@@ -235,9 +269,9 @@ function render(S){
   app.innerHTML=`<div class="chips">${ctx.map(c=>`<span class="chip">${esc(c)}</span>`).join("")}${d.active.map(c=>`<span class="chip on">${esc(c)}</span>`).join("")}</div>${compLine}
   ${d.my_pick?`<div class="cols"><div><h2>Your pick</h2><div class="top3">${d.mine?big(d.mine):`<div class="big"><div class="h"><span class="nm">${esc(d.my_pick)}</span></div><div class="why">Not in this role's data, so no notes.</div></div>`}</div>
   <p class="hint">Locked in: no more suggestions. The notes on your champion still update as the enemy picks (your lane opponent, your record against them).</p></div>
-  <div>`:`<div class="cols"><div>${banBox}<h2>Pick now</h2><div class="top3">${d.picks.slice(0,3).map(big).join("")}</div>
-  ${rows(d.picks.slice(3),max)}</div>
-  <div><div class="card"><h2>From your pool</h2>${d.pool.length?rows(d.pool,max):'<p class="hint">No pool champions for this role yet.</p>'}</div>`}
+  <div>`:`<div class="cols"><div>${banBox}<div class="ph"><h2>Pick now</h2>${pickSeg}</div>${poolOnly&&!d.pool.length?'<p class="hint">No pool champions left for this role, so showing all.</p>':""}<div class="top3">${list.slice(0,3).map(big).join("")}</div>
+  ${rows(list.slice(3),max)}</div>
+  <div><div class="card"><h2>From your pool</h2>${poolExtras(d)}${d.pool.length?rows(d.pool.slice(0,6),max):'<p class="hint">No pool champions for this role yet.</p>'}</div>`}
   ${teamPlanCard(d.plan,!!d.my_pick)}${mixCard(d.mix,!!d.my_pick)}<div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
   <h2 style="margin-top:8px">Bans</h2><p class="hint" style="font-size:14px;color:var(--ink)">${d.bans.map(esc).join(", ")||"none yet"}</p></div></div></div>`;
 }
@@ -296,7 +330,7 @@ function poolView(){
   ${usingMap?`<p class="hint" style="font-size:14px;color:var(--ink)">No session focus for ${RN[role]}: live suggestions use the champion map's pool. Click champions below to pick this session's focus.</p>`:""}
   <div class="cols"><div><div class="card"><h2>Coverage <span style="font-weight:400;color:var(--mute);font-size:12px">${focus.length} champions</span></h2><ul class="cov">${cov}</ul>
   <p class="hint">Cover: chance at least one champion in the slot is available (not banned, not taken before your pick). Dashed line: ${Math.round(P.thin_cover*100)}%, below it a slot needs a backup. Dashed chips: second slot. %: how often that champion is unavailable${meta?` (patches ${esc(meta.patches[0])}–${esc(meta.patches[meta.patches.length-1])}, ${meta.games.toLocaleString()} games)`:""}.</p>
-  <h2 style="margin-top:8px">What the pool brings</h2>${tagRow}</div>${sug}</div>
+  <h2 style="margin-top:8px">What the pool brings</h2>${tagRow}</div>${sug}${gamePlanCard(P.plans&&P.plans[role],`${RN[role]} game plan`)}</div>
   <div><div class="card"><div class="ph"><h2>All ${RN[role]} champions</h2><input class="filter" id="pfilter" type="search" placeholder="filter…" value="${esc(pFilter)}" aria-label="Filter champions"></div><div id="plist">${pickList(role,focus,A)}</div>
   <p class="hint">Click to add or remove for this session. Sorted by tier. % = unavailable; "you" = your games in this role.</p></div></div></div>`;
 }
@@ -313,9 +347,11 @@ async function postPool(body){
   try{const r=await fetch("/pool",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     if(!r.ok)throw new Error(r.status);P.session=(await r.json()).session}catch(e){alert("Couldn't save the pool change: "+e.message)}
   if(tab==="pool")app.innerHTML=poolView();
+  loadPool();   // the game plan is worked out on the server
 }
 let lastS=null;
 app.addEventListener("click",e=>{
+  const po=e.target.closest("[data-pool-only]");if(po){poolOnly=po.dataset.poolOnly==="1";localStorage.setItem("poolOnly",poolOnly?"1":"0");if(lastS)render(lastS);return}
   const m=e.target.closest("[data-mode]");if(m){planMode=m.dataset.mode;localStorage.setItem("planMode",planMode);lastLobby="";if(lastS)render(lastS);return}
   if(!P||P.error)return;
   const role=curRole();

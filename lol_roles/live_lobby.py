@@ -23,6 +23,12 @@ Scoring (points, added up; read it as a ranking, not a promise). Inputs come fro
             split (comp_traits.py's measured win rate by count, the step shrunk by K_PLAN teams, capped at PLAN_CAP).
   you vs    once your lane opponent is locked: your own games of that champion against them (my_comps), shrunk
             towards the ladder matchup the same way your champion record is.
+Pool slots (pool_slots.py), shown but not scored (the scores above already count AP/AD and frontline):
+  game plan     before a draft, your session pool in order (tier, blind safety at a first pick, mastery, your
+                record, minus UNAVAIL_W per share of drafts the champion is gone) and a main pick plus backup per slot.
+  replacements  when a pool champion is banned or taken, the best pick left in its slot (pool first).
+  your pool has when the team needs AP, AD or a frontline, or the enemy is melee-heavy or has 2+ tanks, which pool
+                champions bring it.
 Shown but not scored: your record against the enemy's comp class (my_comps' classes, once all 5 enemies are in),
 since a few hundred games split eight ways can't separate one class from another yet.
 
@@ -48,7 +54,7 @@ from pathlib import Path
 
 from .my_comps import EOG, GOLD, SILVER, classify, find_grade, load_ddragon, wilson
 from .comp_traits import IDENTITIES
-from .pool_slots import load_session, load_slots, long_term_pool, save_session
+from .pool_slots import OUT_JSON as SLOTS_JSON, load_session, load_slots, long_term_pool, save_session
 
 # Per-champion situations that came true in unseen games (leave-one-patch-out, 23k games, 26.19-26.23; slope 1 =
 # real, 0 = noise): vs_ad 1.5 (CI 1.2-1.8), ally_ad 0.45 (0.2-0.7). The rest (enemy 3+ melee/ranged, AP-heavy,
@@ -63,6 +69,7 @@ ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"]
 POS = {"top": "TOP", "jungle": "JUNGLE", "middle": "MIDDLE", "bottom": "BOTTOM", "utility": "UTILITY"}
 SCORING_VERSION = "v2"
 TIER_PTS = {"OP": 5, "S": 4, "A": 3, "B": 2, "C": 1, "D": 0}
+UNAVAIL_W = 10     # game plan: points off per share of drafts a champion is banned or taken before you
 POOL_BONUS = 1.5   # comfort: a champion you know plays better than its crawl numbers say
 # Mastery comfort (on top of the pool bonus): from Riot's all-time mastery (since 2016, lol_roles.mastery),
 # 0 at MASTERY_LO points rising to MASTERY_MAX at MASTERY_HI on a log scale, halved for every MASTERY_HALF_LIFE
@@ -444,6 +451,7 @@ class Scorer:
         except Exception:
             pass
         self.nid = {v: int(k) for k, v in self.ids.items()}
+        self.load_slot_data()
         # team identities: measured win rate by how many of a plan's champions a team has (comp_traits.py)
         self.plan_wr = {}
         try:
@@ -453,6 +461,46 @@ class Scorer:
                     self.plan_wr[t["key"][3:]] = {r["count"]: (r["wr"], r["teams"]) for r in t["rows"]}
         except (OSError, ValueError, KeyError):
             pass
+
+    def load_slot_data(self) -> None:
+        S = load_slots() or {}
+        self.slot_data = S
+        self.slot_of = {(r["role"], r["champion"]): r for r in S.get("champions", [])}
+        self.avail = S.get("availability", {})
+
+    def slot_label(self, role: str, key: str) -> str:
+        return self.slot_data.get("slots", {}).get(role, {}).get(key, {}).get("label", key)
+
+    def game_plan(self, role: str) -> dict | None:
+        """Your pool for a role in starting order, and a main pick + backup per slot (before any draft)."""
+        if role not in self.by_role or not self.slot_data:
+            return None
+        rows = []
+        for name, c in self.by_role[role].items():
+            if not c["in_pool"]:
+                continue
+            sl = self.slot_of.get((role, name), {})
+            un = self.avail.get(name, {}).get("unavailable", 0.0)
+            parts = {"tier": self.base(c), "blind": (c["blind"] - 0.85) * 15 * 1.7,
+                     "mastery": self.me.comfort(name)[0], "avail": -un * UNAVAIL_W}
+            if c["my_games"] >= 5:
+                parts["record"] = ((c["my_wins"] + K_ME * c["strength"]) / (c["my_games"] + K_ME) - c["strength"]) * 100
+            why = [f"{c['tier']} tier"]
+            if c["blind"] >= 0.9: why.append("safe blind")
+            if c["blind"] < 0.8: why.append("risky blind")
+            if parts.get("record", 0) >= 0.5: why.append(f"you {c['my_wins']}-{c['my_games'] - c['my_wins']}")
+            if parts["mastery"] >= 0.3: why.append("mastery")
+            if un >= 0.15: why.append(f"gone in {un:.0%} of drafts")
+            rows.append({"champion": name, "score": round(sum(parts.values()), 2), "tier": c["tier"],
+                         "sc": c["tier_src"] == "SkillCapped", "slot": sl.get("slot"), "slot2": sl.get("slot2"),
+                         "slot_label": self.slot_label(role, sl.get("slot", "")), "unavailable": round(un, 3),
+                         "why": why})
+        rows.sort(key=lambda x: -x["score"])
+        slots = []
+        for key, s in self.slot_data.get("slots", {}).get(role, {}).items():
+            fit = [r["champion"] for r in rows if r["slot"] == key] + [r["champion"] for r in rows if r["slot2"] == key]
+            slots.append({"key": key, "label": s["label"], "main": fit[0] if fit else None, "backup": fit[1:3]})
+        return {"role": role, "order": rows, "slots": slots, "first": rows[0]["champion"] if rows else None}
 
     def apply_session(self, session: dict[str, list[str]]) -> None:
         """Your pool = the session's focus list for each role that has one; other roles keep the champion map's."""
@@ -477,7 +525,8 @@ class Scorer:
                                        "my_games": c["my_games"], "my_wins": c["my_wins"]})
         return {"slots": S["slots"], "tags": S["tags"], "availability": S["availability"],
                 "availability_meta": S.get("availability_meta"), "thin_cover": S.get("thin_cover", 0.85),
-                "roles": roles, "session": session, "long_term": long_term_pool(), "role": role_hint}
+                "roles": roles, "session": session, "long_term": long_term_pool(), "role": role_hint,
+                "plans": {r: self.game_plan(r) for r in ROLES}}
 
     def plan_step(self, plan: str, k: int) -> float:
         """Win-rate points from going to k+1 champions of a plan from k. The step is shrunk towards 0 by the
@@ -700,8 +749,30 @@ class Scorer:
                     why.append(f"{d_mix:+.1f} {self.MIX_TEXT[k][0 if d_mix > 0 else 1]}")
             out.append({"champion": name, "score": round(s_, 2), "tier": c["tier"], "sc": c["tier_src"] == "SkillCapped",
                         "wr": c["wr_raw"], "blind": c["blind"], "dmg": c["dmg"], "tank": c["tank"], "pool": c["in_pool"],
-                        "me": [c["my_games"], c["my_wins"]], "why": why, "plans": fits})
+                        "me": [c["my_games"], c["my_wins"]], "why": why, "plans": fits,
+                        "slot": self.slot_of.get((my_role, name), {}).get("slot"),
+                        "slot2": self.slot_of.get((my_role, name), {}).get("slot2"),
+                        "tags": self.slot_of.get((my_role, name), {}).get("tags", [])})
         out.sort(key=lambda x: -x["score"])
+        for x in out:
+            x["slot_label"] = self.slot_label(my_role, x["slot"]) if x["slot"] else None
+        # replacements: a pool champion banned or taken -> the best pick left in its slot, pool champions first
+        replacements = []
+        if not my_pick:
+            ally_picked = {picks.get(c) for c in allies if picks.get(c)}
+            for name, c in self.by_role[my_role].items():
+                if not c["in_pool"] or name not in taken:
+                    continue
+                key = self.slot_of.get((my_role, name), {}).get("slot")
+                if not key:
+                    continue
+                cands = [x for x in out if key in (x["slot"], x["slot2"])]
+                pick = next((x for x in cands if x["pool"]), None) or (cands[0] if cands else None)
+                replacements.append({"lost": name, "how": "banned" if name in bans else
+                                     "taken by your team" if name in ally_picked else "taken by the enemy",
+                                     "slot": self.slot_label(my_role, key),
+                                     "with": pick["champion"] if pick else None, "pool": bool(pick and pick["pool"]),
+                                     "tier": pick["tier"] if pick else None, "sc": bool(pick and pick["sc"])})
         # bans: champions in your lane weighted by how often they appear and how much they hurt your pool
         pool = [x for x in out if x["pool"]][:4]
         threats = []
@@ -750,6 +821,20 @@ class Scorer:
             if ac["tank"] == 0 and ec["n"] + ac["n"] >= 3: needs.append("No tank on your team yet")
             if ac["ad"] >= 3: needs.append("Team is AD-heavy: AP helps")
             if ac["ap"] >= 3: needs.append("Team is AP-heavy: AD helps")
+        # which pool champions bring what the team needs (shown with the pool; the mix score already counts it)
+        need_keys = []
+        if mix_e:
+            if ap_gain >= 1.5: need_keys.append(("AP", "AP damage"))
+            if ap_gain <= -1.5: need_keys.append(("AD", "AD damage"))
+            if fr_gain >= 1.0: need_keys.append(("frontline", "a frontline"))
+        else:
+            if ac["tank"] == 0 and ec["n"] + ac["n"] >= 3: need_keys.append(("frontline", "a frontline"))
+            if ac["ad"] >= 3: need_keys.append(("AP", "AP damage"))
+            if ac["ap"] >= 3: need_keys.append(("AD", "AD damage"))
+        if ec["melee"] >= 3: need_keys.append(("vs_melee", "something good vs melee-heavy teams"))
+        if ec["tank"] >= 2: need_keys.append(("anti_tank", "something that shreds tanks"))
+        pool_needs = [{"need": lbl, "champs": [x["champion"] for x in out if x["pool"] and k in x["tags"]][:3]}
+                      for k, lbl in need_keys] if not my_pick else []
         if ec["melee"] >= 3: needs.append("Enemy is melee-heavy")
         if ec["tank"] >= 2: needs.append("Enemy has 2+ tanks")
         opp_rec = None
@@ -787,7 +872,8 @@ class Scorer:
                             "intent": self.name(mine[c].get("championPickIntent"))} for c in sorted(allies)],
                 "enemy": [{"champion": n, "role": e_roles.get(n, "?")} for n in enemy],
                 "bans": bans, "active": [self.L["situations"][k] for k in active], "needs": needs,
-                "picks": out[:10], "pool": [x for x in out if x["pool"]][:6], "bans_suggested": threats[:5],
+                "picks": out[:10], "pool": [x for x in out if x["pool"]][:10], "bans_suggested": threats[:5],
+                "replacements": replacements, "pool_needs": pool_needs,
                 # once you've locked: your champion's own row (its notes still follow the enemy picks)
                 "mine": next((x for x in out if x["champion"] == my_pick), None) if my_pick else None,
                 "mix": mix_panel, "plan": plan,
@@ -896,7 +982,7 @@ def main() -> None:
     # Files the scoring is built from. auto_refresh (or a manual run) rewrites them; the page reloads them between
     # drafts, so it never needs a restart to pick up new data.
     watched = [live_path, SILVER / "players" / a.label / "my_games.parquet", SILVER / "players" / a.label / "mastery.json",
-               ODDS, SILVER / "player_games.parquet"]
+               ODDS, SILVER / "player_games.parquet", SLOTS_JSON]
     status_path = GOLD / "players" / a.label / "refresh_status.json"
     sig = lambda: tuple(f.stat().st_mtime if f.exists() else 0 for f in watched)
 
@@ -938,10 +1024,13 @@ def main() -> None:
                     status, lobby = "idle", odds.lobby("BOTTOM", "UTILITY", a.tier or "GOLD")
                     if lobby:
                         lobby["plan"] = planner.plan(a.tier or "GOLD", "BOTTOM", "UTILITY")
+                        lobby["game_plan"] = scorer.game_plan("BOTTOM")
             else:
                 sess, status = client.get("/lol-champ-select/v1/session")
                 if not sess and status == "idle":
                     lobby = read_lobby(client, odds, a.tier, cache, planner)
+                    if lobby and lobby.get("first") in ROLES:
+                        lobby["game_plan"] = scorer.game_plan(lobby["first"])
             if not demo and not sess and time.time() - last_eog > 15:   # after a game: keep the end-of-game screen
                 last_eog = time.time()
                 save_eog(client)
