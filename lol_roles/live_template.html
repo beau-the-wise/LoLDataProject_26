@@ -221,12 +221,12 @@ function planCard(P){
     return `<li style="--c:var(--r${i})"><span class="rn">${n}</span><span class="rv">${(M.role_wr[i]*100).toFixed(1)}%</span><span class="rr">${g?`you ${w}-${g-w} · 95% range ${Math.round(ci[0]*100)}–${Math.round(ci[1]*100)}%`:"no games"}${pool}</span></li>`}).join("");
   const how=planMode==="committed"
     ?`Queued roles start from your main-role rate ${(P.drop.some*100).toFixed(1)} pts (ladder players on a role that's 15–35% of their games), adjusted by how your 3 strongest pool champions there compare with the ones you play on your main role. Autofill roles keep the next-game estimate.`
-    :`A role you rarely play starts from your main-role rate ${(P.drop.rare*100).toFixed(1)} pts (ladder players on roles under 15% of their games, mostly autofill).`;
+    :`A role you rarely play starts from your main-role rate ${(P.drop.rare*100).toFixed(1)} pts (ladder players on roles under 15% of their games, mostly autofill); one you've played ${P.not_rare??30}+ times starts ${(P.drop.some*100).toFixed(1)} pts.`;
   return `<div class="card" style="max-width:560px"><div class="ph"><h2>Best queue for you</h2>${seg}</div>
   <p style="margin:0 0 2px;font-size:14px">${lede}${allTied?" <b>The top 3 are within the noise of each other</b>, so any of them is a fine pick.":""}</p>
   <ul class="plan">${rows}</ul>
   <ul class="roles">${roleRows}</ul>
-  <p class="hint">${how} Your own games then move each role towards your record. Ranked out of ${M.of} queue choices.</p></div>`;
+  <p class="hint">${how} Your own games then move each role towards your record, with the starting point counted as ${P.k??50} games: (your wins + ${P.k??50} × start) ÷ (your games + ${P.k??50}). Ranked out of ${M.of} queue choices.</p></div>`;
 }
 function gamePlanCard(G,title){
   if(!G)return"";

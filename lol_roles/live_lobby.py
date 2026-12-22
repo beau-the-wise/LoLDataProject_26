@@ -333,6 +333,11 @@ class RolePlanner:
     POOL_N = 3            # committed: the pool you'd lean on in a role
     BANDS = [(0.5, "main"), (0.35, "near-equal"), (0.15, "some"), (0.0, "rare")]
     FALLBACK = {"main": 0.0, "near-equal": -0.018, "some": -0.035, "rare": -0.082}   # 2026-12-18 crawl
+    # The ladder bands are shares of a player's last 10-20 games, so "rare" there means 1-3 games: autofills. Your
+    # share is over your whole history, where 11% can be 67 games of a role you clearly play on purpose. A role with
+    # this many of your own games is therefore at least "some", never "rare" (2026-12-21: Support 33-34 was
+    # starting from the autofill drop, -9.6 pts, and showed 44.9%).
+    NOT_RARE_GAMES = 30
 
     def __init__(self, label: str, odds: RoleOdds, live: dict | None = None):
         self.odds, self.ready = odds, False
@@ -351,7 +356,10 @@ class RolePlanner:
         self.main = main
         skill = w[main] / n[main]
         share = n / n.sum()
-        prior_next = [skill + (0.0 if i == main else self.drop[self.band(share[i])]) for i in range(5)]
+        bands = [self.band(share[i]) for i in range(5)]
+        bands = ["some" if b == "rare" and n[i] >= self.NOT_RARE_GAMES else b for i, b in enumerate(bands)]
+        self.bands = bands
+        prior_next = [skill + (0.0 if i == main else self.drop[bands[i]]) for i in range(5)]
 
         # pool strength: ladder strength of your 3 strongest pool champions per role (missing slots count as an
         # average champion); on your main role, the champions you actually played, weighted by games
@@ -462,7 +470,8 @@ class RolePlanner:
         return {"modes": {m: self._rank(m, tier, first, second) for m in ("next", "committed")},
                 "games": self.games, "wins": self.wins, "raw_ci": self.raw_ci, "main": self.main,
                 "pool": self.pool, "pool_adj": [round(x, 4) for x in self.pool_adj],
-                "drop": {k: round(v, 3) for k, v in self.drop.items()}}
+                "drop": {k: round(v, 3) for k, v in self.drop.items()}, "k": self.K,
+                "not_rare": self.NOT_RARE_GAMES}
 
 
 def read_lobby(client: "Client", odds: RoleOdds, tier_arg: str | None, cache: dict,

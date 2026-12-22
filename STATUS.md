@@ -192,6 +192,12 @@ original observations.
   note, not bars, for a Fill queue. The odds stay in the data, and `RolePlanner.RANK_FILL = True` restores the
   old ranking. My solo/duo record by role: Bot 190-200, Support 25-25, Top 12-17, Jungle 7-11, Mid 1-1. So
   named secondaries beat Fill for me while I learn Mid.
+- **Role win rates in "Best queue for you" (2026-12-21).** The math was as designed, (wins + 50 × start) ÷
+  (games + 50), but the starting point was wrong for Support (33-34) and Top (27-28). Ladder "rare" (<15% of a
+  10-20 game window) means 1-3 autofilled games (-9.6 pts), while my share is over 598 games. Now a role with 30+
+  of my games starts from the "some" drop (-3.4): Support 44.9% -> 47.5%, Top 44.3% -> 47.3%. Mid (4-4) and
+  Jungle (8-14) stay low on little data. The crawl can't measure how much players differ off-role (20 games each
+  at most), so K = 50 stays a judgment call. The footnote now shows the formula.
 
 ## Open decisions
 - `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04) is committed as of 2026-12-20.
