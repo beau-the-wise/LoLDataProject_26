@@ -1,6 +1,6 @@
 # Status
 
-*Last updated: 2026-12-20. Update this file at the end of every work session.*
+*Last updated: 2026-12-21. Update this file at the end of every work session.*
 
 ## What this is
 **League role lab**: League of Legends analytics on Riot's official API, a Python pipeline
@@ -137,6 +137,29 @@ original observations.
   SkillCapped tier video, then put the picks you're comfortable with in `lol_roles/lobby_pool.csv` (TOP) and
   their tiers in `lol_roles/skillcapped_tiers.csv`. Answered 2026-12-20: live champ select has an
   All / Pool only switch, and the Pool tab sets the session pool.
+
+## Playtest notes (2026-12-21 games, reviewed same day)
+- **End-of-game grade: fixed.** The end-of-game screen (`/lol-end-of-game/v1/eog-stats-block`) has no grade at
+  all. The grade comes with the champion mastery notification for the game (`/lol-champion-mastery/v1/notifications`,
+  `playerGrade`; `memberGrades` lists premades too). `save_eog` now stores it as `playerGrade` in the saved
+  file, and tops up a file without one on a later check, even after the screen is closed. `find_grade` reads it
+  first. Backfilled the Kayle game (S). The two Fizz games' grades are lost: the client only keeps the latest
+  notification. `save_eog` also drops the post-game chat login fields (`mucJwtDto`, `multiUserChatId`,
+  `multiUserChatPassword`); they were removed from the files already saved.
+- **No frontline, Kayle over Malphite: the model was roughly right.** Last pick top, Brand/Annie/Quinn/MF
+  locked, no frontliner. I picked Kayle and won 10/6/16. Checked on the crawl (16.21-16.23, 36,383 teams): teams
+  with no frontline win 47.5%, with one 49.0%, with two 50.5%. Jointly that's 0 frontline -3.6 pts (only 2% of
+  teams, +-3.7) and 1 frontline -1.9, so the first frontliner is worth about +1.7 at most and the second one is what
+  matters. No-frontline teams with 4 ranged won 51% (311 teams). So a run-and-gun team can skip the lone tank.
+  The bug: the old single "0-1 frontline" term made a lone frontliner worth exactly 0 *by construction*. Now
+  `champ_map.MIX_TERMS` has a nested `front0` term on top of `front01`. Refit over 26.20-26.23: `front01` -1.74,
+  `front0` -0.44 (shrunk while noisy). Replayed, Malphite/Ornn now get +0.4 over Kayle/Teemo in that draft,
+  still behind Teemo and Kayle on record and mastery. No "Frontline falls to you" flag (needs +1.0), which
+  fits the data. The draft log shows Kayle ranked #1 once Akali locked.
+- **Role-odds data point:** queued Mid/Fill, filled Top (Kayle game). Riot's match data doesn't record queued
+  roles, and neither does `draft_log.jsonl`. **Follow-up:** `read_lobby` already reads
+  `firstPositionPreference`/`secondPositionPreference` before champ select. Carry them into the `DraftLogger`
+  record (`queued: [first, second]`), so every fill becomes a role-odds data point automatically.
 
 ## Open decisions
 - `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04) is committed as of 2026-12-20.

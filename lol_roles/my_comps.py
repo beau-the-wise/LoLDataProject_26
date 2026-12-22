@@ -135,7 +135,11 @@ EOG = BRONZE / "eog"   # end-of-game screens saved by live_lobby (the client's g
 
 def find_grade(block) -> str:
     """The game grade (S+, A-, ...) from a saved end-of-game block: the first short text under a key with
-    'grade' in its name. The client's field name isn't documented, so this searches rather than assumes."""
+    'grade' in its name. The client's field name isn't documented, so this searches rather than assumes.
+    live_lobby stores the mastery notification's `playerGrade` at the top; that one wins (the notification
+    also lists premades' grades under `memberGrades`)."""
+    if isinstance(block, dict) and isinstance(block.get("playerGrade"), str) and block["playerGrade"]:
+        return block["playerGrade"]
     stack = [block]
     while stack:
         x = stack.pop()

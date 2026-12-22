@@ -181,7 +181,7 @@ function mixCard(M,locked){
   ${bar("AP",M.ap,M.p_no_ap>=0.3,M.p_no_ap>=0.1?`${Math.round(M.p_no_ap*100)}% chance of no AP`:"")}
   ${bar("AD",M.ad,M.p_ad3>=0.3,M.p_ad3>=0.1?`${Math.round(M.p_ad3*100)}% chance of 3+ AD`:"")}
   ${bar("Frontline",M.front,M.p_front0>=0.3,M.p_front0>=0.1?`${Math.round(M.p_front0*100)}% chance of none`:"")}
-  ${worth}<p class="hint">Expected counts. Open roles count as what they usually play. In ladder games a finished team with no AP loses ${Math.abs(M.pts.ap0).toFixed(1)} pts, 4+ AD ${Math.abs(M.pts.ad4).toFixed(1)}, 0–1 frontline ${Math.abs(M.pts.front01).toFixed(1)}.</p></div>`;
+  ${worth}<p class="hint">Expected counts. Open roles count as what they usually play. In ladder games a finished team with no AP loses ${Math.abs(M.pts.ap0).toFixed(1)} pts, 4+ AD ${Math.abs(M.pts.ad4).toFixed(1)}, 0–1 frontline ${Math.abs(M.pts.front01).toFixed(1)}${M.pts.front0 ? `, no frontline at all ${Math.abs(M.pts.front01 + M.pts.front0).toFixed(1)}` : ""}.</p></div>`;
 }
 function teamPlanCard(P,locked){
   if(!P)return "";

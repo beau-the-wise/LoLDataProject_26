@@ -122,7 +122,11 @@ def is_front(d: dict) -> bool:
 # (with or without a tank), 0-1 frontline -2.0; "AP-heavy" (3-4 AP), no tank given a frontline, and stealth
 # stacking on either team (2+ of Evelynn, Twitch, Shaco, Rengar, ...) measured about 0, so they are not terms.
 MIX_TERMS = {"ap0": lambda ap, ad, fr: ap == 0, "ap1": lambda ap, ad, fr: ap == 1,
-             "ad4": lambda ap, ad, fr: ad >= 4, "front01": lambda ap, ad, fr: fr <= 1}
+             "ad4": lambda ap, ad, fr: ad >= 4, "front01": lambda ap, ad, fr: fr <= 1,
+             "front0": lambda ap, ad, fr: fr == 0}
+# front0 sits on top of front01 (checked 2026-12-21, 16.21-16.23, 36,383 teams): 0 frontline -3.6 pts, 1 frontline
+# -1.9, so the first frontliner is worth about +1.7 but only 2% of teams have none (interval +-3.7). With one term
+# for 0-1, a lone frontline pick was worth exactly 0 by construction; nested, the data decides (shrunk while noisy).
 
 
 def team_mix(picks: pd.DataFrame, info: dict) -> dict:

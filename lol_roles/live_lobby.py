@@ -88,19 +88,41 @@ LOCKFILES = [Path(r"C:\Riot Games\League of Legends\lockfile"), Path(r"D:\Riot G
 
 
 # ---------------------------------------------------------------- League client (LCU) connection
+EOG_SECRETS = ("mucJwtDto", "multiUserChatId", "multiUserChatPassword")   # post-game chat login: never keep
+
+
 def save_eog(client) -> Path | None:
     """Save the client's end-of-game screen once per game (data/bronze/eog/<gameId>.json). Riot's match data
-    has no game grade (S+, A-, ...); this screen does, and my_comps adds it to your games from there."""
+    has no game grade (S+, A-, ...). The end-of-game screen doesn't either: the grade comes with the champion
+    mastery notification for the same game (`playerGrade`), which can arrive a little later, so a saved file
+    without a grade is topped up on a later check. my_comps adds the grade to your games from there."""
     try:
+        note, nstatus = client.get("/lol-champion-mastery/v1/notifications")
+        if nstatus != "ok" or not isinstance(note, dict) or not note.get("gameId"):
+            note = None
         block, status = client.get("/lol-end-of-game/v1/eog-stats-block")
         if status != "ok" or not isinstance(block, dict) or not block.get("gameId"):
+            block = None                             # screen closed: the notification can still top up a file
+        game_id = (block or note or {}).get("gameId")
+        if not game_id:
             return None
-        out = EOG / f"{block['gameId']}.json"
+        out = EOG / f"{game_id}.json"
         if out.exists():
-            return None
+            block = json.loads(out.read_text(encoding="utf-8"))
+            if block.get("playerGrade"):
+                return None
+        if block is None:
+            return None                              # notification for a game whose screen was never saved
+        if note and note["gameId"] == block["gameId"]:
+            block["playerGrade"] = note.get("playerGrade") or ""
+            block["masteryNotification"] = note
+        elif out.exists():
+            return None                              # no grade yet: try again on the next check
+        for k in EOG_SECRETS:
+            block.pop(k, None)
         EOG.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(block), encoding="utf-8")
-        print(f"saved end-of-game screen {out.name} (grade: {find_grade(block) or 'not found'})")
+        print(f"saved end-of-game screen {out.name} (grade: {find_grade(block) or 'not found yet'})")
         return out
     except Exception as e:   # never let this stop the draft helper
         print(f"end-of-game save skipped: {e}")
@@ -571,7 +593,8 @@ class Scorer:
 
     MIX_TEXT = {"ap0": ("team needs AP", "team still needs AP"), "ap1": ("team needs more AP", "team still light on AP"),
                 "ad4": ("keeps the team from going all AD", "too much AD on the team"),
-                "front01": ("team needs a frontline", "team still needs a frontline")}
+                "front01": ("team needs a frontline", "team still needs a frontline"),
+                "front0": ("team has no frontline at all", "team still has no frontline")}
 
     def team_mix(self, known: list[str], open_roles: list[str | None]):
         """The rest of your team as a spread of (AP, AD, frontline) counts: champions locked or hovered count as
@@ -597,7 +620,7 @@ class Scorer:
                     nxt[k] = nxt.get(k, 0) + p0 * p
             dist = nxt
         terms = {"ap0": lambda a, d, f: a == 0, "ap1": lambda a, d, f: a == 1,
-                 "ad4": lambda a, d, f: d >= 4, "front01": lambda a, d, f: f <= 1}
+                 "ad4": lambda a, d, f: d >= 4, "front01": lambda a, d, f: f <= 1, "front0": lambda a, d, f: f == 0}
 
         self._mix_dist = dist   # kept for the page's Team mix panel
 
