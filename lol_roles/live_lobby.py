@@ -6,7 +6,17 @@
 
 How it connects: the League client runs a local HTTPS API (the "LCU" API that Porofessor, Mobalytics and Blitz
 read). Its port and password are in the `lockfile` next to the client while it is open. This script only reads
-/lol-champ-select/v1/session from 127.0.0.1: no Riot servers, no key, nothing sent anywhere, no player names used.
+from 127.0.0.1 (champ select, lobby, queue search, game phase, end-of-game screen, mastery notification): no Riot
+servers, no key, nothing sent anywhere, no player names used.
+
+What it keeps (all under data/, git-ignored):
+  data/gold/players/<label>/draft_log.jsonl  one record per draft: the tool's ranking at lock and at the end, plus
+                                             queued roles, assigned role, filled, and gameId (joins to match-v5)
+  data/bronze/lobby_log/<date>.jsonl         the whole process as events, written only on change: lobby queue
+                                             choices and party, queue search and ready check, game phase (dodges,
+                                             game start), every champ select change with the tool's top 3 then.
+                                             Chat logins and tokens are stripped. --no-lobby-log turns it off.
+  data/bronze/eog/<gameId>.json              end-of-game screen plus the game grade
 
 Scoring (points, added up; read it as a ranking, not a promise). Inputs come from champ_map's live.json:
   tier      SkillCapped's tier where listed (else the data tier) and the champion's win rate in your role.
@@ -942,7 +952,8 @@ class DraftLogger:
             "my_pick_score": scores.get(my_pick),
         }
 
-    def update(self, draft: dict | None) -> None:
+    def update(self, draft: dict | None, extra: dict | None = None) -> None:
+        """extra: fields added to the record as they are (LobbyRecorder.draft_fields: queued, assigned, game_id)."""
         if not draft:
             self.session_id = None
             self.locked = None
@@ -968,6 +979,7 @@ class DraftLogger:
             "patch": self.patch,
             "scoring_version": SCORING_VERSION,
             "role": draft["role"],
+            **(extra or {}),
             "my_pick": draft["my_pick"],
             "at_lock": self.locked,
             "final": {
@@ -987,6 +999,118 @@ class DraftLogger:
         self.path.write_text("\n".join(json.dumps(r) for r in self.records) + "\n", encoding="utf-8")
 
 
+LOBBY_LOG = EOG.parent / "lobby_log"   # data/bronze/lobby_log/<date>.jsonl (git-ignored with the rest of data/)
+SECRET_WORDS = ("password", "jwt", "token", "chatdetails")
+
+
+def scrub(x):
+    """A copy without chat logins or tokens (the client puts them in lobby and champ select payloads)."""
+    if isinstance(x, dict):
+        return {k: scrub(v) for k, v in x.items() if not any(w in k.lower() for w in SECRET_WORDS)}
+    if isinstance(x, list):
+        return [scrub(v) for v in x]
+    return x
+
+
+class LobbyRecorder:
+    """The whole queue → champ select → game process, as an append-only event log per day, so it can be combed
+    through later: which roles you queued (and how: two roles, primary Fill, secondary Fill), what the queue did
+    (search state, dodges), every change in champ select (hovers, bans, locks, trades and swaps, with the tool's
+    top 3 at that moment), and the game it became (gameId, which joins to match-v5 as NA1_<gameId>).
+    Events are written only when something changes; the timer alone never counts as a change."""
+
+    SESSION_KEYS = ("gameId", "localPlayerCellId", "myTeam", "theirTeam", "actions", "bans", "trades",
+                    "pickOrderSwaps", "positionSwaps", "benchChampions", "isCustomGame", "allowRerolling")
+
+    def __init__(self, folder: Path = LOBBY_LOG):
+        self.folder = folder
+        self.last: dict[str, str] = {}      # event kind -> signature of what was written last
+        self.queue: dict | None = None      # your latest queued roles: {queue_id, first, second}
+        self.game_id: int | None = None
+
+    def _write(self, kind: str, body: dict, sig_body=None) -> bool:
+        sig = json.dumps(sig_body if sig_body is not None else body, sort_keys=True, default=str)
+        if self.last.get(kind) == sig:
+            return False
+        self.last[kind] = sig
+        self.folder.mkdir(parents=True, exist_ok=True)
+        ev = {"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": kind, **body}
+        with (self.folder / f"{time.strftime('%Y-%m-%d')}.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(ev, default=str) + "\n")
+        return True
+
+    def tick(self, client: "Client", sess: dict | None, evaluated: dict | None) -> None:
+        try:
+            phase, st = client.get("/lol-gameflow/v1/gameflow-phase")
+            if st == "ok" and isinstance(phase, str):
+                body = {"phase": phase}
+                if phase in ("InProgress", "WaitingForStats", "PreEndOfGame", "EndOfGame"):
+                    gs, gst = client.get("/lol-gameflow/v1/session")
+                    gid = ((gs or {}).get("gameData") or {}).get("gameId") if gst == "ok" else None
+                    if gid:
+                        self.game_id = gid
+                    body["game_id"] = self.game_id
+                self._write("phase", body, phase)
+            if phase in ("Lobby", "Matchmaking", "ReadyCheck"):
+                self.game_id = None                  # a new game is coming: forget the last one
+                self._lobby(client)
+            if phase in ("Matchmaking", "ReadyCheck"):
+                srch, sst = client.get("/lol-matchmaking/v1/search")
+                if sst == "ok" and isinstance(srch, dict):
+                    body = {k: srch.get(k) for k in ("searchState", "estimatedQueueTime", "timeInQueue",
+                                                       "dodgeData", "lowPriorityData", "errors")}
+                    rc = srch.get("readyCheck") or {}
+                    body["ready_check"] = {k: rc.get(k) for k in ("state", "playerResponse")} if rc else None
+                    self._write("search", body, {k: body[k] for k in ("searchState", "dodgeData", "errors",
+                                                                      "ready_check")})
+            if sess:
+                self._champ_select(sess, evaluated)
+        except Exception as e:   # never let logging stop the draft helper
+            print(f"lobby log skipped: {e}")
+
+    def _lobby(self, client: "Client") -> None:
+        lob, st = client.get("/lol-lobby/v2/lobby")
+        if st != "ok" or not isinstance(lob, dict):
+            return
+        me = lob.get("localMember") or {}
+        cfg = lob.get("gameConfig") or {}
+        q = {"queue_id": cfg.get("queueId"), "first": me.get("firstPositionPreference") or "",
+             "second": me.get("secondPositionPreference") or "", "role_queue": bool(cfg.get("showPositionSelector"))}
+        self.queue = q if q["role_queue"] else None
+        members = [{"first": m.get("firstPositionPreference"), "second": m.get("secondPositionPreference"),
+                    "me": m.get("puuid") == me.get("puuid"), "leader": m.get("isLeader")}
+                   for m in lob.get("members") or []]
+        self._write("lobby", {**q, "party_size": len(members), "party": members})
+
+    def _champ_select(self, sess: dict, evaluated: dict | None) -> None:
+        raw = scrub({k: sess.get(k) for k in self.SESSION_KEYS})
+        if sess.get("gameId"):
+            self.game_id = sess["gameId"]
+        cell = sess.get("localPlayerCellId")
+        mine = next((p for p in sess.get("myTeam") or [] if p.get("cellId") == cell), {})
+        timer = sess.get("timer") or {}
+        body = {"game_id": sess.get("gameId"), "queued": self.queue, "assigned": mine.get("assignedPosition"),
+                "timer_phase": timer.get("phase"), "time_left_s": round((timer.get("adjustedTimeLeftInPhase") or 0) / 1000),
+                "tool_top3": [x["champion"] for x in (evaluated or {}).get("picks", [])[:3]],
+                "tool_pool_top3": [x["champion"] for x in (evaluated or {}).get("pool", [])[:3]],
+                "session": raw}
+        self._write("champ_select", body, {"s": raw, "p": timer.get("phase"), "top": body["tool_top3"]})
+
+    def draft_fields(self, assigned: str | None) -> dict:
+        """queued / assigned / got for the draft_log record. got: "primary" or "secondary" (the role you named),
+        "fill" (a role you didn't name, through the Fill you queued), "autofill" (a role you didn't name, with
+        no Fill queued), or None when the queued roles weren't seen (live_lobby started mid-queue)."""
+        q = self.queue or {}
+        first, second = (q.get("first") or "").upper(), (q.get("second") or "").upper()
+        a = POS.get((assigned or "").lower())
+        got = None
+        if q and a:
+            got = ("primary" if a == first else "secondary" if a == second
+                   else "fill" if "FILL" in (first, second) else "autofill")
+        return {"queued": [first, second] if q else None, "queue_id": q.get("queue_id"), "assigned": a,
+                "got": got, "game_id": self.game_id}
+
+
 # ---------------------------------------------------------------- server
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -995,6 +1119,8 @@ def main() -> None:
     ap.add_argument("--lockfile", help="path to the client's lockfile if League is installed somewhere unusual")
     ap.add_argument("--role", choices=list(POS), help="your role when the client gives none (blind or normal draft)")
     ap.add_argument("--tier", help="rank tier for the role odds (e.g. GOLD); default: your solo/duo tier from the client")
+    ap.add_argument("--no-lobby-log", action="store_true",
+                    help="don't keep the queue / champ select event log (data/bronze/lobby_log/)")
     ap.add_argument("--demo", action="store_true", help="replay a scripted ranked draft instead of reading the client")
     ap.add_argument("--cell", type=int, default=3, help="demo: your pick slot cell 0-4 (3 = B4)")
     ap.add_argument("--speed", type=float, default=3.0, help="demo: seconds per draft step")
@@ -1032,6 +1158,7 @@ def main() -> None:
              "refresh": refresh_info()}
     lock = threading.Lock()
     logger = None if a.demo else DraftLogger(GOLD / "players" / a.label / "draft_log.jsonl", scorer.L["patch"])
+    recorder = None if a.demo or a.no_lobby_log else LobbyRecorder()
 
     def poll():
         nonlocal scorer, odds, planner
@@ -1074,8 +1201,12 @@ def main() -> None:
                 with lock:
                     state["refresh"] = refresh_info()
             evaluated = scorer.evaluate(sess, role) if sess else None
+            if recorder:
+                recorder.tick(client, sess, evaluated)
             if logger:
-                logger.update(evaluated)
+                mine = next((p for p in (sess or {}).get("myTeam") or []
+                             if p.get("cellId") == (sess or {}).get("localPlayerCellId")), {})
+                logger.update(evaluated, recorder.draft_fields(mine.get("assignedPosition")) if recorder else None)
             if evaluated:
                 evaluated.pop("all_ranked", None)
             with lock:

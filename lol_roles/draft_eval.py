@@ -8,6 +8,8 @@ Outputs (under data/gold/players/<label>/):
   draft_outcomes.csv       each logged live_lobby draft matched to its completed game in my_games.parquet
   draft_eval_summary.json  latest backtest + live win-rate summary
   draft_eval_history.csv   one row per snapshot so you can track sample size and win-rate trends over time
+  Queue outcomes: drafts whose queued roles live_lobby saw (draft_log's queued / assigned / got) against the
+  role-queue model's odds for what you queued. A check of the model on your own games, not a refit.
 """
 from __future__ import annotations
 
@@ -257,6 +259,44 @@ def _fmt_wr(s: dict) -> str:
     return f"{s['wins']}-{s['games'] - s['wins']} ({s['win_rate'] * 100:.1f}%, 95% CI {s['ci_lo'] * 100:.1f}-{s['ci_hi'] * 100:.1f}%)"
 
 
+def queue_outcomes(label: str) -> dict:
+    """Your real queue results (draft_log.jsonl: queued, assigned, got) next to what the role-queue model gave
+    for them. predicted = the model's chance of the role you got; the mean over drafts should sit near the
+    share of drafts that went that way. Dodged drafts count too (the role was assigned all the same)."""
+    from .live_lobby import RoleOdds   # lazy: live_lobby is heavy and only this section needs it
+    path = GOLD / "players" / label / "draft_log.jsonl"
+    if not path.exists():
+        return {"drafts": 0}
+    recs = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    recs = [r for r in recs if r.get("got") and r.get("queued") and r.get("queue_id") == 420]
+    odds, names = RoleOdds(), ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"]
+    rows = []
+    for r in recs:
+        first, second = r["queued"]
+        o = odds.lobby(first, second, None) if odds.D else None
+        pred = None
+        if o and r["assigned"] in names:
+            pred = o["odds"][names.index(r["assigned"])]["est"]
+        p_named = None
+        if o:
+            p_named = sum(x["est"] for x in o["odds"] if x["slot"] in ("primary", "secondary"))
+        rows.append({"queued": f"{first}/{second}", "got": r["got"], "pred_of_result": pred, "pred_named": p_named})
+    if not rows:
+        return {"drafts": 0}
+    df = pd.DataFrame(rows)
+    named = df[df["pred_named"].notna() & ~df["queued"].str.contains("FILL")]
+    return {
+        "drafts": int(len(df)),
+        "by_got": df["got"].value_counts().to_dict(),
+        "by_queued": {k: g["got"].value_counts().to_dict() for k, g in df.groupby("queued")},
+        # two named roles: how often you got one of them, vs how often the model said you would
+        "named_roles": {"drafts": int(len(named)),
+                        "got_one": int(named["got"].isin(["primary", "secondary"]).sum()),
+                        "model_said": round(float(named["pred_named"].mean()), 3) if len(named) else None},
+        "mean_pred_of_result": round(float(df["pred_of_result"].mean()), 3) if df["pred_of_result"].notna().any() else None,
+    }
+
+
 def evaluate(label: str) -> dict:
     out_dir = GOLD / "players" / label
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -264,6 +304,7 @@ def evaluate(label: str) -> dict:
     ladder = backtest_ladder()
     personal = personal_history_check(label)
     outcomes_df, live_summary = match_live_drafts(label)
+    queue = queue_outcomes(label)
 
     if len(outcomes_df):
         outcomes_df.to_csv(out_dir / "draft_outcomes.csv", index=False)
@@ -274,6 +315,7 @@ def evaluate(label: str) -> dict:
         "ladder_backtest": ladder,
         "personal_history": personal,
         "live_drafts": live_summary,
+        "queue_outcomes": queue,
     }
     (out_dir / "draft_eval_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
@@ -342,6 +384,20 @@ def main() -> None:
         print(f"  Pool Top 1    : {_fmt_wr(ld['followed_pool_top1'])}")
     else:
         print("  Run `python -m lol_roles.live_lobby` during ranked drafts, then `patch_update` / `my_history` + `my_comps` to match wins.")
+
+    q = s["queue_outcomes"]
+    print(f"Queue outcomes (solo/duo drafts with queued roles seen: {q['drafts']}):")
+    if q["drafts"]:
+        print(f"  Got           : {q['by_got']}")
+        for k, v in q["by_queued"].items():
+            print(f"  {k:<14}: {v}")
+        nr = q["named_roles"]
+        if nr["drafts"]:
+            lo, hi = wilson(nr["got_one"], nr["drafts"])
+            print(f"  Two named roles: got one {nr['got_one']}/{nr['drafts']} (95% {lo:.0%}-{hi:.0%}); "
+                  f"model said {nr['model_said']:.0%}")
+    else:
+        print("  Starts filling in from drafts where live_lobby was open in the lobby (queued roles are read there).")
 
 
 if __name__ == "__main__":

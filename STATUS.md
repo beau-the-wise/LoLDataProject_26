@@ -156,10 +156,18 @@ original observations.
   `front0` -0.44 (shrunk while noisy). Replayed, Malphite/Ornn now get +0.4 over Kayle/Teemo in that draft,
   still behind Teemo and Kayle on record and mastery. No "Frontline falls to you" flag (needs +1.0), which
   fits the data. The draft log shows Kayle ranked #1 once Akali locked.
-- **Role-odds data point:** queued Mid/Fill, filled Top (Kayle game). Riot's match data doesn't record queued
-  roles, and neither does `draft_log.jsonl`. **Follow-up:** `read_lobby` already reads
-  `firstPositionPreference`/`secondPositionPreference` before champ select. Carry them into the `DraftLogger`
-  record (`queued: [first, second]`), so every fill becomes a role-odds data point automatically.
+- **Role-odds data point:** queued Mid/Fill, got Top (Kayle game). Riot's match data doesn't record queued roles.
+  **Done same day:** `live_lobby` now records the whole process. `draft_log.jsonl` records gain `queued`,
+  `queue_id`, `assigned`, `got` (primary / secondary / fill / autofill) and `game_id` (joins to `NA1_<gameId>`).
+  `data/bronze/lobby_log/<date>.jsonl` is an event log written only on change: lobby queue choices and party,
+  queue search and ready check, game phase (dodges, game start) and every champ select change (hovers, bans,
+  locks, trades, swaps) with the tool's top 3 at that moment. Chat logins and tokens are stripped. About 70 KB a
+  draft. `draft_eval` prints "Queue outcomes": what you got by queued pair, and two named roles vs the model's
+  odds. Needs live_lobby open *in the lobby* before queueing, since the queued roles are read there.
+  Soundness, for later: the role odds are a population model (`mixture.py`) inferred from roles played, never
+  from roles queued. It's a reasonable estimate with intervals, not a measurement of me. Fill is the weakest
+  part ("flex" players include people who change roles). My own logged drafts are a direct check, but they
+  separate only big gaps: about 30 drafts per queued pair pins a rate to roughly +-15 pts.
 
 ## Open decisions
 - `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04) is committed as of 2026-12-20.
