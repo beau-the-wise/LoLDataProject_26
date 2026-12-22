@@ -14,7 +14,8 @@ What it keeps (all under data/, git-ignored):
                                              queued roles, assigned role, filled, and gameId (joins to match-v5)
   data/bronze/lobby_log/<date>.jsonl         the whole process as events, written only on change: lobby queue
                                              choices and party, queue search and ready check, game phase (dodges,
-                                             game start), every champ select change with the tool's top 3 then.
+                                             game start), every champ select change with the tool's top 3 then,
+                                             and rank / LP (solo and flex) whenever it changes.
                                              Chat logins and tokens are stripped. --no-lobby-log turns it off.
   data/bronze/eog/<gameId>.json              end-of-game screen plus the game grade
 
@@ -409,12 +410,21 @@ class RolePlanner:
         except Exception:
             return dict(cls.FALLBACK)
 
+    # Fill choices are left out of the ranking (2026-12-21): the model's Fill estimate is its weakest part (built
+    # from one-role and spread-out players, not from anyone seen queuing Fill) and tends to float to the top. If you
+    # did queue Fill, your queue is still shown under the ranking, unranked. True puts them back in the ranking.
+    RANK_FILL = False
+
     def _rank(self, mode: str, tier: str | None, first: str, second: str) -> dict:
         has_fill = "single_autofill" in self.odds.group(tier)
         roles = list(LCU_ROLES)
         choices = [(f, s_) for f in roles for s_ in roles if s_ != f]
-        if has_fill:   # Fill options only once mixture.py has fitted them
-            choices += [(f, "FILL") for f in roles] + [("FILL", "")]
+        fill_choices = [(f, "FILL") for f in roles] + [("FILL", "")] if has_fill else []
+        if self.RANK_FILL:   # Fill options only once mixture.py has fitted them
+            choices += fill_choices
+        mine_fill = has_fill and not self.RANK_FILL and "FILL" in (first, second)
+        if mine_fill:   # scored like the rest so the gap to #1 can be shown, then kept out of the ranking
+            choices.append(("FILL", "") if first == "FILL" else (first, "FILL"))
         nxt, se_n = self.est["next"], self.se["next"]
         rows = []
         for f, s_ in choices:
@@ -424,21 +434,26 @@ class RolePlanner:
             est = [self.est["committed"][i] if i in queued else nxt[i] for i in range(5)]
             se = [self.se["committed"][i] if i in queued else se_n[i] for i in range(5)]
             rows.append({"first": f, "second": s_, "ev": sum(p * e for p, e in zip(mix, est)), "mix": mix, "se": se})
+        unranked = None
+        if mine_fill:
+            unranked = rows.pop()
         rows.sort(key=lambda r: -r["ev"])
         best = rows[0]
-        for r in rows:
+        for r in rows + ([unranked] if unranked else []):
             # spread of the gap to the best choice, from your per-role uncertainty (prior uncertainty ignored)
             sd = sum((a * sa - b * sb) ** 2 for a, b, sa, sb in zip(r["mix"], best["mix"], r["se"], best["se"])) ** 0.5
             r["gap"] = float(best["ev"] - r["ev"])
             r["tied"] = bool(r["gap"] <= sd)
             r["ev"] = float(r["ev"])
-        for r in rows:
+        for r in rows + ([unranked] if unranked else []):
             del r["se"]
-        mine = next((i for i, r in enumerate(rows) if r["first"] == first and (r["second"] == second or
-                     (second not in LCU_ROLES and r["second"] == ("FILL" if has_fill else None)))), None)
+        mine = None if mine_fill else next((i for i, r in enumerate(rows) if r["first"] == first and (
+            r["second"] == second or (second not in LCU_ROLES and r["second"] == ("FILL" if has_fill else None)))), None)
         out = [dict(r, rank=i + 1, current=i == mine) for i, r in enumerate(rows[:3])]
         if mine is not None and mine >= 3:
             out.append(dict(rows[mine], rank=mine + 1, current=True))
+        if unranked:
+            out.append(dict(unranked, rank=None, current=True))
         return {"rows": out, "of": len(rows), "role_wr": [round(x, 4) for x in self.est[mode]]}
 
     def plan(self, tier: str | None, first: str, second: str) -> dict | None:
@@ -1027,6 +1042,7 @@ class LobbyRecorder:
         self.last: dict[str, str] = {}      # event kind -> signature of what was written last
         self.queue: dict | None = None      # your latest queued roles: {queue_id, first, second}
         self.game_id: int | None = None
+        self.last_ranked = 0.0
 
     def _write(self, kind: str, body: dict, sig_body=None) -> bool:
         sig = json.dumps(sig_body if sig_body is not None else body, sort_keys=True, default=str)
@@ -1054,6 +1070,9 @@ class LobbyRecorder:
             if phase in ("Lobby", "Matchmaking", "ReadyCheck"):
                 self.game_id = None                  # a new game is coming: forget the last one
                 self._lobby(client)
+            if phase in ("None", "Lobby", "EndOfGame") and time.time() - self.last_ranked > 20:
+                self.last_ranked = time.time()
+                self._ranked(client)
             if phase in ("Matchmaking", "ReadyCheck"):
                 srch, sst = client.get("/lol-matchmaking/v1/search")
                 if sst == "ok" and isinstance(srch, dict):
@@ -1081,6 +1100,18 @@ class LobbyRecorder:
                     "me": m.get("puuid") == me.get("puuid"), "leader": m.get("isLeader")}
                    for m in lob.get("members") or []]
         self._write("lobby", {**q, "party_size": len(members), "party": members})
+
+    def _ranked(self, client: "Client") -> None:
+        """Rank and LP for solo/duo and flex, written when they change: one event per LP change (a game, a dodge,
+        decay), the raw material for LP gains/losses per game (MMR vs rank) and the dodge advisor."""
+        d, st = client.get("/lol-ranked/v1/current-ranked-stats")
+        if st != "ok" or not isinstance(d, dict):
+            return
+        keys = ("tier", "division", "leaguePoints", "wins", "losses", "miniSeriesProgress", "isProvisional",
+                "provisionalGamesRemaining")
+        qm = d.get("queueMap") or {}
+        body = {q: {k: (qm.get(q) or {}).get(k) for k in keys} for q in ("RANKED_SOLO_5x5", "RANKED_FLEX_SR")}
+        self._write("ranked", body)
 
     def _champ_select(self, sess: dict, evaluated: dict | None) -> None:
         raw = scrub({k: sess.get(k) for k in self.SESSION_KEYS})

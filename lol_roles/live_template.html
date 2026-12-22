@@ -205,8 +205,8 @@ function planCard(P){
   const q=r=>r.first==="FILL"?"Fill":`${LR[r.first]} / ${LR[r.second]}`;
   const rows=M.rows.map((r,j)=>{
     const fillTag=(r.first==="FILL"||r.second==="FILL")?" · Fill estimate, may run high":"";
-    const sub0=r.current&&r.rank>3?`your queue · ${(r.gap*100).toFixed(1)} pts below #1${r.tied?" (within noise)":""}`:r.current?"your queue":r.rank===1?"best":r.tied?"tied with #1":`${(r.gap*100).toFixed(1)} pts below #1`;
-    return `<li class="${r.current?"cur":""}"><span class="rk">${r.rank}</span><span class="q">${esc(q(r))}<small>${esc(sub0+fillTag)}</small></span>
+    const sub0=r.current&&r.rank==null?`your queue · not ranked (Fill) · ${(r.gap*100).toFixed(1)} pts below #1${r.tied?" (within noise)":""}`:r.current&&r.rank>3?`your queue · ${(r.gap*100).toFixed(1)} pts below #1${r.tied?" (within noise)":""}`:r.current?"your queue":r.rank===1?"best":r.tied?"tied with #1":`${(r.gap*100).toFixed(1)} pts below #1`;
+    return `<li class="${r.current?"cur":""}"><span class="rk">${r.rank??"–"}</span><span class="q">${esc(q(r))}<small>${esc(sub0+fillTag)}</small></span>
     <span class="mixbar" title="${r.mix.map((m,i)=>RNAMES[i]+" "+pc(m)).join(" · ")}">${r.mix.map((m,i)=>m>0.005?`<i style="width:${100*m}%;background:var(--r${i});animation-delay:${j*90}ms"></i>`:"").join("")}</span>
     <span class="ev">${(r.ev*100).toFixed(1)}%</span></li>`}).join("");
   const top=M.rows.filter(r=>r.rank<=3);
@@ -250,6 +250,14 @@ function poolExtras(d){
 let poolOnly=localStorage.getItem("poolOnly")==="1";
 let lastLobby="";
 function lobbyCard(L){
+  if(L.first==="FILL"||L.second==="FILL"){
+    // Fill odds stay in the data (state.lobby.odds) but aren't drawn: the model never sees anyone queue Fill, and its
+    // stand-in (one-role and spread-out players) overstates the primary. Your own Fill drafts are logged instead.
+    const p=L.odds.find(r=>r.slot==="primary");
+    return `<div class="card" style="max-width:560px"><h2>Your role odds</h2>
+    <p style="margin:0 0 4px">Queued ${L.first==="FILL"?"Fill":`${LR[L.first]} / Fill`}: no reliable odds for Fill.</p>
+    <p class="hint">Riot doesn't record queue choices, so the role-queue model only infers Fill from players who mostly play one role${p?` (it would say ${pc(p.est)} ${esc(p.role)}, which likely runs high)`:""}. This queue and the role you get are logged each draft; <code>draft_eval</code> shows how Fill has actually gone for you.</p></div>`;
+  }
   const top=L.odds.filter(r=>r.slot!=="other");
   const most=[...L.odds].sort((x,y)=>y.est-x.est)[0];
   const lead=L.first==="FILL"?`Queued as Fill: most often <b>${esc(most.role)}</b> (${pc(most.est)}).`:`Queued ${LR[L.first]} / ${LR[L.second]||"not set"}: ${top.map(r=>`<b>${pc(r.est)}</b> ${esc(r.role)}`).join(", ")}${L.odds.some(r=>r.slot==="other")&&L.second in LR&&L.second!=="FILL"?`, <b>${pc(L.odds.filter(r=>r.slot==="other").reduce((t,r)=>t+r.est,0))}</b> autofilled`:""}.`;

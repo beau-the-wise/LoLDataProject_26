@@ -60,7 +60,25 @@
    All / Pool only switch. Next: play with it and tune `UNAVAIL_W`, the 85% thin cut and the slot lists.
    Current gaps: Top has no tank and a thin counterpick slot (Teemo alone, 21% unavailable), Jungle no assassin,
    Mid no scaling carry or lane bully, Bot no mage.
-4. Possible later work (not started): move to Microsoft Fabric. The data is already laid out for a
+4. **Dodge advisor** (agreed 2026-12-21; the missing lobby decision). In champ select: is this draft bad enough
+   that the dodge penalty beats playing it? Pieces, in order:
+   - *Score → win chance.* Calibrate the pick score into a probability (ladder backtest first, then my logged
+     drafts), so "EV" is literal. Needs the whole draft (both teams' picks, my pick), not just my pick's rank.
+   - *LP context.* The same dodge costs differently at 0 LP and at 60 LP: demotion risk, the LP cushion, games to
+     recover. Riot's current dodge penalties (LP and queue lockout, first vs repeat dodge in a day) go in a
+     config, checked each season. Note from 2026-12-20: dodging keeps your autofill protection.
+   - *MMR vs rank.* LP gained per win and lost per loss shows whether MMR sits above or below the rank, which sets
+     what a game is worth. Raw material started 2026-12-21: `live_lobby` writes a `ranked` event (tier, division,
+     LP, wins, losses, solo and flex) to `data/bronze/lobby_log/` whenever it changes. Match-v5 has no LP.
+   - *Output.* One line in champ select: expected LP if I play vs if I dodge, plus the reason (draft gap, LP spot).
+5. **Game review page.** One page per game joining what's already logged: the champ select timeline from
+   `lobby_log` (hovers, bans, locks, the tool's top 3 at each step), queued vs assigned role, my pick vs the
+   ranking, then the result (grade, KDA, damage and gold shares from `my_games`) and the LP change. Keyed by
+   `game_id`. The "fine tooth comb" view.
+6. **Queue-again advice.** Win rate by game number in a session, after 1/2/3 losses in a row, and by time of day,
+   from `my_games` (match timestamps: add `game_start` to `my_history` / `my_comps` if not kept). A "stop for
+   tonight" flag in the lobby when the numbers back it, with the interval shown.
+7. Possible later work (not started): move to Microsoft Fabric. The data is already laid out for a
    lakehouse; the README's design note lists the three steps.
 
 ## Playtest notes (2026-12-19 games, noted 2026-12-20)
@@ -168,6 +186,12 @@ original observations.
   from roles queued. It's a reasonable estimate with intervals, not a measurement of me. Fill is the weakest
   part ("flex" players include people who change roles). My own logged drafts are a direct check, but they
   separate only big gaps: about 30 drafts per queued pair pins a rate to roughly +-15 pts.
+- **Fill out of the main views (2026-12-21).** Live page "Best queue for you" now ranks the 20 named pairs only
+  (with Fill in, Bot/Fill came out #1 on the inflated Fill estimate). A queue with Fill shows under the ranking,
+  unranked, with its gap to #1 (Mid/Fill 40.7% vs Bot/Support 47.3% for me now). "Your role odds" shows a
+  note, not bars, for a Fill queue. The odds stay in the data, and `RolePlanner.RANK_FILL = True` restores the
+  old ranking. My solo/duo record by role: Bot 190-200, Support 25-25, Top 12-17, Jungle 7-11, Mid 1-1. So
+  named secondaries beat Fill for me while I learn Mid.
 
 ## Open decisions
 - `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04) is committed as of 2026-12-20.
