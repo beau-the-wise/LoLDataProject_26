@@ -205,6 +205,9 @@ and winning at least your break-even rate), **Close**, **Needs work** (6.5+ deat
 Picks with 5-14 games and a winning record show as **Keep playing**: signals to pursue in ranked, not proof yet.
 The bar moves with you: once 3 picks are ranked ready it steps to 5 / 6 deaths, then 4 / 5, and stays there.
 Break-even comes from the LP changes `live_lobby` logs, or an assumed +20/-20 until 5 wins and 5 losses are logged.
+At the top, **What to pick** ranks your champions per role by live champ select's points (patch strength + blind-pick
+safety + your record, which counts more as you play more) and labels each one Blind pick, Either or Counterpick.
+A losing record over 30+ games shows as Work on it first, whatever the tier.
 Below that: win rate by deaths, by game number in a session, after losses in a row and by weekday, then every session.
 The daily refresh runs it too.
 

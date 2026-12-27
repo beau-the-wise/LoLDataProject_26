@@ -13,6 +13,18 @@ Buckets, one row per champion AND role (Senna ADC and Senna support are differen
     Keep playing   5 to 14 games and winning at least the rate you need: a signal to pursue in ranked, not proof yet
     Too few games  the rest under --min-games (15): no verdict, not ruled out
 
+Pick score: which champion to pick, next to the buckets' "how am I playing it". Same points as live champ select's
+game plan, from champ_map's live.json, in three parts:
+    patch   tier (3 points a tier) plus ladder win rate over 50%
+    blind   blind-pick safety; labels as in live champ select: 90%+ Blind pick, under 80% Counterpick, else Either
+    you     your win rate on it against the ladder's, shrunk by 25 games (live champ select's K_ME): at 5 games your
+            record is 1/6 of the win-rate estimate, at 25 half, at 75 three quarters.
+Tier points don't fade as you play more, so a losing record can't sink an OP champion through points alone. Hence a
+rule: PROVEN_GAMES (30) or more games with a losing record is labelled "Work on it first", whatever the tier.
+Checked on 591 games to Dec 2026: champion records varied no more than luck would make them, so don't raise the
+weight on your record without new evidence.
+Mastery and how often a champion is banned or taken are left to live champ select.
+
 The deaths bar moves with you (BARS): ready under 5.5 / needs work 6.5+, then 5 / 6, then 4 / 5. When STEP_UP_AT (3)
 picks are ranked ready, it steps down one level and stays there. The level is kept in pool_bar.json; only a full
 run (no filters or --ready-deaths / --work-deaths) moves it. To reset it, delete that file.
@@ -37,6 +49,7 @@ from datetime import datetime
 
 import pandas as pd
 
+from .live_lobby import K_ME, TIER_PTS
 from .my_comps import BRONZE, GOLD, POSITION_LABELS, SILVER, wilson
 
 TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND"]
@@ -44,6 +57,8 @@ DIVS = {"IV": 0, "III": 1, "II": 2, "I": 3}
 BUCKETS = ["Ranked ready", "Keep playing", "Close", "Needs work", "Too few games"]
 SIGNAL_GAMES = 5   # a winning record over this many games is a signal worth pursuing
 MIN_LP_GAMES = 5
+PROVEN_GAMES = 30   # a losing record over this many games outranks the tier list
+SAFE_BLIND, RISKY_BLIND = 0.90, 0.80
 BARS = [(5.5, 6.5), (5, 6), (4, 5)]   # (ranked ready under, needs work from) average deaths per game
 STEP_UP_AT = 3                       # this many ranked-ready picks moves you to the next bar
 
@@ -135,17 +150,43 @@ def bucket(s: dict, need: float, ready: float, work: float, min_games: int) -> t
     return "Ranked ready", "" if s["wr_lo"] >= need else "not proven yet: range dips below break-even"
 
 
-def pool_table(df: pd.DataFrame, need: float, ready: float, work: float, min_games: int) -> pd.DataFrame:
+def pool_table(df: pd.DataFrame, need: float, ready: float, work: float, min_games: int, ladder: dict) -> pd.DataFrame:
     rows = []
     for (champ, pos), g in df.groupby(["champion", "position"], observed=True):
         s = stats(g)
         b, why = bucket(s, need, ready, work, min_games)
-        rows.append({"bucket": b, "champion": champ, "role": POSITION_LABELS.get(pos, pos), **s,
+        role = POSITION_LABELS.get(pos, pos)
+        rows.append({"bucket": b, "champion": champ, "role": role, **s,
+                     **pick_parts(ladder.get((champ, role)), s["wins"], s["games"]),
                      "last10_deaths": g["deaths"].tail(10).mean(), "last10_wins": int(g["win"].tail(10).sum()),
                      "last_played": g["start"].max().date(), "fix": why})
     t = pd.DataFrame(rows)
     t["bucket"] = pd.Categorical(t["bucket"], BUCKETS, ordered=True)
     return t.sort_values(["bucket", "games"], ascending=[True, False]).reset_index(drop=True)
+
+
+def load_ladder(label: str) -> dict:
+    """(champion, role label) -> champ_map's ladder numbers; empty until champ_map has run."""
+    try:
+        d = json.loads((GOLD / "players" / label / "champ_map" / "live.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {(c["champion"], POSITION_LABELS.get(c["role"], c["role"])): c for c in d["champs"]}
+
+
+def pick_parts(c: dict | None, wins: int, games: int) -> dict:
+    if not c:
+        return {"tier": "", "blind_safe": None, "pick_as": "", "pts_patch": None, "pts_blind": None, "pts_you": None,
+                "pick_score": None, "ladder_games": None}
+    sc = c["tier_src"] == "SkillCapped"
+    patch = TIER_PTS.get(c["tier"], 2) * 3 + sc + (c["strength"] - 0.5) * 100 - (2 if c.get("small_sample") and not sc else 0)
+    blind = (c["blind"] - 0.85) * 15 * 1.7   # the game plan's first-pick weight
+    you = ((wins + K_ME * c["strength"]) / (games + K_ME) - c["strength"]) * 100
+    losing = games >= PROVEN_GAMES and wins * 2 < games
+    return {"tier": c["tier"], "blind_safe": c["blind"],
+            "pick_as": "Work on it first" if losing else "Blind pick" if c["blind"] >= SAFE_BLIND else "Counterpick" if c["blind"] < RISKY_BLIND else "Either",
+            "pts_patch": patch, "pts_blind": blind, "pts_you": you, "pick_score": patch + blind + you,
+            "ladder_games": c["games"]}
 
 
 def load_bar(path) -> int:
@@ -204,6 +245,26 @@ def _table(head: list[str], rows: list[list[str]], left: set[int], wrap: int = -
             + "</table></div>")
 
 
+def pick_section(pool: pd.DataFrame) -> str:
+    t = pool[pool["pick_score"].notna() & (pool["games"] >= SIGNAL_GAMES)]
+    t = t.assign(work=t["pick_as"] == "Work on it first").sort_values(["work", "pick_score"], ascending=[True, False])
+    if t.empty:
+        return ""
+    sg = lambda x: f"{x:+.1f}"
+    out = ""
+    for role in ["ADC", "Support", "Top", "Jungle", "Mid"]:
+        rows = [[f"<b>{html.escape(r['champion'])}</b>", r["pick_as"], f"<b>{r['pick_score']:.1f}</b>", r["tier"],
+                 f"{r['blind_safe'] * 100:.0f}%" , sg(r["pts_patch"]), sg(r["pts_blind"]), sg(r["pts_you"]),
+                 f"{r['wins']}-{r['losses']}", str(r["bucket"]), "few ladder games" if r["ladder_games"] < 300 else ""]
+                for r in t[t["role"] == role].to_dict("records")]
+        if rows:
+            out += f"<h3 style='margin-top:14px'>{role}</h3>" + _table(["Champion", "Pick as", "Pick score", "Tier", "Blind safe",
+                   "Patch pts", "Blind pts", "Your pts", "You", "Pool", ""], rows, {0, 1, 9, 10})
+    return ("<section><h2>What to pick</h2><p>Champions you have 5+ games on. The score adds up the patch (tier and ladder win "
+            "rate), blind-pick safety and your own record. Your record counts for little at 5 games and for half of the "
+            "win-rate part at 25. A losing record over 30+ games shows Work on it first, whatever the tier. Read it as a ranking, not a promise. The pools below say how you're playing each one.</p>" + out + "</section>")
+
+
 def render(df, pool, sess, tgt, args) -> str:
     pc = lambda x: f"{x * 100:.0f}%"
     rng = lambda s: f"{pc(s['win_rate'])} <small>{pc(s['wr_lo'])}-{pc(s['wr_hi'])}</small>"
@@ -214,14 +275,16 @@ def render(df, pool, sess, tgt, args) -> str:
              "Needs work": f"{args.work_deaths:g} or more deaths a game.",
              "Keep playing": f"Winning so far, but under {args.min_games} games in that role. Signals to pursue in ranked, not proof yet.",
              "Too few games": f"Under {args.min_games} games in that role, so no verdict. None of these are ruled out."}
-    parts = []
+    score = lambda r: "" if pd.isna(r["pick_score"]) else f"{r['pick_score']:.1f}"
+    parts = [pick_section(pool)]
     for i, b in enumerate(BUCKETS):
         t = pool[pool["bucket"] == b].to_dict("records")
         rows = [[f"<b>{html.escape(r['champion'])}</b>", r["role"], str(r["games"]), rng(r), kda(r), f"{r['kda']:.1f}",
-                 f"{r['last10_deaths']:.1f}", f"{r['last10_wins']} of {min(10, r['games'])}", str(r["last_played"]), r["fix"]]
+                 f"{r['last10_deaths']:.1f}", f"{r['last10_wins']} of {min(10, r['games'])}", str(r["last_played"]), score(r),
+                 r["pick_as"], r["fix"]]
                 for r in t]
         body = _table(["Champion", "Role", "Games", "Win rate, 95% range", "Avg K / D / A", "KDA", "Deaths, last 10",
-                       "Wins, last 10", "Last played", "What's holding it back"], rows, {0, 1, 9}) if rows else "<p>None right now.</p>"
+                       "Wins, last 10", "Last played", "Pick score", "Pick as", "What's holding it back"], rows, {0, 1, 11, 12}) if rows else "<p>None right now.</p>"
         inner = f"<p>{about[b]}</p>{body}"
         parts.append(f"<section><h2 class='b{i}'>{b} ({len(t)})</h2>" +
                      (f"<details><summary>Show them</summary>{inner}</details>" if b == "Too few games" else inner) + "</section>")
@@ -283,7 +346,8 @@ def main() -> None:
 
     # the LP log comes from this computer's League client, so it only describes your own label
     tgt = target(load_ranked_events() if args.label == "me" else [], args.lp_win, args.lp_loss)
-    pool = pool_table(df, tgt["need"], args.ready_deaths, args.work_deaths, args.min_games)
+    ladder = load_ladder(args.label)
+    pool = pool_table(df, tgt["need"], args.ready_deaths, args.work_deaths, args.min_games, ladder)
     out.mkdir(parents=True, exist_ok=True)
     n_ready = int((pool["bucket"] == "Ranked ready").sum())
     args.bar_text = f"Bar: ranked ready under {args.ready_deaths:g} deaths a game, needs work from {args.work_deaths:g}."
@@ -291,7 +355,7 @@ def main() -> None:
         if n_ready >= STEP_UP_AT and level < len(BARS) - 1:
             level += 1
             args.ready_deaths, args.work_deaths = BARS[level]
-            pool = pool_table(df, tgt["need"], args.ready_deaths, args.work_deaths, args.min_games)
+            pool = pool_table(df, tgt["need"], args.ready_deaths, args.work_deaths, args.min_games, ladder)
             args.bar_text = (f"New bar! {n_ready} picks cleared the last one, so ranked ready is now under "
                              f"{args.ready_deaths:g} deaths a game and needs work starts at {args.work_deaths:g}.")
         elif level < len(BARS) - 1:
@@ -309,7 +373,8 @@ def main() -> None:
         print(b + ":")
         for r in pool[pool["bucket"] == b].to_dict("records"):
             print(f"  {r['champion']} {r['role']}: {r['games']} games, {r['win_rate']:.0%} wins, "
-                  f"{r['avg_deaths']:.1f} deaths, {r['kda']:.1f} KDA" + (f" ({r['fix']})" if r["fix"] else ""))
+                  f"{r['avg_deaths']:.1f} deaths, {r['kda']:.1f} KDA" + (f" ({r['fix']})" if r["fix"] else "")
+                  + ("" if pd.isna(r["pick_score"]) else f" | pick score {r['pick_score']:.1f}, {r['pick_as'].lower()}"))
     print(f"\nOpen {out / 'pool_review.html'}")
 
 
