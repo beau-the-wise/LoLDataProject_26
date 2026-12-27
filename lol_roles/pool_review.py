@@ -52,7 +52,7 @@ import pandas as pd
 
 from .live_lobby import K_ME, patch_points
 from .champ_map import client_patch
-from .my_comps import BRONZE, GOLD, POSITION_LABELS, SILVER, wilson
+from .my_comps import BRONZE, GOLD, POSITION_LABELS, SILVER, load_ddragon, wilson
 
 TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND"]
 DIVS = {"IV": 0, "III": 1, "II": 2, "I": 3}
@@ -127,7 +127,87 @@ def rank_text(e: dict) -> str:
     return f"{q['tier'].title()} {q['division']}, {q['leaguePoints']} LP"
 
 
-def progress_section(df: pd.DataFrame, events: list[dict], label: str) -> str:
+def draft_timelines(ids: dict[int, str]) -> dict[int, list[dict]]:
+    """game id -> each change in the tool's top 3 up to your lock-in, with the picks and bans that came just before.
+    Champions only: the log also holds premades' names, which never leave it."""
+    games: dict[int, list[dict]] = {}
+    for f in sorted((BRONZE / "lobby_log").glob("*.jsonl")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if '"champ_select"' not in line:
+                continue
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("event") == "champ_select" and e.get("tool_top3") and e.get("game_id"):
+                games.setdefault(e["game_id"], []).append(e)
+    out = {}
+    for gid, events in games.items():
+        rows, seen, done = [], set(), False
+        for e in events:
+            s = e["session"]
+            me, mine = s.get("localPlayerCellId"), {p.get("cellId") for p in s.get("myTeam") or []}
+            new = {"ban": [], "ally": [], "enemy": []}
+            lock, fresh = None, []
+            for a in (x for group in s.get("actions") or [] for x in group):
+                key = (a.get("type"), a.get("actorCellId"), a.get("championId"))
+                if not a.get("completed") or a.get("type") not in ("pick", "ban") or key in seen:
+                    continue
+                fresh.append(key)
+                name = ids.get(a.get("championId"), "")
+                if a["type"] == "ban":
+                    new["ban"].append(name)
+                elif a.get("actorCellId") == me:
+                    lock = name
+                elif name:
+                    new["ally" if a.get("actorCellId") in mine else "enemy"].append(name)
+            # quiet changes wait for the next row, so no pick or ban is lost
+            if rows and not lock and rows[-1]["top3"] == e["tool_top3"]:
+                continue
+            seen.update(fresh)
+            rows.append({"t": e["t"][11:16], "top3": e["tool_top3"], "lock": lock, **new})
+            if lock:
+                done = True
+                break
+        if done:
+            out[gid] = rows
+    return out
+
+
+def timeline_section(drafts: pd.DataFrame, lines: dict[int, list[dict]], n: int = 15) -> str:
+    if not len(drafts) or not lines:
+        return ""
+    esc = lambda xs: html.escape(", ".join(xs))
+    out, changed, total = "", 0, 0
+    for r in drafts.sort_values("match_id", ascending=False).itertuples():
+        rows = lines.get(int(str(r.match_id).split("_")[1]))
+        if not rows:
+            continue
+        total += 1
+        changed += len({x["top3"][0] for x in rows}) > 1
+        if total > n:
+            continue
+        body = []
+        for i, x in enumerate(rows):
+            what = [f"{len([b for b in x['ban'] if b])} bans"] if any(x["ban"]) else []
+            what += [f"your team: {esc(x['ally'])}"] if x["ally"] else []
+            what += [f"enemy: {esc(x['enemy'])}"] if x["enemy"] else []
+            what += [f"<b>you locked {html.escape(x['lock'])}</b>"] if x["lock"] else []
+            top = ", ".join(f"<b>{html.escape(c)}</b>" if c == r.my_pick else html.escape(c) for c in x["top3"])
+            body.append([x["t"], "; ".join(what) or ("draft opened" if i == 0 else "hovers changed"), top])
+        rank = rows[-1]["top3"].index(r.my_pick) + 1 if r.my_pick in rows[-1]["top3"] else None
+        out += (f"<details><summary>{r.date} {POSITION_LABELS.get(r.role, r.role)}: <b>{html.escape(r.my_pick)}</b>, "
+                f"{'its #' + str(rank) if rank else 'outside its top 3'}, <span class='{'b0' if r.win else 'b3'}'>"
+                f"{'win' if r.win else 'loss'}</span> {r.kills}/{r.deaths}/{r.assists}</summary>"
+                + _table(["Time", "What changed", "Its top 3 after that"], body, {0, 1, 2}, 1) + "</details>")
+    if not total:
+        return ""
+    return ("<section><h2>How its advice changed, draft by draft</h2><p>Each row is a change in the tool's top 3, up to your "
+            f"lock-in. Your pick is in bold. Its #1 changed before you locked in {changed} of {total} drafts. Newest "
+            f"{min(n, total)} shown.</p>{out}</section>")
+
+
+def progress_section(df: pd.DataFrame, events: list[dict], label: str, ids: dict | None = None) -> str:
     """Where you started and where you are, plus how often you took the tool's advice (draft_eval's draft_outcomes)."""
     if label != "me":
         return ""
@@ -162,7 +242,8 @@ def progress_section(df: pd.DataFrame, events: list[dict], label: str) -> str:
                     [[str(r.date), POSITION_LABELS.get(r.role, r.role), html.escape(str(r.my_pick)), html.escape(str(r.top1)),
                       "Win" if r.win else "Loss", f"{r.kills} / {r.deaths} / {r.assists}"] for r in off.itertuples()], {0, 1, 2, 3, 4}) + "</details>")
     return ("<section><h2>Your progress</h2>" + out + "<p style='margin-top:10px'>The 95% ranges overlap a lot until there are "
-            "a few hundred games on each side, so early differences may be luck.</p></section>")
+            "a few hundred games on each side, so early differences may be luck.</p></section>"
+            + (timeline_section(drafts, draft_timelines(ids)) if ids and len(drafts) else ""))
 
 
 def load_ranked_events() -> list[dict]:
@@ -293,7 +374,7 @@ font-variant-numeric:tabular-nums}th{color:var(--t2);font-weight:600;font-size:1
 td.wrap{white-space:normal;min-width:220px}small{color:var(--t2)}.tiles,.grid{display:grid;gap:18px 28px;
 grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
 .grid>*{min-width:0}.tile b{display:block;font-size:26px}.tile span{color:var(--t2);font-size:12.5px}.b0{color:var(--good)}
-.b1{color:#5aa9f5}.b2{color:var(--mid)}.b3{color:var(--bad)}.b4{color:var(--t2)}
+details{margin:6px 0}summary{cursor:pointer}.b1{color:#5aa9f5}.b2{color:var(--mid)}.b3{color:var(--bad)}.b4{color:var(--t2)}
 @media(max-width:700px){main,header{padding:12px 16px}.grid{grid-template-columns:1fr}}"""
 
 
@@ -363,7 +444,7 @@ def render(df, pool, sess, tgt, args, events=()) -> str:
 <title>Champion pool review</title><style>{CSS}</style></head><body><header><h1>Champion pool review</h1>
 <p>{args.queue_text}, {df['start'].min().date()} to {df['start'].max().date()}. Updated {datetime.now():%Y-%m-%d %H:%M}. {args.bar_text}</p></header><main>
 <div class="tiles">{''.join(f"<div class='tile'><span>{a}</span><b>{b}</b><span>{c}</span></div>" for a, b, c in tiles)}</div>
-{progress_section(df, list(events), args.label)}
+{progress_section(df, list(events), args.label, args.ids)}
 {''.join(parts)}
 <section><h2>What goes with winning</h2><p>Deaths and losses feed each other: losing games also cause deaths, so read this as a
 pattern, not proof. Where the 95% ranges overlap a lot, the difference may be luck.</p><div class="grid">{split}</div></section>
@@ -409,6 +490,7 @@ def main() -> None:
     events = load_ranked_events() if args.label == "me" else []
     tgt = target(this_season(events), args.lp_win, args.lp_loss)
     ladder, args.trust = load_ladder(args.label)
+    args.ids = {k: v["name"] for k, v in load_ddragon().items()}
     pool = pool_table(df, tgt["need"], args.ready_deaths, args.work_deaths, args.min_games, ladder, args.trust)
     out.mkdir(parents=True, exist_ok=True)
     n_ready = int((pool["bucket"] == "Ranked ready").sum())
