@@ -5,6 +5,7 @@ for each, and starts live champ select for you. No terminal needed. Along the to
 - **Update my games:** your newest ranked games, then every page is rebuilt (under a minute).
 - **Run ladder crawl:** shows how overdue it is and about how long it takes, then counts down while it runs.
 - **Riot key:** green when it works. Paste a new one when it expires (development keys last 24 hours).
+- **Open Power BI report:** opens `LoL_dash_v1.pbix` in Power BI Desktop. Click **Refresh** there for your newest games.
 - **Add desktop icon:** puts League Lab on your desktop.
 
 Close the window when you're done: it shuts down about 10 minutes later. The commands below still work too.

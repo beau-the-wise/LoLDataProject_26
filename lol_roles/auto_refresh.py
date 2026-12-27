@@ -7,7 +7,7 @@
                                                # day overdue; otherwise daily
 
 daily   needs the key for:  my_history (newest ranked games), mastery
-        always runs:        Data Dragon check, my_comps, champ_map, pool_slots, lobby, draft_eval, pool_review
+        always runs:        Data Dragon check, my_comps, player_dash, champ_map, pool_slots, lobby, draft_eval, pool_review
 weekly  adds with the key:  collect (ladder crawl), draft_data, build_tables, mixture (--jobs 4)
         the heavy steps are skipped while a League game is running, and run on the next weekly start.
 
@@ -31,6 +31,7 @@ from .patch_update import key_ok, refresh_ddragon
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGS = ROOT / "data" / "logs"
+DASH_ARGS = {"me": ["--title", "Beau's League Lab", "--spotlight", "Senna"]}   # other labels: player_dash's defaults
 
 
 def riot_ids(label: str, platform: str) -> list[str]:
@@ -115,6 +116,7 @@ def run(a, out: Path, prev: dict) -> None:
         step("draft table", "draft_data", skip=busy)
         step("role tables", "build_tables", skip=busy)
         step("role model refit", "mixture", "--min-games", "5", "--boot", "200", "--jobs", "4", skip=busy)
+        step("Power BI ladder tables", "export_pbi", skip=busy)
     ids = riot_ids(a.label, a.platform)
     if ids:
         step("your games", "my_history", "--label", a.label, "--platform", a.platform, "--riot-id", *ids,
@@ -123,6 +125,10 @@ def run(a, out: Path, prev: dict) -> None:
         step("your games", None, skip=f"no accounts stored for {a.label}: run my_history --label {a.label} once")
     step("champion mastery", "mastery", "--label", a.label, "--platform", a.platform, needs_key=True)
     step("your win-rate tables", "my_comps", "--label", a.label, "--platform", a.platform)
+    step("league dashboard", "player_dash", "--label", a.label, *DASH_ARGS.get(a.label, []))
+    mine = sorted((BRONZE / "players" / a.label / a.platform).glob("*.json"))
+    if a.label == "me" and len(mine) == 1:   # LoL_dash_v1.pbix reads the unlabelled tables, for one account
+        step("Power BI games", "my_comps", "--history", str(mine[0]))
     step("champion map", "champ_map", "--label", a.label)
     step("pool slots", "pool_slots", "--label", a.label)
     step("lobby rubric", "lobby", "--label", a.label)
@@ -132,7 +138,10 @@ def run(a, out: Path, prev: dict) -> None:
     status = {"mode": a.mode, "started": started, "finished": time.strftime("%Y-%m-%dT%H:%M:%S"),
               "key": "ok" if have_key else "expired", "ok": all(s["status"] != "failed" for s in steps),
               "steps": steps, "log": str(log_path)}
-    status["last_" + a.mode] = status["finished"]
+    status["last_daily"] = status["finished"]
+    # a crawl that was skipped or failed is still due
+    if any(s["step"] == "ladder crawl" and s["status"] == "ok" for s in steps):
+        status["last_weekly"] = status["finished"]
     for k in ("last_daily", "last_weekly"):
         status.setdefault(k, prev.get(k))
     out.parent.mkdir(parents=True, exist_ok=True)

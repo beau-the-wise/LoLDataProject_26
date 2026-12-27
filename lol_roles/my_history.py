@@ -13,7 +13,8 @@ and nothing under data/bronze/my_history/ is touched. An account that can't be f
 skipped, so the run also works as a check that every Riot ID is spelled right.
 
 Riot keeps roughly the last two years of match history, so this reaches back about two seasons.
-Matches go into the shared bronze folder (already-downloaded ones are skipped).
+Matches go into the shared bronze folder (already-downloaded ones are skipped). Each run adds to the saved list, so
+games Riot stops listing stay in your history.
 
 Queues: 420 = ranked solo/duo, 440 = ranked flex. Pass --queues 420 to keep solo only.
 """
@@ -58,6 +59,16 @@ def safe_label(label: str) -> str:
     if not re.fullmatch(r"[A-Za-z0-9_-]+", label):
         raise SystemExit("--label may only use letters, digits, '-' and '_'")
     return label
+
+
+def saved_ids(*files: Path) -> list[str]:
+    """Match ids already on record. Riot only lists roughly the last two years, so replacing the list on each run
+    would slowly lose your oldest games, even though the match files are still on disk."""
+    ids: list[str] = []
+    for f in files:
+        if f.exists():
+            ids += json.loads(f.read_text(encoding="utf-8")).get("match_ids", [])
+    return list(dict.fromkeys(ids))
 
 
 def main() -> None:
@@ -107,6 +118,10 @@ def main() -> None:
 
         out = hist_dir / f"{hashlib.sha1(puuid.encode()).hexdigest()[:16]}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
+        old = [m for m in saved_ids(out, BRONZE / "my_history" / args.platform / out.name) if m not in set(ids)]
+        if old:
+            print(f"{display}  kept {len(old)} older matches Riot no longer lists")
+            ids += old
         out.write_text(json.dumps({"riot_id": display, "puuid": puuid, "match_ids": ids}, indent=1),
                        encoding="utf-8")
         found.append(display)

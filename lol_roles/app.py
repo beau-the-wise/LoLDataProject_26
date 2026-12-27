@@ -36,6 +36,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 GOLD, LOGS, ENV = ROOT / "data" / "gold", ROOT / "data" / "logs", ROOT / ".env"
 PORT, LIVE_PORT = 8830, 8833
+PBIX = ROOT / "LoL_dash_v1.pbix"
 IDLE_EXIT = 600                      # seconds without the window asking for news before the app shuts down
 APP_ID = "league-lab"
 # First-run guess for a crawl, in minutes: 150 players at up to 21 requests each on a 100-requests-per-2-minutes key,
@@ -245,7 +246,8 @@ class Lab:
                 "live": port_open(LIVE_PORT), "key": self.key["status"], "job": job, "last_job": self.last_job,
                 "busy_elsewhere": not job and self.other_refresh(),
                 "last_daily": r.get("last_daily"), "last_weekly": r.get("last_weekly"),
-                "crawl_every": crawl_every(), "crawl_minutes": round(self.expected()[0]), "crawl_timed": bool(self.crawl_times())}
+                "crawl_every": crawl_every(), "crawl_minutes": round(self.expected()[0]), "crawl_timed": bool(self.crawl_times()),
+                "power_bi": PBIX.exists()}
 
 
 def add_shortcut() -> str:
@@ -259,6 +261,16 @@ def add_shortcut() -> str:
     r = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, creationflags=HIDE,
                        env={**os.environ, "LL_EXE": str(exe), "LL_ROOT": str(ROOT), "LL_ICO": str(HERE / "league_lab.ico")})
     return "" if r.returncode == 0 else "Windows wouldn't create the shortcut."
+
+
+def open_power_bi() -> str:
+    if os.name != "nt" or not PBIX.exists():
+        return f"{PBIX.name} isn't in the project folder."
+    try:
+        os.startfile(PBIX)
+    except OSError:
+        return "Windows couldn't open the report. Is Power BI Desktop installed?"
+    return ""
 
 
 def open_window() -> None:
@@ -331,6 +343,8 @@ def make_handler(lab: Lab):
                 err = lab.save_key(str(req.get("key", "")))
             elif self.path == "/api/live":
                 lab.start_live()
+            elif self.path == "/api/powerbi":
+                err = open_power_bi()
             elif self.path == "/api/shortcut":
                 err = add_shortcut()
             else:
