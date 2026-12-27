@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>League Lab</title><link rel="icon" href="/icon.ico">
+<style>
+:root{color-scheme:dark;--bg:#0a0e13;--s1:#11161d;--s2:#18202a;--line:#263240;--t:#eef1f4;--t2:#9aa6b2;--gold:#c8aa6e;--good:#3fbf55;--bad:#ef6a6a}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--t);font:14px/1.4 "Segoe UI",system-ui,sans-serif}
+header{background:var(--s1);border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 16px;flex-wrap:wrap}
+h1{font-size:17px;font-weight:600;color:var(--gold);margin:0 auto 0 0}
+button,input{font:inherit;color:var(--t);background:var(--s2);border:1px solid var(--line);border-radius:7px;padding:6px 12px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--gold)}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+nav{display:flex;overflow-x:auto;padding:0 10px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--t2);padding:9px 12px;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--t);border-bottom-color:var(--gold)}
+#note{background:var(--s2);border-top:1px solid var(--line);padding:7px 16px;display:flex;gap:12px;align-items:center}#note[hidden]{display:none}
+#note span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+main{flex:1;position:relative;min-height:0}iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}iframe[hidden]{display:none}
+.empty{padding:48px 24px;max-width:60ch}.empty[hidden]{display:none}.muted{color:var(--t2)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--t2)}
+.late{color:#e0a83c}.dot.ok{background:var(--good)}.dot.bad{background:var(--bad)}
+dialog{background:var(--s1);color:var(--t);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(520px,92vw)}dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 8px;font-size:17px}dialog input{width:100%;margin:10px 0}dialog a{color:var(--gold)}.err{color:var(--bad);min-height:1.4em;margin:0 0 10px}.end{display:flex;justify-content:flex-end;gap:8px}
+</style></head><body>
+<header><div class="row"><h1>League Lab</h1><span id="when" class="muted"></span>
+<button id="daily">Update my games</button><button id="weekly">Run ladder crawl</button>
+<button id="key"><i class="dot" id="keydot"></i><span id="keytext">Riot key</span></button><button id="icon">Add desktop icon</button></div>
+<nav role="tablist" id="tabs"></nav><div id="note" role="status" hidden><span></span><button id="stop">Stop</button><button id="dismiss">OK</button></div></header>
+<main id="main"><div class="empty" id="empty" hidden></div></main>
+<dialog id="keybox"><form method="dialog" id="keyform"><h2>Riot key</h2><p class="muted">Development keys last 24 hours. Get a new one at
+<a href="https://developer.riotgames.com" target="_blank" rel="noopener">developer.riotgames.com</a> and paste it here. It's saved in this project's .env file on your computer.</p>
+<input id="keyin" type="password" autocomplete="off" aria-label="Riot key" placeholder="RGAPI-..."><p class="err" id="keyerr"></p>
+<div class="end"><button type="button" id="keycancel">Cancel</button><button id="keysave">Test and save</button></div></form></dialog>
+<dialog id="crawlbox"><h2>Run the ladder crawl?</h2><p id="crawleta"></p><p class="muted">It downloads up to about 3,000 recent ladder games and rebuilds every page.
+You can keep using the app, but the crawl steps are skipped if a League game is running when it starts.</p>
+<div class="end"><button id="crawlno">Not now</button><button id="crawlyes">Start crawl</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id),frames={};let S=null,tab=null,message="",hadJob=false,fails=0;
+try{tab=localStorage.getItem("tab")}catch(e){}
+const post=async(p,b={})=>{try{const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json","X-League-Lab":"1"},body:JSON.stringify(b)});return (await r.json()).error||""}catch(e){return "League Lab isn't responding. Start it again from its icon."}};
+const NAMES={daily:"Game update",weekly:"Ladder crawl"};
+function ago(t){if(!t)return"never";const d=new Date(t),n=new Date(),h=(n-d)/36e5;if(h<1)return"just now";if(d.toDateString()===n.toDateString())return"today "+d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});const k=Math.round(h/24);return k<=1?"yesterday":k+" days ago"}
+function mins(m){return m<60?m+" min":Math.floor(m/60)+" hr"+(m%60?" "+m%60+" min":"")}
+function overdue(){if(!S.last_weekly)return null;return Math.floor((Date.now()-new Date(S.last_weekly))/864e5)-S.crawl_every}   // days past due; negative = not due yet
+function crawlText(){const d=overdue();return d===null?"never run":d>0?`${d} day${d>1?"s":""} overdue`:d===0?"due today":`due in ${-d} day${d<-1?"s":""}`}
+function show(k){tab=k;try{localStorage.setItem("tab",k)}catch(e){}draw()}
+function draw(){
+  const P=S.pages;if(!P.some(p=>p.key===tab))tab=P[0].key;
+  const ids=P.map(p=>p.key).join();
+  if($("tabs").dataset.ids!==ids){$("tabs").dataset.ids=ids;$("tabs").replaceChildren(...P.map(p=>{const b=document.createElement("button");b.textContent=p.title;b.dataset.k=p.key;b.setAttribute("role","tab");b.onclick=()=>show(p.key);return b}))}
+  for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.k===tab);
+  for(const p of P){
+    const ready=p.key!=="live"||S.live;let f=frames[p.key];
+    if(p.key==="live"&&!ready&&f){f.remove();delete frames[p.key];f=null}
+    if(!f&&p.key===tab&&ready){f=frames[p.key]=document.createElement("iframe");f.title=p.title;f.src=p.url;f.dataset.v=p.v;$("main").append(f)}
+    if(f){f.hidden=p.key!==tab;if(+f.dataset.v!==p.v&&!f.hidden){f.dataset.v=p.v;f.src=p.url+"?v="+p.v}}   // rebuilt: reload
+  }
+  const off=tab==="live"&&!S.live;$("empty").hidden=!off;
+  if(off&&!$("empty").childElementCount){$("empty").innerHTML="<h2>Live draft is starting</h2><p class='muted'>This takes a few seconds. If it doesn't appear, start it again. Details are in data\\logs\\live_lobby.log.</p>";const b=document.createElement("button");b.textContent="Start it again";b.onclick=()=>post("/api/live");$("empty").append(b)}
+  const J=S.job,busy=!!J||S.busy_elsewhere;$("daily").disabled=$("weekly").disabled=busy;
+  if(hadJob&&!J&&S.last_job)message=NAMES[S.last_job.mode]+" "+S.last_job.text+".";hadJob=!!J;
+  const text=J?`${NAMES[J.mode]} running, ${J.minutes} min: ${J.step}${J.line?" ("+J.line+")":""}${J.left?`. About ${mins(J.left)} left`:""}`:message||(S.busy_elsewhere?"A scheduled update is running.":"");
+  $("note").hidden=!text;$("note").firstElementChild.textContent=text;$("stop").hidden=!J;$("dismiss").hidden=!!J||!message;
+  $("when").textContent=`Games updated ${ago(S.last_daily)}. Crawl: `;const c=document.createElement("span");c.textContent=crawlText();if((overdue()??1)>0)c.className="late";$("when").append(c);
+  const K={ok:["ok","Riot key works"],expired:["bad","Riot key expired"],missing:["bad","Add Riot key"],offline:["","Can't reach Riot"],checking:["","Checking key"]}[S.key];
+  $("keydot").className="dot "+K[0];$("keytext").textContent=K[1];
+}
+async function tick(){try{S=await(await fetch("/api/status",{cache:"no-store"})).json();fails=0;draw()}catch(e){if(++fails>1){$("note").hidden=false;$("note").firstElementChild.textContent="League Lab has stopped. Start it again from its icon.";$("stop").hidden=$("dismiss").hidden=true}}}
+async function run(mode){message="";const e=await post("/api/run",{mode});if(e)message=e;await tick()}
+$("daily").onclick=()=>run("daily");$("weekly").onclick=()=>{const l=S.last_weekly;$("crawleta").innerHTML=`<b>About ${mins(S.crawl_minutes)}</b> ${S.crawl_timed?"(from your last crawls)":"(a first guess: it learns from each crawl)"}. ${l?"Last crawl: "+new Date(l).toLocaleDateString([],{month:"long",day:"numeric"})+", "+crawlText():"You haven't run one yet"}.`;$("crawlbox").showModal()};$("crawlno").onclick=()=>$("crawlbox").close();$("crawlyes").onclick=()=>{$("crawlbox").close();run("weekly")};
+$("stop").onclick=async()=>{await post("/api/stop");tick()};$("dismiss").onclick=()=>{message="";draw()};
+$("key").onclick=()=>{$("keyin").value="";$("keyerr").textContent="";$("keybox").showModal()};$("keycancel").onclick=()=>$("keybox").close();
+$("keyform").onsubmit=async e=>{e.preventDefault();$("keysave").disabled=true;$("keyerr").textContent="";const x=await post("/api/key",{key:$("keyin").value});$("keysave").disabled=false;$("keyerr").textContent=x;if(!x){$("keyin").value="";$("keybox").close();message="Riot key saved.";tick()}};
+$("icon").onclick=async()=>{const e=await post("/api/shortcut");message=e||"League Lab is on your desktop.";draw()};
+tick();setInterval(tick,3000);
+</script></body></html>

@@ -28,6 +28,13 @@ APEX = {"MASTER", "GRANDMASTER", "CHALLENGER"}
 # strong players on their way up. Until ranks settle, sample the players last season's lists had in each tier.
 # RANKS_SETTLE is a guess: move it once the ladder looks normal again.
 RESET, RANKS_SETTLE = date(2027, 1, 6), date(2027, 2, 15)
+
+
+def crawl_every() -> int:
+    """Days between ladder crawls: more often while a new season's games are still thin."""
+    return 3 if RESET <= date.today() < RANKS_SETTLE else 7
+
+
 MIN_LADDER = 200   # a tier with fewer players than this is treated as empty (a normal page set has about 800)
 
 

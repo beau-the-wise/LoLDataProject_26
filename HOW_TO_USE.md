@@ -1,5 +1,14 @@
 # How to use each tool
 
+**Start here: double-click `League Lab.cmd`** in the project folder. It opens every tool below in one window, with a tab
+for each, and starts live champ select for you. No terminal needed. Along the top:
+- **Update my games:** your newest ranked games, then every page is rebuilt (under a minute).
+- **Run ladder crawl:** shows how overdue it is and about how long it takes, then counts down while it runs.
+- **Riot key:** green when it works. Paste a new one when it expires (development keys last 24 hours).
+- **Add desktop icon:** puts League Lab on your desktop.
+
+Close the window when you're done: it shuts down about 10 minutes later. The commands below still work too.
+
 One sheet per tool: what it's for, how to open it, how to update it, and how it's configured.
 Run every command in PowerShell from the project folder (`C:\Users\david\LoLDataProject_26`).
 If `python` complains about missing packages, run `.\.venv\Scripts\Activate.ps1` first.

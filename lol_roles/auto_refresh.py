@@ -2,8 +2,9 @@
 
     python -m lol_roles.auto_refresh daily     # your games + mastery, then rebuild the pages (a few minutes)
     python -m lol_roles.auto_refresh weekly    # daily, plus a ladder crawl and a refit of the role model (an hour+)
-    python -m lol_roles.auto_refresh auto      # what the scheduled task runs: weekly when it's due (7+ days since
-                                               # the last one) and it's night (00:00-08:00), otherwise daily
+    python -m lol_roles.auto_refresh auto      # what the scheduled task runs: weekly when it's due (7+ days since the
+                                               # last one, 3+ early in a season) and it's night (00:00-08:00) or a
+                                               # day overdue; otherwise daily
 
 daily   needs the key for:  my_history (newest ranked games), mastery
         always runs:        Data Dragon check, my_comps, champ_map, pool_slots, lobby, draft_eval, pool_review
@@ -24,6 +25,7 @@ import sys
 import time
 from pathlib import Path
 
+from .collect import crawl_every
 from .my_comps import BRONZE, GOLD
 from .patch_update import key_ok, refresh_ddragon
 
@@ -57,8 +59,9 @@ def main() -> None:
     prev = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
     if a.mode == "auto":
         last = prev.get("last_weekly")
-        due = not last or time.time() - time.mktime(time.strptime(last, "%Y-%m-%dT%H:%M:%S")) > 7 * 86400
-        a.mode = "weekly" if due and time.localtime().tm_hour < 8 and not in_game() else "daily"
+        days = (time.time() - time.mktime(time.strptime(last, "%Y-%m-%dT%H:%M:%S"))) / 86400 if last else 999
+        night = time.localtime().tm_hour < 8
+        a.mode = "weekly" if days > crawl_every() and (night or days > crawl_every() + 1) and not in_game() else "daily"
 
     LOGS.mkdir(parents=True, exist_ok=True)
     lock = LOGS / "refresh.lock"
