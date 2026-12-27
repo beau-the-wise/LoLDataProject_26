@@ -41,6 +41,23 @@
   - Not done: `team_prep --fetch` on real Riot IDs is untested (key expired 2026-12-17). Hosting `role-odds.html`
     on GitHub Pages, sending the DMs and posting are yours.
 
+## Deadline: ready for the new season by Wed 2027-01-06
+Riot: patch 27.1 is scheduled for Jan 6. Season 3 ranked ends Jan 6, 23:59 server time. Ranked is off until Ranked
+Rush opens (day not announced), and every visible rank restarts at Iron IV. Riot can move patch dates.
+
+Before Jan 6:
+- [ ] Run the overdue crawl: `python -m lol_roles.auto_refresh weekly` (an hour+). Checked 2026-12-27: ladder win rates
+      stop at 26.23 (20,772 games, 26.20-26.23), with no 26.24 games, though 26.24 is the live patch. SkillCapped's
+      30 tiers are on 26.24 (videos of Dec 7 and 14).
+- [ ] Champion map, pool slots and lobby: don't mix seasons. They use the newest 3-4 patches, so 27.1 would sit beside
+      26.21-26.24. Start the window at 27.1 once it has enough games, and label old-season numbers until then.
+- [ ] SkillCapped tiers: `sc_tiers` copies 26.24's tiers into a new patch. Don't carry them into 27.1.
+- [ ] Ladder crawl: it samples Silver-Diamond, which will be nearly empty right after the reset to Iron IV.
+- [ ] Pool review: work out break-even from the new season's LP only (Riot promises much bigger LP gains).
+- [ ] Save the final Season 3 rank, so rank tracking has a clean "before".
+
+After 27.1: enter SkillCapped's 27.1 tiers, crawl within the first few days, and again weekly.
+
 ## Roadmap (next steps, in order)
 0. **Run the pilot** ([pilot/README.md](pilot/README.md)): send the offer to 3–5 teams, post the findings piece,
    and decide go / no-go on a paid version after 4 weeks or 5 teams. Apply for a Riot personal/production key early.
