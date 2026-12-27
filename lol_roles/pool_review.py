@@ -10,7 +10,8 @@ Buckets, one row per champion AND role (Senna ADC and Senna support are differen
     Needs work     averages the "needs work" deaths or more a game, whatever its win rate
     Ranked ready   averages under the "ready" deaths and wins at least the win rate you need
     Close          everything between: deaths between the two, or low deaths but not winning enough
-    Too few games  under --min-games (8): no verdict
+    Keep playing   5 to 14 games and winning at least the rate you need: a signal to pursue in ranked, not proof yet
+    Too few games  the rest under --min-games (15): no verdict, not ruled out
 
 The deaths bar moves with you (BARS): ready under 5.5 / needs work 6.5+, then 5 / 6, then 4 / 5. When STEP_UP_AT (3)
 picks are ranked ready, it steps down one level and stays there. The level is kept in pool_bar.json; only a full
@@ -40,7 +41,8 @@ from .my_comps import BRONZE, GOLD, POSITION_LABELS, SILVER, wilson
 
 TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND"]
 DIVS = {"IV": 0, "III": 1, "II": 2, "I": 3}
-BUCKETS = ["Ranked ready", "Close", "Needs work", "Too few games"]
+BUCKETS = ["Ranked ready", "Keep playing", "Close", "Needs work", "Too few games"]
+SIGNAL_GAMES = 5   # a winning record over this many games is a signal worth pursuing
 MIN_LP_GAMES = 5
 BARS = [(5.5, 6.5), (5, 6), (4, 5)]   # (ranked ready under, needs work from) average deaths per game
 STEP_UP_AT = 3                       # this many ranked-ready picks moves you to the next bar
@@ -122,7 +124,8 @@ def stats(g: pd.DataFrame) -> dict:
 
 def bucket(s: dict, need: float, ready: float, work: float, min_games: int) -> tuple[str, str]:
     if s["games"] < min_games:
-        return "Too few games", f"{min_games - s['games']} more to judge"
+        signal = s["games"] >= SIGNAL_GAMES and s["win_rate"] >= need
+        return "Keep playing" if signal else "Too few games", f"{min_games - s['games']} more games to judge"
     if s["avg_deaths"] >= work:
         return "Needs work", "deaths" + ("" if s["win_rate"] >= need else " and win rate")
     if s["avg_deaths"] >= ready:
@@ -190,7 +193,7 @@ font-variant-numeric:tabular-nums}th{color:var(--t2);font-weight:600;font-size:1
 td.wrap{white-space:normal;min-width:220px}small{color:var(--t2)}.tiles,.grid{display:grid;gap:18px 28px;
 grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
 .grid>*{min-width:0}.tile b{display:block;font-size:26px}.tile span{color:var(--t2);font-size:12.5px}.b0{color:var(--good)}
-.b1{color:var(--mid)}.b2{color:var(--bad)}.b3{color:var(--t2)}
+.b1{color:#5aa9f5}.b2{color:var(--mid)}.b3{color:var(--bad)}.b4{color:var(--t2)}
 @media(max-width:700px){main,header{padding:12px 16px}.grid{grid-template-columns:1fr}}"""
 
 
@@ -209,7 +212,8 @@ def render(df, pool, sess, tgt, args) -> str:
     about = {"Ranked ready": f"Under {args.ready_deaths:g} deaths a game and winning at least {tgt['need'] * 100:.1f}%.",
              "Close": f"{args.ready_deaths:g} to {args.work_deaths:g} deaths a game, or low deaths without the wins.",
              "Needs work": f"{args.work_deaths:g} or more deaths a game.",
-             "Too few games": f"Under {args.min_games} games in that role, so no verdict."}
+             "Keep playing": f"Winning so far, but under {args.min_games} games in that role. Signals to pursue in ranked, not proof yet.",
+             "Too few games": f"Under {args.min_games} games in that role, so no verdict. None of these are ruled out."}
     parts = []
     for i, b in enumerate(BUCKETS):
         t = pool[pool["bucket"] == b].to_dict("records")
@@ -220,7 +224,7 @@ def render(df, pool, sess, tgt, args) -> str:
                        "Wins, last 10", "Last played", "What's holding it back"], rows, {0, 1, 9}) if rows else "<p>None right now.</p>"
         inner = f"<p>{about[b]}</p>{body}"
         parts.append(f"<section><h2 class='b{i}'>{b} ({len(t)})</h2>" +
-                     (f"<details><summary>Show them</summary>{inner}</details>" if i == 3 else inner) + "</section>")
+                     (f"<details><summary>Show them</summary>{inner}</details>" if b == "Too few games" else inner) + "</section>")
     lp = (f"Your logged average: +{tgt['win']:.1f} LP per win, -{tgt['loss']:.1f} per loss" if tgt["measured"] else
           f"Assumes +{tgt['win']:g} / -{tgt['loss']:g} LP. Logged so far: {tgt['n_win']} wins, {tgt['n_loss']} losses (needs 5 of each)")
     tiles = [("Win rate you need to climb", f"over {tgt['need'] * 100:.1f}%", lp),
@@ -251,7 +255,7 @@ def main() -> None:
     ap.add_argument("--since-days", type=int, default=0, help="only games from the last N days (0 = all)")
     ap.add_argument("--ready-deaths", type=float, help="try a bar for this run (default: your current one)")
     ap.add_argument("--work-deaths", type=float, help="as above, for needs work")
-    ap.add_argument("--min-games", type=int, default=8)
+    ap.add_argument("--min-games", type=int, default=15)
     ap.add_argument("--gap-hours", type=float, default=2)
     ap.add_argument("--lp-win", type=float, default=20, help="LP per win until enough is logged")
     ap.add_argument("--lp-loss", type=float, default=20, help="LP per loss until enough is logged")
@@ -301,7 +305,7 @@ def main() -> None:
 
     print(f"{len(df)} games, newest {df['start'].max():%Y-%m-%d %H:%M}. Win rate {df['win'].mean():.1%}; "
           f"break-even {tgt['need']:.1%} ({'from your logged LP' if tgt['measured'] else 'assumed LP'})\n{args.bar_text}\n")
-    for b in BUCKETS[:3]:
+    for b in BUCKETS[:-1]:
         print(b + ":")
         for r in pool[pool["bucket"] == b].to_dict("records"):
             print(f"  {r['champion']} {r['role']}: {r['games']} games, {r['win_rate']:.0%} wins, "
