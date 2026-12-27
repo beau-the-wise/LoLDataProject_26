@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from .champ_map import current_patch, season_window
 from .my_comps import GOLD, SILVER, load_ddragon
 
 HERE = Path(__file__).resolve().parent
@@ -53,11 +54,6 @@ CONTEXTS = {  # name -> (label, side, test on archetype counts excluding the cha
 }
 
 
-def patch_key(p: str) -> tuple[int, int]:
-    a, b = p.split(".")[:2]
-    return int(a), int(b)
-
-
 def shrink(wins, games, prior, k):
     return (wins + k * prior) / (games + k)
 
@@ -70,8 +66,7 @@ def load_picks():
     picks["arch"] = picks["champion_id"].map(lambda i: dd.get(i, {}).get("archetype", "Unknown"))
     bans["name"] = bans["champion_id"].map(lambda i: dd.get(i, {}).get("name"))
     # Keep the main collection window: the newest 9 patches (stray old patches come from my_history games).
-    patches = sorted(picks["patch"].unique(), key=patch_key)
-    window = patches[-9:]
+    window, _ = season_window(picks, 9, current_patch())   # never mixes seasons
     picks = picks[picks["patch"].isin(window)].copy()
     bans = bans[bans["patch"].isin(window) & bans["name"].notna()].copy()
     picks = picks[picks["position"].isin(ROLES)]

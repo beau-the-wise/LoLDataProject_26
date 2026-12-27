@@ -14,14 +14,21 @@ import json
 import os
 import random
 import time
+from datetime import date
 from pathlib import Path
 
+import requests
 from dotenv import load_dotenv
 
 from .riot_client import RiotClient
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "bronze"
 APEX = {"MASTER", "GRANDMASTER", "CHALLENGER"}
+# The 2027 reset puts every visible rank at Iron IV while MMR stays, so for a while "Silver" is empty, then full of
+# strong players on their way up. Until ranks settle, sample the players last season's lists had in each tier.
+# RANKS_SETTLE is a guess: move it once the ladder looks normal again.
+RESET, RANKS_SETTLE = date(2027, 1, 6), date(2027, 2, 15)
+MIN_LADDER = 200   # a tier with fewer players than this is treated as empty (a normal page set has about 800)
 
 
 def write_json(path: Path, obj) -> None:
@@ -30,15 +37,23 @@ def write_json(path: Path, obj) -> None:
 
 
 def sample_players(client: RiotClient, tier: str, n: int, pages: int, rng: random.Random) -> list[dict]:
+    path = DATA / "league_entries" / client.platform / f"{tier}.json"
+    saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
     divisions = ["I"] if tier in APEX else ["I", "II", "III", "IV"]
     pool: list[dict] = []
+    if saved and RESET <= date.today() < RANKS_SETTLE:
+        print(f"[{tier}] ranks were just reset: using last season's {tier.title()} players")
+        divisions, pool = [], saved
     for division in divisions:
         for page in range(1, pages + 1):
             entries = client.league_entries(tier, division, page)
             if not entries:
                 break
             pool.extend(entries)
-    write_json(DATA / "league_entries" / client.platform / f"{tier}.json", pool)
+    if len(saved) >= MIN_LADDER > len(pool):
+        print(f"[{tier}] only {len(pool)} players on the ladder: using the last full list instead")
+        pool = saved
+    write_json(path, pool)
     pool = list({e["puuid"]: e for e in pool if e.get("puuid")}.values())
     rng.shuffle(pool)
     return pool[:n]
@@ -77,7 +92,13 @@ def main() -> None:
             if not stale:
                 ids = json.loads(ids_path.read_text(encoding="utf-8"))["match_ids"]
             else:
-                ids = client.match_ids(puuid, count=args.matches, start_time=start_time)
+                try:
+                    ids = client.match_ids(puuid, count=args.matches, start_time=start_time)
+                except requests.HTTPError as e:
+                    if e.response is None or e.response.status_code != 400:
+                        raise
+                    raise SystemExit("Riot can't read the saved player IDs. They only work with the API key that "
+                                     "fetched them, so this list needs a crawl on the current key first.") from e
                 write_json(ids_path, {"puuid": puuid, "tier": tier, "division": entry.get("rank"),
                                       "lp": entry.get("leaguePoints"), "wins": entry.get("wins"),
                                       "losses": entry.get("losses"), "match_ids": ids})

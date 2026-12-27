@@ -51,6 +51,7 @@ from datetime import datetime
 import pandas as pd
 
 from .live_lobby import K_ME, patch_points
+from .champ_map import client_patch
 from .my_comps import BRONZE, GOLD, POSITION_LABELS, SILVER, wilson
 
 TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND"]
@@ -142,21 +143,24 @@ def progress_section(df: pd.DataFrame, events: list[dict], label: str) -> str:
     if len(drafts):
         live = pd.Timestamp(drafts["date"].min())
         periods.append((f"Since your first live draft ({live.date()})", df[df["start"] >= live]))
-    rows = [[n, str(s["games"]), f"{s['win_rate'] * 100:.0f}% <small>{s['wr_lo'] * 100:.0f}-{s['wr_hi'] * 100:.0f}%</small>",
-             f"{s['avg_deaths']:.1f}", f"{s['kda']:.1f}"] for n, g in periods if len(g) for s in [stats(g)]]
-    out += _table(["", "Games", "Win rate, 95% range", "Deaths", "KDA"], rows, {0})
+    for yr, g in df.groupby(df["patch"].map(lambda p: 2000 + int(client_patch(p).split(".")[0]))):
+        periods.append((f"{yr} season", g))
+    line = lambda n, s: [n, str(s["games"]), f"{s['wins']}-{s['losses']}", f"{s['win_rate'] * 100:.0f}% <small>{s['wr_lo'] * 100:.0f}-{s['wr_hi'] * 100:.0f}%</small>",
+             f"{s['avg_deaths']:.1f}", f"{s['kda']:.1f}"]
+    head = ["", "Games", "W-L", "Win rate, 95% range", "Deaths", "KDA"]
+    out += _table(head, [line(n, stats(g)) for n, g in periods if len(g)], {0})
+    drafts = drafts.merge(df, on="match_id", suffixes=("", "_game")) if len(drafts) else drafts
     if len(drafts):
-        win, t1, t3 = (drafts[c].astype(str).str.lower().isin(["true", "1", "1.0"]) for c in ("win", "followed_top1", "followed_top3"))
-        wl = lambda m: f"{int((m & win).sum())}-{int((m & ~win).sum())}"
-        out += ("<h3 style='margin-top:16px'>Did you take the tool's advice?</h3>" + _table(["What you locked in", "Games", "W-L"],
-                [["Its #1 pick", str(int(t1.sum())), wl(t1)], ["Its #2 or #3", str(int((t3 & ~t1).sum())), wl(t3 & ~t1)],
-                 ["Something else", str(int((~t3).sum())), wl(~t3)]], {0}))
+        t1, t3 = (drafts[c].astype(str).str.lower().isin(["true", "1", "1.0"]) for c in ("followed_top1", "followed_top3"))
+        drafts["win"] = drafts["win_game"].astype(bool)
+        out += ("<h3 style='margin-top:16px'>Did you take the tool's advice?</h3>" + _table(["What you locked in"] + head[1:],
+                [line(n, stats(drafts[m])) if m.any() else [n, "0", "", "", "", ""] for n, m in
+                 (("Its #1 pick", t1), ("Its #2 or #3", t3 & ~t1), ("Something else", ~t3))], {0}))
         off = drafts[~t1].sort_values("draft_id", ascending=False).head(10)
         if len(off):
-            res = win[off.index].map({True: "Win", False: "Loss"})
-            out += ("<details><summary>Games where you didn't take its #1</summary>" + _table(["Date", "Role", "You picked", "Its #1", "Result"],
-                    [[str(r.date), POSITION_LABELS.get(r.role, r.role), html.escape(str(r.my_pick)), html.escape(str(r.top1)), w]
-                     for r, w in zip(off.itertuples(), res)], {0, 1, 2, 3, 4}) + "</details>")
+            out += ("<details><summary>Games where you didn't take its #1</summary>" + _table(["Date", "Role", "You picked", "Its #1", "Result", "K / D / A"],
+                    [[str(r.date), POSITION_LABELS.get(r.role, r.role), html.escape(str(r.my_pick)), html.escape(str(r.top1)),
+                      "Win" if r.win else "Loss", f"{r.kills} / {r.deaths} / {r.assists}"] for r in off.itertuples()], {0, 1, 2, 3, 4}) + "</details>")
     return ("<section><h2>Your progress</h2>" + out + "<p style='margin-top:10px'>The 95% ranges overlap a lot until there are "
             "a few hundred games on each side, so early differences may be luck.</p></section>")
 

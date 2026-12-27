@@ -72,6 +72,11 @@ def season(p: str) -> int:
     return patch_key(client_patch(p))[0]
 
 
+def current_patch() -> str:
+    """The live patch, from the newest cached Data Dragon version."""
+    return max((d.name for d in (BRONZE / "ddragon").iterdir() if (d / "champion.json").exists()), key=patch_key)
+
+
 def season_window(picks: pd.DataFrame, n_patches: int, current: str) -> tuple[list[str], float]:
     """(crawl patches to use, tier_trust). Seasons aren't mixed: the window stays on the old season until the new one
     has SEASON_MIN_GAMES, then holds only new-season patches. tier_trust grows with new-season games."""
@@ -197,7 +202,7 @@ def build(label: str, n_patches: int) -> dict:
     picks = pd.read_parquet(SILVER / "draft_picks.parquet")
     picks = picks[picks["queue"].eq(420) & picks["position"].isin(ROLES)].copy()
     picks["name"] = picks["champion_id"].map(lambda i: dd.get(i, {}).get("name")).fillna(picks["champion"])
-    current = max((d.name for d in (BRONZE / "ddragon").iterdir() if (d / "champion.json").exists()), key=patch_key)
+    current = current_patch()
     patches, trust = season_window(picks, n_patches, current)
     picks = picks[picks["patch"].isin(patches)].copy()
     picks["win"] = picks["win"].astype(int)

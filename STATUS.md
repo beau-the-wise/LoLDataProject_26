@@ -53,9 +53,11 @@ Before Jan 6:
       (done 2026-12-27, simulated with relabelled games; `season_window` in `champ_map.py`).
 - [x] Soft tiers early on: tiers and ladder win rates count 25% on day one, rising to 100% at 10,000 new-season games
       (`tier_trust`; live champ select and the pool review both use it). The three numbers are judgement calls.
-- [ ] Pool slots and the lobby rubric page still mix the newest 3-4 patches: give them the same window.
+- [x] Pool slots and the lobby rubric page use the same season window.
 - [x] SkillCapped tiers: `sc_tiers` no longer carries last season's tiers into 27.1.
-- [ ] Ladder crawl: it samples Silver-Diamond, which will be nearly empty right after the reset to Iron IV.
+- [x] Ladder crawl: from Jan 6 to Feb 15 it samples last season's Silver-Diamond players, since visible ranks mean little
+      right after the reset (`RESET`, `RANKS_SETTLE` in `collect.py`). Saved player IDs only work with the API key that
+      fetched them: if the Riot key changes to the personal one, crawl once on it before Jan 6.
 - [x] Pool review: break-even uses LP logged since the last ranked reset only (Riot promises much bigger LP gains).
 - [ ] Save the final Season 3 rank, so rank tracking has a clean "before".
 

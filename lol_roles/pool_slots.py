@@ -40,7 +40,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .champ_map import POOL_CSV, ROLES, champ_info, client_patch, is_front, patch_key
+from .champ_map import current_patch, season_window, POOL_CSV, ROLES, champ_info, client_patch, is_front, patch_key
 from .my_comps import GOLD, SILVER, load_ddragon
 
 HERE = Path(__file__).resolve().parent
@@ -266,7 +266,7 @@ def availability(n_patches: int) -> tuple[dict[str, dict], dict]:
     picks = pd.read_parquet(SILVER / "draft_picks.parquet", columns=["match_id", "patch", "queue", "champion_id"])
     bans = pd.read_parquet(SILVER / "draft_bans.parquet", columns=["match_id", "champion_id"])
     picks = picks[picks["queue"].eq(420)]
-    patches = sorted(picks["patch"].unique(), key=patch_key)[-n_patches:]
+    patches, _ = season_window(picks, n_patches, current_patch())   # never mixes seasons
     picks = picks[picks["patch"].isin(patches)]
     games = picks["match_id"].nunique()
     bans = bans[bans["match_id"].isin(set(picks["match_id"]))]
