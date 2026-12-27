@@ -78,7 +78,11 @@
 6. **Queue-again advice.** Win rate by game number in a session, after 1/2/3 losses in a row, and by time of day,
    from `my_games` (match timestamps: add `game_start` to `my_history` / `my_comps` if not kept). A "stop for
    tonight" flag in the lobby when the numbers back it, with the interval shown.
-7. Possible later work (not started): move to Microsoft Fabric. The data is already laid out for a
+7. **Rank tracking** (idea, 2026-12-27; keep it small until the new season settles). A rank/LP timeline from the
+   `ranked` events `live_lobby` already logs (first entry: Silver I, 60 LP, 2026-12-21). Later: what to prioritize
+   at each elo, Gold vs Platinum, from the ladder crawl's tendencies by tier.
+8. **ARAM Mayhem team analysis** (idea, 2026-12-27): a separate build, after the champ pool work.
+9. Possible later work (not started): move to Microsoft Fabric. The data is already laid out for a
    lakehouse; the README's design note lists the three steps.
 
 ## Playtest notes (2026-12-19 games, noted 2026-12-20)
