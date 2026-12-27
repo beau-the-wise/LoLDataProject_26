@@ -200,8 +200,9 @@ python -m lol_roles.my_comps    --label me
 python -m lol_roles.pool_review                                            # add --since-days 90 for recent form
 ```
 
-Open `data/gold/players/me/pool_review.html`. Each champion and role lands in **Ranked ready** (under 4 deaths a game
-and winning at least your break-even rate), **Close**, **Needs work** (5+ deaths a game) or **Too few games** (under 8).
+Open `data/gold/players/me/pool_review.html`. Each champion and role lands in **Ranked ready** (under 5.5 deaths a game
+and winning at least your break-even rate), **Close**, **Needs work** (6.5+ deaths a game) or **Too few games** (under 8).
+The bar moves with you: once 3 picks are ranked ready it steps to 5 / 6 deaths, then 4 / 5, and stays there.
 Break-even comes from the LP changes `live_lobby` logs, or an assumed +20/-20 until 5 wins and 5 losses are logged.
 Below that: win rate by deaths, by game number in a session, after losses in a row and by weekday, then every session.
 The daily refresh runs it too.

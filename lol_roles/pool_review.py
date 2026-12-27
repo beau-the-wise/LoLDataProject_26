@@ -2,15 +2,19 @@
 
     python -m lol_roles.pool_review                      # --label me, all ranked games
     python -m lol_roles.pool_review --since-days 90      # recent form only
-    python -m lol_roles.pool_review --queue solo --ready-deaths 4 --work-deaths 5 --min-games 8
+    python -m lol_roles.pool_review --queue solo --ready-deaths 5 --work-deaths 6   # try a bar
 
 Run my_history and my_comps for the label first (auto_refresh does all three).
 
 Buckets, one row per champion AND role (Senna ADC and Senna support are different picks):
-    Needs work     averages --work-deaths (5) or more deaths a game, whatever its win rate
-    Ranked ready   averages under --ready-deaths (4) and wins at least the win rate you need
-    Close          everything between: 4-5 deaths, or low deaths but not winning enough
+    Needs work     averages the "needs work" deaths or more a game, whatever its win rate
+    Ranked ready   averages under the "ready" deaths and wins at least the win rate you need
+    Close          everything between: deaths between the two, or low deaths but not winning enough
     Too few games  under --min-games (8): no verdict
+
+The deaths bar moves with you (BARS): ready under 5.5 / needs work 6.5+, then 5 / 6, then 4 / 5. When STEP_UP_AT (3)
+picks are ranked ready, it steps down one level and stays there. The level is kept in pool_bar.json; only a full
+run (no filters or --ready-deaths / --work-deaths) moves it. To reset it, delete that file.
 
 Win rate you need: the break-even rate, LP lost per loss / (LP per win + LP per loss). It uses the LP changes
 live_lobby logs (data/bronze/lobby_log/) once there are 5+ wins and 5+ losses; until then it assumes
@@ -20,7 +24,7 @@ Session: ranked games with less than --gap-hours (2) between one ending and the 
 runs past midnight stays one session, dated by its first game. All times are this computer's local time.
 
 Inputs:  data/silver/players/<label>/my_games.parquet, data/bronze/matches/ (start times), data/bronze/lobby_log/
-Outputs: data/gold/players/<label>/pool_review.csv, sessions.csv, pool_review.html
+Outputs: data/gold/players/<label>/pool_review.csv, sessions.csv, pool_review.html, pool_bar.json
 """
 from __future__ import annotations
 
@@ -38,6 +42,8 @@ TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND"]
 DIVS = {"IV": 0, "III": 1, "II": 2, "I": 3}
 BUCKETS = ["Ranked ready", "Close", "Needs work", "Too few games"]
 MIN_LP_GAMES = 5
+BARS = [(5.5, 6.5), (5, 6), (4, 5)]   # (ranked ready under, needs work from) average deaths per game
+STEP_UP_AT = 3                       # this many ranked-ready picks moves you to the next bar
 
 
 def add_times(df: pd.DataFrame) -> pd.DataFrame:
@@ -139,6 +145,13 @@ def pool_table(df: pd.DataFrame, need: float, ready: float, work: float, min_gam
     return t.sort_values(["bucket", "games"], ascending=[True, False]).reset_index(drop=True)
 
 
+def load_bar(path) -> int:
+    try:
+        return min(max(int(json.loads(path.read_text(encoding="utf-8"))["level"]), 0), len(BARS) - 1)
+    except (OSError, ValueError, KeyError, TypeError):
+        return 0
+
+
 def session_table(df: pd.DataFrame) -> pd.DataFrame:
     rows = []
     for sid, g in df.groupby("session"):
@@ -221,7 +234,7 @@ def render(df, pool, sess, tgt, args) -> str:
               pc(r["win_rate"]), kda(r), f"{r['kda']:.1f}", html.escape(r["champions"])] for r in sess.head(40).to_dict("records")]
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Champion pool review</title><style>{CSS}</style></head><body><header><h1>Champion pool review</h1>
-<p>{args.queue_text}, {df['start'].min().date()} to {df['start'].max().date()}. Updated {datetime.now():%Y-%m-%d %H:%M}.</p></header><main>
+<p>{args.queue_text}, {df['start'].min().date()} to {df['start'].max().date()}. Updated {datetime.now():%Y-%m-%d %H:%M}. {args.bar_text}</p></header><main>
 <div class="tiles">{''.join(f"<div class='tile'><span>{a}</span><b>{b}</b><span>{c}</span></div>" for a, b, c in tiles)}</div>
 {''.join(parts)}
 <section><h2>What goes with winning</h2><p>Deaths and losses feed each other: losing games also cause deaths, so read this as a
@@ -236,13 +249,19 @@ def main() -> None:
     ap.add_argument("--label", default="me")
     ap.add_argument("--queue", choices=["all", "solo", "flex"], default="all")
     ap.add_argument("--since-days", type=int, default=0, help="only games from the last N days (0 = all)")
-    ap.add_argument("--ready-deaths", type=float, default=4)
-    ap.add_argument("--work-deaths", type=float, default=5)
+    ap.add_argument("--ready-deaths", type=float, help="try a bar for this run (default: your current one)")
+    ap.add_argument("--work-deaths", type=float, help="as above, for needs work")
     ap.add_argument("--min-games", type=int, default=8)
     ap.add_argument("--gap-hours", type=float, default=2)
     ap.add_argument("--lp-win", type=float, default=20, help="LP per win until enough is logged")
     ap.add_argument("--lp-loss", type=float, default=20, help="LP per loss until enough is logged")
     args = ap.parse_args()
+    out = GOLD / "players" / args.label
+    level = load_bar(out / "pool_bar.json")
+    full_run = args.ready_deaths is None and args.work_deaths is None and args.queue == "all" and not args.since_days \
+        and args.min_games == ap.get_default("min_games")
+    args.ready_deaths = BARS[level][0] if args.ready_deaths is None else args.ready_deaths
+    args.work_deaths = BARS[level][1] if args.work_deaths is None else args.work_deaths
     if args.ready_deaths > args.work_deaths:
         raise SystemExit("--ready-deaths can't be above --work-deaths")
     src = SILVER / "players" / args.label / "my_games.parquet"
@@ -261,15 +280,27 @@ def main() -> None:
     # the LP log comes from this computer's League client, so it only describes your own label
     tgt = target(load_ranked_events() if args.label == "me" else [], args.lp_win, args.lp_loss)
     pool = pool_table(df, tgt["need"], args.ready_deaths, args.work_deaths, args.min_games)
-    sess = session_table(df)
-    out = GOLD / "players" / args.label
     out.mkdir(parents=True, exist_ok=True)
+    n_ready = int((pool["bucket"] == "Ranked ready").sum())
+    args.bar_text = f"Bar: ranked ready under {args.ready_deaths:g} deaths a game, needs work from {args.work_deaths:g}."
+    if full_run:
+        if n_ready >= STEP_UP_AT and level < len(BARS) - 1:
+            level += 1
+            args.ready_deaths, args.work_deaths = BARS[level]
+            pool = pool_table(df, tgt["need"], args.ready_deaths, args.work_deaths, args.min_games)
+            args.bar_text = (f"New bar! {n_ready} picks cleared the last one, so ranked ready is now under "
+                             f"{args.ready_deaths:g} deaths a game and needs work starts at {args.work_deaths:g}.")
+        elif level < len(BARS) - 1:
+            args.bar_text += (f" {n_ready} of {STEP_UP_AT} picks needed to move it to {BARS[level + 1][0]:g}.")
+        (out / "pool_bar.json").write_text(json.dumps({"level": level, "ready_under": args.ready_deaths,
+                                                       "needs_work_from": args.work_deaths}), encoding="utf-8")
+    sess = session_table(df)
     pool.round(3).to_csv(out / "pool_review.csv", index=False)
     sess.round(3).to_csv(out / "sessions.csv", index=False)
     (out / "pool_review.html").write_text(render(df, pool, sess, tgt, args), encoding="utf-8")
 
     print(f"{len(df)} games, newest {df['start'].max():%Y-%m-%d %H:%M}. Win rate {df['win'].mean():.1%}; "
-          f"break-even {tgt['need']:.1%} ({'from your logged LP' if tgt['measured'] else 'assumed LP'})\n")
+          f"break-even {tgt['need']:.1%} ({'from your logged LP' if tgt['measured'] else 'assumed LP'})\n{args.bar_text}\n")
     for b in BUCKETS[:3]:
         print(b + ":")
         for r in pool[pool["bucket"] == b].to_dict("records"):
