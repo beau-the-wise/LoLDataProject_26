@@ -163,7 +163,9 @@ def main() -> None:
 
     names = champion_names()
     if not (df["patch"] == a.patch).any():
-        earlier = [p for p in df["patch"].unique() if patch_key(p) < patch_key(a.patch)]
+        # never across seasons: new items and runes make last season's tiers a poor starting point
+        earlier = [p for p in df["patch"].unique() if patch_key(p) < patch_key(a.patch)
+                   and patch_key(p)[0] == patch_key(a.patch)[0]]
         if earlier:
             prev = max(earlier, key=patch_key)
             carried = df[df["patch"] == prev].assign(patch=a.patch)

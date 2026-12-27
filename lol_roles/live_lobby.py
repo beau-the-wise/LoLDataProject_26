@@ -496,6 +496,18 @@ def read_lobby(client: "Client", odds: RoleOdds, tier_arg: str | None, cache: di
 
 
 # ---------------------------------------------------------------- scoring
+def patch_points(c: dict, trust: float = 1.0) -> float:
+    """Tier and ladder win rate, in points. trust (champ_map's tier_trust) is below 1 early in a season, while tier
+    lists are mostly guesses: it pulls every champion towards a B-tier, 50% one, so blind safety and your own
+    record count for relatively more. pool_review uses this too."""
+    s = TIER_PTS.get(c["tier"], 2) * 3 + (1 if c["tier_src"] == "SkillCapped" else 0) + (c["strength"] - 0.5) * 100
+    neutral = TIER_PTS["B"] * 3
+    s = neutral + trust * (s - neutral)
+    if c.get("small_sample") and c["tier_src"] != "SkillCapped":
+        s -= 2
+    return s
+
+
 class Scorer:
     def __init__(self, live: dict, me: Personal | None = None):
         self.L = live
@@ -599,11 +611,7 @@ class Scorer:
         return self.ids.get(str(cid)) if cid else None
 
     def base(self, c: dict) -> float:
-        s = TIER_PTS.get(c["tier"], 2) * 3 + (1 if c["tier_src"] == "SkillCapped" else 0)
-        s += (c["strength"] - 0.5) * 100
-        if c.get("small_sample") and c["tier_src"] != "SkillCapped":
-            s -= 2
-        return s
+        return patch_points(c, self.L.get("tier_trust", 1.0))
 
     def assign_enemy_roles(self, names: list[str]) -> dict[str, str]:
         """Most likely role for each enemy champion: best joint assignment by role share."""

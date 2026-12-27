@@ -39,6 +39,9 @@ ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"]
 TIERS = ["OP", "S", "A", "B", "C", "D"]
 DATA_CUTS = [(0.10, "S"), (0.35, "A"), (0.70, "B"), (0.90, "C")]  # strength percentile -> tier; OP is SkillCapped's only
 K_BASE, K_BLIND, K_MU, K_SYN, K_SIT = 150, 20, 100, 150, 120
+SEASON_MIN_GAMES = 3000    # crawl games in a new season before the map drops the old season's patches
+SEASON_FULL_GAMES = 10000  # ... and before tiers count in full again (tier_trust = 1)
+MIN_TRUST = 0.25           # what tiers count for on day one of a season
 MIN_GAMES = 40          # champion needs this many games in a role in the window (or a SkillCapped tier)
 TIER_MIN_GAMES = 300    # below this a data tier is capped at B (C if it is losing): small samples can't top the map
 BAD_MU = 0.45           # a lane matchup counts as bad below this shrunk win rate
@@ -63,6 +66,21 @@ def client_patch(p: str) -> str:
 def patch_key(p: str) -> tuple[int, int]:
     a, b = p.split(".")[:2]
     return int(a), int(b)
+
+
+def season(p: str) -> int:
+    return patch_key(client_patch(p))[0]
+
+
+def season_window(picks: pd.DataFrame, n_patches: int, current: str) -> tuple[list[str], float]:
+    """(crawl patches to use, tier_trust). Seasons aren't mixed: the window stays on the old season until the new one
+    has SEASON_MIN_GAMES, then holds only new-season patches. tier_trust grows with new-season games."""
+    patches = sorted(picks["patch"].unique(), key=patch_key)
+    new = [p for p in patches if season(p) == season(current)]
+    n = picks.loc[picks["patch"].isin(new), "match_id"].nunique()
+    trust = min(1.0, max(MIN_TRUST, n / SEASON_FULL_GAMES))
+    old = [p for p in patches if season(p) < season(current)]
+    return (new if n >= SEASON_MIN_GAMES or not old else old)[-n_patches:], round(trust, 3)
 
 
 def shrink(w, n, prior, k):
@@ -179,11 +197,14 @@ def build(label: str, n_patches: int) -> dict:
     picks = pd.read_parquet(SILVER / "draft_picks.parquet")
     picks = picks[picks["queue"].eq(420) & picks["position"].isin(ROLES)].copy()
     picks["name"] = picks["champion_id"].map(lambda i: dd.get(i, {}).get("name")).fillna(picks["champion"])
-    patches = sorted(picks["patch"].unique(), key=patch_key)[-n_patches:]
+    current = max((d.name for d in (BRONZE / "ddragon").iterdir() if (d / "champion.json").exists()), key=patch_key)
+    patches, trust = season_window(picks, n_patches, current)
     picks = picks[picks["patch"].isin(patches)].copy()
     picks["win"] = picks["win"].astype(int)
     print(f"crawl window {client_patch(patches[0])}-{client_patch(patches[-1])}: "
           f"{picks.match_id.nunique():,} games")
+    if trust < 1:
+        print(f"early season {season(current)}: tiers count {trust:.0%} until the crawl has {SEASON_FULL_GAMES:,} games")
 
     teams = team_features(picks, info)
     g = picks.merge(teams, on=["match_id", "team_id"])
@@ -201,6 +222,9 @@ def build(label: str, n_patches: int) -> dict:
         g[key] = test(cols).astype(int)
 
     sc_patch, sc = load_sc()
+    if sc_patch and season(sc_patch) < season(patches[-1]):
+        print(f"SkillCapped tiers for {sc_patch} are from last season: not used.")
+        sc_patch, sc = None, {}
 
     mine = pd.DataFrame()
     my_path = SILVER / "players" / label / "my_games.parquet"
@@ -299,7 +323,7 @@ def build(label: str, n_patches: int) -> dict:
     role_share = {n: {r: round(float(v), 3) for r, v in (row / row.sum()).items() if v > 0}
                   for n, row in shares.iterrows()}
     live = {"patch": sc_patch or client_patch(patches[-1]), "built": date.today().isoformat(),
-            "scoring_version": "v2",
+            "scoring_version": "v2", "tier_trust": trust,
             "ids": {str(k): v["name"] for k, v in dd.items()}, "role_share": role_share,
             "matchups": matchups, "synergy": synergy,
             "situations": {k: v[0] for k, v in SITUATIONS.items()},
