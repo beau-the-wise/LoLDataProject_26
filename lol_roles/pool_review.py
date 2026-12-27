@@ -1,0 +1,282 @@
+"""Champion pool review: which picks are ranked ready, which need work, and how each session went.
+
+    python -m lol_roles.pool_review                      # --label me, all ranked games
+    python -m lol_roles.pool_review --since-days 90      # recent form only
+    python -m lol_roles.pool_review --queue solo --ready-deaths 4 --work-deaths 5 --min-games 8
+
+Run my_history and my_comps for the label first (auto_refresh does all three).
+
+Buckets, one row per champion AND role (Senna ADC and Senna support are different picks):
+    Needs work     averages --work-deaths (5) or more deaths a game, whatever its win rate
+    Ranked ready   averages under --ready-deaths (4) and wins at least the win rate you need
+    Close          everything between: 4-5 deaths, or low deaths but not winning enough
+    Too few games  under --min-games (8): no verdict
+
+Win rate you need: the break-even rate, LP lost per loss / (LP per win + LP per loss). It uses the LP changes
+live_lobby logs (data/bronze/lobby_log/) once there are 5+ wins and 5+ losses; until then it assumes
++--lp-win / --lp-loss (20 / 20 = 50%).
+
+Session: ranked games with less than --gap-hours (2) between one ending and the next starting. A session that
+runs past midnight stays one session, dated by its first game. All times are this computer's local time.
+
+Inputs:  data/silver/players/<label>/my_games.parquet, data/bronze/matches/ (start times), data/bronze/lobby_log/
+Outputs: data/gold/players/<label>/pool_review.csv, sessions.csv, pool_review.html
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import statistics
+from datetime import datetime
+
+import pandas as pd
+
+from .my_comps import BRONZE, GOLD, POSITION_LABELS, SILVER, wilson
+
+TIERS = ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD", "DIAMOND"]
+DIVS = {"IV": 0, "III": 1, "II": 2, "I": 3}
+BUCKETS = ["Ranked ready", "Close", "Needs work", "Too few games"]
+MIN_LP_GAMES = 5
+
+
+def add_times(df: pd.DataFrame) -> pd.DataFrame:
+    """Local start and end of each game, from the raw match files (my_games only keeps a UTC date)."""
+    starts, ends = [], []
+    for mid in df["match_id"]:
+        info = json.loads((BRONZE / "matches" / f"{mid}.json").read_text(encoding="utf-8"))["info"]
+        s = (info.get("gameStartTimestamp") or info["gameCreation"]) / 1000
+        starts.append(datetime.fromtimestamp(s))
+        ends.append(datetime.fromtimestamp(s + info["gameDuration"]))
+    return df.assign(start=starts, end=ends).sort_values("start").reset_index(drop=True)
+
+
+def add_sessions(df: pd.DataFrame, gap_hours: float) -> pd.DataFrame:
+    """session number, game number within it, and losses in a row (this session) before each game."""
+    new = (df["start"] - df["end"].shift()) > pd.Timedelta(hours=gap_hours)
+    df = df.assign(session=new.cumsum() + 1)
+    df["game_no"] = df.groupby("session").cumcount() + 1
+    streak, run, prev = [], 0, None
+    for s, win in zip(df["session"], df["win"]):
+        run = 0 if s != prev else run
+        streak.append(run)
+        run, prev = (0 if win else run + 1), s
+    return df.assign(losses_before=streak)
+
+
+def lp_changes(events: list[dict]) -> tuple[list[int], list[int]]:
+    """(LP gained per win, LP lost per loss) in solo/duo, from consecutive 'ranked' events exactly one game apart.
+    Skipped: division changes and losses that end on 0 LP, because the change shown isn't the full change."""
+    gains, losses, prev = [], [], None
+    for e in events:
+        q = e.get("RANKED_SOLO_5x5") or {}
+        if q.get("tier") not in TIERS or q.get("division") not in DIVS or q.get("isProvisional"):
+            prev = None
+            continue
+        if prev and (prev["tier"], prev["division"]) == (q["tier"], q["division"]):
+            dw, dl = q["wins"] - prev["wins"], q["losses"] - prev["losses"]
+            d = q["leaguePoints"] - prev["leaguePoints"]
+            if (dw, dl) == (1, 0) and d > 0:
+                gains.append(d)
+            elif (dw, dl) == (0, 1) and d < 0 and q["leaguePoints"] > 0:
+                losses.append(-d)
+        prev = q
+    return gains, losses
+
+
+def load_ranked_events() -> list[dict]:
+    out = []
+    for f in sorted((BRONZE / "lobby_log").glob("*.jsonl")):
+        for line in f.read_text(encoding="utf-8").splitlines():
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("event") == "ranked":
+                out.append(e)
+    return out
+
+
+def target(events: list[dict], lp_win: float, lp_loss: float) -> dict:
+    g, l = lp_changes(events)
+    measured = len(g) >= MIN_LP_GAMES and len(l) >= MIN_LP_GAMES
+    if measured:
+        lp_win, lp_loss = statistics.mean(g), statistics.mean(l)
+    return {"win": lp_win, "loss": lp_loss, "need": lp_loss / (lp_win + lp_loss), "measured": measured,
+            "n_win": len(g), "n_loss": len(l)}
+
+
+def stats(g: pd.DataFrame) -> dict:
+    n, w = len(g), int(g["win"].sum())
+    lo, hi = wilson(w, n)
+    k, d, a = (g[c].sum() for c in ("kills", "deaths", "assists"))
+    return {"games": n, "wins": w, "losses": n - w, "win_rate": w / n, "wr_lo": lo, "wr_hi": hi,
+            "avg_kills": k / n, "avg_deaths": d / n, "avg_assists": a / n, "kda": (k + a) / max(1, d)}
+
+
+def bucket(s: dict, need: float, ready: float, work: float, min_games: int) -> tuple[str, str]:
+    if s["games"] < min_games:
+        return "Too few games", f"{min_games - s['games']} more to judge"
+    if s["avg_deaths"] >= work:
+        return "Needs work", "deaths" + ("" if s["win_rate"] >= need else " and win rate")
+    if s["avg_deaths"] >= ready:
+        return "Close", "deaths" + ("" if s["win_rate"] >= need else " and win rate")
+    if s["win_rate"] < need:
+        return "Close", "win rate"
+    return "Ranked ready", "" if s["wr_lo"] >= need else "not proven yet: range dips below break-even"
+
+
+def pool_table(df: pd.DataFrame, need: float, ready: float, work: float, min_games: int) -> pd.DataFrame:
+    rows = []
+    for (champ, pos), g in df.groupby(["champion", "position"], observed=True):
+        s = stats(g)
+        b, why = bucket(s, need, ready, work, min_games)
+        rows.append({"bucket": b, "champion": champ, "role": POSITION_LABELS.get(pos, pos), **s,
+                     "last10_deaths": g["deaths"].tail(10).mean(), "last10_wins": int(g["win"].tail(10).sum()),
+                     "last_played": g["start"].max().date(), "fix": why})
+    t = pd.DataFrame(rows)
+    t["bucket"] = pd.Categorical(t["bucket"], BUCKETS, ordered=True)
+    return t.sort_values(["bucket", "games"], ascending=[True, False]).reset_index(drop=True)
+
+
+def session_table(df: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for sid, g in df.groupby("session"):
+        champs = ", ".join(f"{c} {int(x.sum())}-{int((~x).sum())}" for c, x in
+                           sorted(((c, x["win"].astype(bool)) for c, x in g.groupby("champion")),
+                                  key=lambda t: -len(t[1])))
+        rows.append({"session": sid, "date": g["start"].iloc[0].date(), "day": g["start"].iloc[0].strftime("%a"),
+                     "from": g["start"].iloc[0].strftime("%H:%M"), "to": g["end"].iloc[-1].strftime("%H:%M"),
+                     **stats(g), "champions": champs})
+    return pd.DataFrame(rows).iloc[::-1].reset_index(drop=True)
+
+
+def splits(df: pd.DataFrame) -> dict[str, list[tuple[str, dict]]]:
+    pick = lambda pairs: [(name, stats(df[m])) for name, m in pairs if m.any()]
+    d, no, lb = df["deaths"], df["game_no"], df["losses_before"]
+    days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    first = df.groupby("session")["start"].transform("min").dt.weekday
+    return {
+        "Win rate by deaths in the game": pick([("0-3 deaths", d <= 3), ("4 deaths", d == 4), ("5-6 deaths", d.between(5, 6)),
+                                                ("7-8 deaths", d.between(7, 8)), ("9+ deaths", d >= 9)]),
+        "By game number in the session": pick([(f"Game {i}", no == i) for i in range(1, 5)] + [("Game 5+", no >= 5)]),
+        "After losses in a row (same session)": pick([("0", lb == 0), ("1", lb == 1), ("2", lb == 2), ("3+", lb >= 3)]),
+        "By day the session started": pick([(n, first == i) for i, n in enumerate(days)]),
+    }
+
+
+# ---------------------------------------------------------------- page
+CSS = """:root{color-scheme:dark;--bg:#0a0e13;--s1:#11161d;--line:#263240;--t:#eef1f4;--t2:#9aa6b2;--gold:#c8aa6e;
+--good:#3fbf55;--mid:#d9a53a;--bad:#ef6a6a}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);
+font:14px/1.45 "Segoe UI",system-ui,sans-serif}main,header{padding:16px 32px;max-width:1280px}h1{margin:12px 0 4px;
+color:var(--gold);font-size:26px;font-weight:600}h2{font-size:17px;margin:0 0 4px}h3{font-size:14px;margin:0 0 6px}
+p{color:var(--t2);margin:0 0 12px;max-width:85ch}section{background:var(--s1);border:1px solid var(--line);
+border-radius:12px;padding:18px 20px;margin-top:18px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;
+font-variant-numeric:tabular-nums}th{color:var(--t2);font-weight:600;font-size:12px}.l{text-align:left}
+td.wrap{white-space:normal;min-width:220px}small{color:var(--t2)}.tiles,.grid{display:grid;gap:18px 28px;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.grid>*{min-width:0}.tile b{display:block;font-size:26px}.tile span{color:var(--t2);font-size:12.5px}.b0{color:var(--good)}
+.b1{color:var(--mid)}.b2{color:var(--bad)}.b3{color:var(--t2)}
+@media(max-width:700px){main,header{padding:12px 16px}.grid{grid-template-columns:1fr}}"""
+
+
+def _table(head: list[str], rows: list[list[str]], left: set[int], wrap: int = -1) -> str:
+    cls = lambda i: " class='" + " ".join(["l"] * (i in left) + ["wrap"] * (i == wrap)) + "'" if i in left else ""
+    return ("<div class='scroll'><table><tr>" + "".join(f"<th{cls(i)}>{h}</th>" for i, h in enumerate(head)) + "</tr>"
+            + "".join("<tr>" + "".join(f"<td{cls(i)}>{c}</td>" for i, c in enumerate(r)) + "</tr>" for r in rows)
+            + "</table></div>")
+
+
+def render(df, pool, sess, tgt, args) -> str:
+    pc = lambda x: f"{x * 100:.0f}%"
+    rng = lambda s: f"{pc(s['win_rate'])} <small>{pc(s['wr_lo'])}-{pc(s['wr_hi'])}</small>"
+    kda = lambda s: f"{s['avg_kills']:.1f} / {s['avg_deaths']:.1f} / {s['avg_assists']:.1f}"
+    allg = stats(df)
+    about = {"Ranked ready": f"Under {args.ready_deaths:g} deaths a game and winning at least {tgt['need'] * 100:.1f}%.",
+             "Close": f"{args.ready_deaths:g} to {args.work_deaths:g} deaths a game, or low deaths without the wins.",
+             "Needs work": f"{args.work_deaths:g} or more deaths a game.",
+             "Too few games": f"Under {args.min_games} games in that role, so no verdict."}
+    parts = []
+    for i, b in enumerate(BUCKETS):
+        t = pool[pool["bucket"] == b].to_dict("records")
+        rows = [[f"<b>{html.escape(r['champion'])}</b>", r["role"], str(r["games"]), rng(r), kda(r), f"{r['kda']:.1f}",
+                 f"{r['last10_deaths']:.1f}", f"{r['last10_wins']} of {min(10, r['games'])}", str(r["last_played"]), r["fix"]]
+                for r in t]
+        body = _table(["Champion", "Role", "Games", "Win rate, 95% range", "Avg K / D / A", "KDA", "Deaths, last 10",
+                       "Wins, last 10", "Last played", "What's holding it back"], rows, {0, 1, 9}) if rows else "<p>None right now.</p>"
+        inner = f"<p>{about[b]}</p>{body}"
+        parts.append(f"<section><h2 class='b{i}'>{b} ({len(t)})</h2>" +
+                     (f"<details><summary>Show them</summary>{inner}</details>" if i == 3 else inner) + "</section>")
+    lp = (f"Your logged average: +{tgt['win']:.1f} LP per win, -{tgt['loss']:.1f} per loss" if tgt["measured"] else
+          f"Assumes +{tgt['win']:g} / -{tgt['loss']:g} LP. Logged so far: {tgt['n_win']} wins, {tgt['n_loss']} losses (needs 5 of each)")
+    tiles = [("Win rate you need to climb", f"over {tgt['need'] * 100:.1f}%", lp),
+             ("Your win rate", f"{allg['win_rate'] * 100:.1f}%", f"{allg['wins']}-{allg['losses']} in {allg['games']} games"),
+             ("Deaths per game", f"{allg['avg_deaths']:.1f}", f"KDA {allg['kda']:.1f}"),
+             ("Games per session", f"{len(df) / len(sess):.1f}", f"{len(sess)} sessions")]
+    split = "".join(f"<div><h3>{n}</h3>" + _table(["", "Games", "Win rate, 95% range", "Deaths", "KDA"],
+                    [[k, str(s["games"]), rng(s), f"{s['avg_deaths']:.1f}", f"{s['kda']:.1f}"] for k, s in v], {0}) + "</div>"
+                    for n, v in splits(df).items())
+    srows = [[f"{r['day']} {r['date']}", f"{r['from']}-{r['to']}", str(r["games"]), f"{r['wins']}-{r['losses']}",
+              pc(r["win_rate"]), kda(r), f"{r['kda']:.1f}", html.escape(r["champions"])] for r in sess.head(40).to_dict("records")]
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Champion pool review</title><style>{CSS}</style></head><body><header><h1>Champion pool review</h1>
+<p>{args.queue_text}, {df['start'].min().date()} to {df['start'].max().date()}. Updated {datetime.now():%Y-%m-%d %H:%M}.</p></header><main>
+<div class="tiles">{''.join(f"<div class='tile'><span>{a}</span><b>{b}</b><span>{c}</span></div>" for a, b, c in tiles)}</div>
+{''.join(parts)}
+<section><h2>What goes with winning</h2><p>Deaths and losses feed each other: losing games also cause deaths, so read this as a
+pattern, not proof. Where the 95% ranges overlap a lot, the difference may be luck.</p><div class="grid">{split}</div></section>
+<section><h2>Sessions</h2><p>Newest {len(srows)} of {len(sess)}. A new session starts after a break of {args.gap_hours:g}+ hours. All of them are in sessions.csv.</p>
+{_table(["Day", "Time", "Games", "W-L", "Win rate", "Avg K / D / A", "KDA", "Champions (W-L)"], srows, {0, 1, 7}, 7)}</section>
+</main></body></html>"""
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--label", default="me")
+    ap.add_argument("--queue", choices=["all", "solo", "flex"], default="all")
+    ap.add_argument("--since-days", type=int, default=0, help="only games from the last N days (0 = all)")
+    ap.add_argument("--ready-deaths", type=float, default=4)
+    ap.add_argument("--work-deaths", type=float, default=5)
+    ap.add_argument("--min-games", type=int, default=8)
+    ap.add_argument("--gap-hours", type=float, default=2)
+    ap.add_argument("--lp-win", type=float, default=20, help="LP per win until enough is logged")
+    ap.add_argument("--lp-loss", type=float, default=20, help="LP per loss until enough is logged")
+    args = ap.parse_args()
+    if args.ready_deaths > args.work_deaths:
+        raise SystemExit("--ready-deaths can't be above --work-deaths")
+    src = SILVER / "players" / args.label / "my_games.parquet"
+    if not src.exists():
+        raise SystemExit(f"{src} not found: run my_history and my_comps with --label {args.label} first.")
+    # sessions are cut on every ranked game first, so filtering to one queue can't split or renumber them
+    df = add_sessions(add_times(pd.read_parquet(src)), args.gap_hours)
+    if args.queue != "all":
+        df = df[df["queue"] == {"solo": "Solo/Duo", "flex": "Flex"}[args.queue]]
+    if args.since_days:
+        df = df[df["start"] >= pd.Timestamp.now() - pd.Timedelta(days=args.since_days)]
+    if df.empty:
+        raise SystemExit("No games match those filters.")
+    args.queue_text = {"all": "Ranked solo and flex", "solo": "Ranked solo/duo", "flex": "Ranked flex"}[args.queue]
+
+    # the LP log comes from this computer's League client, so it only describes your own label
+    tgt = target(load_ranked_events() if args.label == "me" else [], args.lp_win, args.lp_loss)
+    pool = pool_table(df, tgt["need"], args.ready_deaths, args.work_deaths, args.min_games)
+    sess = session_table(df)
+    out = GOLD / "players" / args.label
+    out.mkdir(parents=True, exist_ok=True)
+    pool.round(3).to_csv(out / "pool_review.csv", index=False)
+    sess.round(3).to_csv(out / "sessions.csv", index=False)
+    (out / "pool_review.html").write_text(render(df, pool, sess, tgt, args), encoding="utf-8")
+
+    print(f"{len(df)} games, newest {df['start'].max():%Y-%m-%d %H:%M}. Win rate {df['win'].mean():.1%}; "
+          f"break-even {tgt['need']:.1%} ({'from your logged LP' if tgt['measured'] else 'assumed LP'})\n")
+    for b in BUCKETS[:3]:
+        print(b + ":")
+        for r in pool[pool["bucket"] == b].to_dict("records"):
+            print(f"  {r['champion']} {r['role']}: {r['games']} games, {r['win_rate']:.0%} wins, "
+                  f"{r['avg_deaths']:.1f} deaths, {r['kda']:.1f} KDA" + (f" ({r['fix']})" if r["fix"] else ""))
+    print(f"\nOpen {out / 'pool_review.html'}")
+
+
+if __name__ == "__main__":
+    main()

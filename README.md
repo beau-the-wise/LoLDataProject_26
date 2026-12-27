@@ -192,6 +192,20 @@ adds the extra columns at the end.
 
 To open a `.pbix`, your brother needs Power BI Desktop (free, Windows). The HTML file has no such requirement.
 
+### Pool review: ranked ready vs needs work, and your sessions
+
+```powershell
+python -m lol_roles.my_history  --label me --riot-id "Beau the Wise#NA1"   # new games
+python -m lol_roles.my_comps    --label me
+python -m lol_roles.pool_review                                            # add --since-days 90 for recent form
+```
+
+Open `data/gold/players/me/pool_review.html`. Each champion and role lands in **Ranked ready** (under 4 deaths a game
+and winning at least your break-even rate), **Close**, **Needs work** (5+ deaths a game) or **Too few games** (under 8).
+Break-even comes from the LP changes `live_lobby` logs, or an assumed +20/-20 until 5 wins and 5 losses are logged.
+Below that: win rate by deaths, by game number in a session, after losses in a row and by weekday, then every session.
+The daily refresh runs it too.
+
 ## Project 3: lobby rubric (bans, picks and pivots for your pool)
 
 ```powershell
