@@ -46,9 +46,8 @@ Riot: patch 27.1 is scheduled for Jan 6. Season 3 ranked ends Jan 6, 23:59 serve
 Rush opens (day not announced), and every visible rank restarts at Iron IV. Riot can move patch dates.
 
 Before Jan 6:
-- [ ] Run the overdue crawl: `python -m lol_roles.auto_refresh weekly` (an hour+). Checked 2026-12-27: ladder win rates
-      stop at 26.23 (20,772 games, 26.20-26.23), with no 26.24 games, though 26.24 is the live patch. SkillCapped's
-      30 tiers are on 26.24 (videos of Dec 7 and 14).
+- [x] Weekly ladder crawl: finished 2026-12-27 13:36 and brought in 26.24 (1,272 games so far; 26.23 has 11,330).
+      Next one due about Jan 3, just before 27.1. League Lab shows when. SkillCapped's 30 tiers are on 26.24.
 - [x] Champion map: seasons aren't mixed. It stays on 26.x until 27.x has 3,000 crawl games, then uses only 27.x
       (done 2026-12-27, simulated with relabelled games; `season_window` in `champ_map.py`).
 - [x] Soft tiers early on: tiers and ladder win rates count 25% on day one, rising to 100% at 10,000 new-season games
