@@ -101,7 +101,7 @@ isn't in `C:\Riot Games\League of Legends`, `--label me`.
 
 | Part | Points | Setting |
 |---|---|---|
-| Tier | OP 15, S 12, A 9, B 6, C 3, D 0 | `TIER_PTS` × 3 |
+| Tier | OP 10.5, S 9, A 7.5, B 6, C 4.5, D 3 | `TIER_STEP = 1.5` in champ_map.py (every tool uses it) |
 | Listed by SkillCapped | +1 | in `Scorer.base` |
 | Win rate in your role (crawl, shrunk) | +1 per point above 50% (53% → +3) | in `Scorer.base` |
 | Small sample (under 300 games, not SkillCapped) | −2 | `TIER_MIN_GAMES` in champ_map.py |
@@ -109,8 +109,20 @@ isn't in `C:\Riot Games\League of Legends`, `--label me`.
 | Lane matchup (once your opponent locks) | your win rate vs them minus your usual, in points (`K_MU = 100`) | `matchups` in live.json |
 | Ally bot/support synergy | half of your shrunk win-rate delta with your locked lane partner (`K_SYN = 150`) | `synergy` in live.json |
 | Your pool | +1.5 | `POOL_BONUS` |
-| Personal record (5+ games) | shrunk win-rate delta vs champion's usual rate (`K_ME = 25`) | `my_games` / `my_wins` |
+| Personal record (5+ games) | your wins minus the wins the ladder had with that champion on the patches you played, ÷ (games + 25); older games count less | `K_ME`, `FADE_PATCHES`, `FADE_SEASON` in `personal_edge.py` |
 | Situations already true | measured change, e.g. +2.8 "enemy has 3+ melee" | `active` list |
+
+**When a patch changes a champion:** its new tier and ladder win rate move the first rows of the table. Your record doesn't
+move, because each old game is judged against the champion's strength on *that* patch. Example: Lucian ADC (you're 5-3) going
+from C to OP adds about 12 points of patch strength, and your record stays at +0.7. The same goes for your record against a
+lane opponent, the pool review, the lobby rubric and team prep. Two limits: the ladder crawl starts at 26.15, so your older
+games are judged against 50%; and the ladder win rate pools the newest 4 patches of a season equally, so it follows a mid-season
+buff slowly. The tier is what reacts at once: enter SkillCapped's tiers after each patch.
+
+**Old games fade:** a game counts half after 12 patches (about six months), and last season's games are halved again. The
+win-loss shown is still your full record. SkillCapped stays the source of truth for tiers; a step between tiers is worth 1.5
+points (3 until 2026-12-28), so your recent record and the matchup weigh relatively more. Both sizes are judgement calls:
+the data couldn't pick a fading speed. To change them, edit the settings above, then rebuild the map and restart `live_lobby`.
 
 Bans: champions in your role (not in your pool) scored by their expected threat (`0.5 × pick_rate × (strength + pool_hurt + tier)`). Enemy roles: each enemy champion gets the role it is most often played in.
 
@@ -128,6 +140,13 @@ It reports:
 - **Live draft outcomes:** matches `draft_log.jsonl` against `my_games.parquet` (after `my_history` + `my_comps`) to show your win rate when following **Top 3** vs **Outside Top 3** vs **Pool Top 1**, with 95% Wilson intervals.
 
 Outputs: `data/gold/players/me/draft_outcomes.csv`, `draft_eval_summary.json`, `draft_eval_history.csv`.
+
+To check whether newer patches, or your newer games, should count more (changes nothing; worth a re-run a few patches into a
+season), and to run the scoring tests:
+```powershell
+python -m lol_roles.weight_test
+python -m unittest discover tests
+```
 
 ---
 

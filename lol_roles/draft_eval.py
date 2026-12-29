@@ -216,6 +216,7 @@ def match_live_drafts(label: str) -> tuple[pd.DataFrame, dict]:
 
 def personal_history_check(label: str) -> dict:
     """Compare your historical picks against live.json role tiers/strength (excluding personal record bonus)."""
+    from .live_lobby import patch_points   # lazy, as in queue_outcomes
     live_path = GOLD / "players" / label / "champ_map" / "live.json"
     my_path = SILVER / "players" / label / "my_games.parquet"
     if not live_path.exists() or not my_path.exists():
@@ -227,17 +228,9 @@ def personal_history_check(label: str) -> dict:
         return {}
 
     by_role = {r: {c["champion"]: c for c in live["champs"] if c["role"] == r} for r in ROLES}
-    tier_pts = {"OP": 5, "S": 4, "A": 3, "B": 2, "C": 1, "D": 0}
-
-    def base_score(c: dict) -> float:
-        s = tier_pts.get(c["tier"], 2) * 3 + (1 if c["tier_src"] == "SkillCapped" else 0)
-        s += (c["strength"] - 0.5) * 100
-        if c.get("small_sample") and c["tier_src"] != "SkillCapped":
-            s -= 2
-        return s
 
     top3_by_role = {
-        r: {n for n, _ in sorted(cs.items(), key=lambda kv: -base_score(kv[1]))[:3]}
+        r: {n for n, _ in sorted(cs.items(), key=lambda kv: -patch_points(kv[1]))[:3]}
         for r, cs in by_role.items()
     }
     top_tier_by_role = {r: {n for n, c in cs.items() if c["tier"] in ("OP", "S", "A")} for r, cs in by_role.items()}

@@ -65,6 +65,8 @@ from pathlib import Path
 
 from .my_comps import EOG, GOLD, SILVER, classify, find_grade, load_ddragon, wilson
 from .comp_traits import IDENTITIES
+from .champ_map import TIER_STEP
+from .personal_edge import edge, record, with_expected
 from .pool_slots import (OUT_JSON as SLOTS_JSON, load_session, load_slots, long_term_pool, save_all_long_term,
                          save_long_term, save_session)
 
@@ -79,16 +81,16 @@ HERE = Path(__file__).resolve().parent
 PAGE = HERE / "live_template.html"
 ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"]
 POS = {"top": "TOP", "jungle": "JUNGLE", "middle": "MIDDLE", "bottom": "BOTTOM", "utility": "UTILITY"}
-SCORING_VERSION = "v2"
-TIER_PTS = {"OP": 5, "S": 4, "A": 3, "B": 2, "C": 1, "D": 0}
+SCORING_VERSION = "v3"   # v3 (2026-12-28): your record vs each game's own patch, old games fade, half-size tier steps
+TIER_PTS = {"OP": 5, "S": 4, "A": 3, "B": 2, "C": 1, "D": 0}   # tier steps
+B_TIER = 6         # points a B tier gets; the others sit TIER_STEP apart around it
 UNAVAIL_W = 10     # game plan: points off per share of drafts a champion is banned or taken before you
 POOL_BONUS = 1.5   # comfort: a champion you know plays better than its crawl numbers say
 # Mastery comfort (on top of the pool bonus): from Riot's all-time mastery (since 2016, lol_roles.mastery),
 # 0 at MASTERY_LO points rising to MASTERY_MAX at MASTERY_HI on a log scale, halved for every MASTERY_HALF_LIFE
 # days since you last played the champion. The size is a judgement call, not fitted: your record on the
-# champion (K_ME) is the measured part.
+# champion (personal_edge) is the measured part.
 MASTERY_MAX, MASTERY_LO, MASTERY_HI, MASTERY_HALF_LIFE = 1.5, 5_000, 1_000_000, 365
-K_ME = 25          # personal record shrinkage towards champion strength
 W_PERSONAL = 1.0   # weight on shrunk personal win-rate delta (in points)
 W_SYN = 0.5        # weight on ally bot/support lane synergy (in points)
 PARTNER = {"BOTTOM": "UTILITY", "UTILITY": "BOTTOM"}
@@ -217,6 +219,7 @@ class Personal:
 
     def __init__(self, label: str):
         self.vs_opp, self.champ_vs_opp, self.vs_comp, self.champ_vs_comp = {}, {}, {}, {}
+        self.opp_record = {}   # the champ_vs_opp games, faded: (wins, games, wins the ladder expected on their patches)
         self.n = self.w = 0
         self.mastery = {}
         mp = SILVER / "players" / label / "mastery.json" if label else None
@@ -226,12 +229,14 @@ class Personal:
         if not path.exists():
             return
         import pandas as pd
-        g = pd.read_parquet(path, columns=["champion", "position", "lane_opponent", "enemy_comp", "win"])
+        g = pd.read_parquet(path, columns=["champion", "position", "patch", "lane_opponent", "enemy_comp", "win"])
         g["win"] = g["win"].astype(int)
         self.n, self.w = len(g), int(g["win"].sum())
         rec = lambda by: {k: (len(x), int(x["win"].sum())) for k, x in g.groupby(by)}
         self.vs_opp = rec(["position", "lane_opponent"])
-        self.champ_vs_opp = rec(["position", "champion", "lane_opponent"])
+        by_opp = ["position", "champion", "lane_opponent"]
+        self.champ_vs_opp = rec(by_opp)
+        self.opp_record = {k: record(x) for k, x in with_expected(g).groupby(by_opp)}
         self.vs_comp = rec("enemy_comp")
         self.champ_vs_comp = rec(["champion", "enemy_comp"])
 
@@ -500,12 +505,20 @@ def patch_points(c: dict, trust: float = 1.0) -> float:
     """Tier and ladder win rate, in points. trust (champ_map's tier_trust) is below 1 early in a season, while tier
     lists are mostly guesses: it pulls every champion towards a B-tier, 50% one, so blind safety and your own
     record count for relatively more. pool_review uses this too."""
-    s = TIER_PTS.get(c["tier"], 2) * 3 + (1 if c["tier_src"] == "SkillCapped" else 0) + (c["strength"] - 0.5) * 100
-    neutral = TIER_PTS["B"] * 3
-    s = neutral + trust * (s - neutral)
+    s = B_TIER + (TIER_PTS.get(c["tier"], 2) - TIER_PTS["B"]) * TIER_STEP + (1 if c["tier_src"] == "SkillCapped" else 0) + (c["strength"] - 0.5) * 100
+    s = B_TIER + trust * (s - B_TIER)
     if c.get("small_sample") and c["tier_src"] != "SkillCapped":
         s -= 2
     return s
+
+
+def record_points(c: dict) -> float:
+    """Your record on a champion, in points: wins above what the ladder had on the patches you played, older
+    games counting less, shrunk (champ_map works it out). A live.json from before v3 has no my_edge: every game
+    against today's strength stands in until champ_map runs again."""
+    if "my_edge" in c:
+        return c["my_edge"]
+    return edge(c["my_wins"], c["my_games"], c["my_games"] * c["strength"]) * 100
 
 
 class Scorer:
@@ -553,7 +566,7 @@ class Scorer:
             parts = {"tier": self.base(c), "blind": (c["blind"] - 0.85) * 15 * 1.7,
                      "mastery": self.me.comfort(name)[0], "avail": -un * UNAVAIL_W}
             if c["my_games"] >= 5:
-                parts["record"] = ((c["my_wins"] + K_ME * c["strength"]) / (c["my_games"] + K_ME) - c["strength"]) * 100
+                parts["record"] = record_points(c)
             why = [f"{c['tier']} tier"]
             if c["blind"] >= 0.9: why.append("safe blind")
             if c["blind"] < 0.8: why.append("risky blind")
@@ -593,7 +606,7 @@ class Scorer:
                                        "strength": c["strength"], "games": c["games"], "dmg": c["dmg"],
                                        "my_games": c["my_games"], "my_wins": c["my_wins"]})
         return {"slots": S["slots"], "tags": S["tags"], "availability": S["availability"],
-                "availability_meta": S.get("availability_meta"), "thin_cover": S.get("thin_cover", 0.85),
+                "tier_step": TIER_STEP, "availability_meta": S.get("availability_meta"), "thin_cover": S.get("thin_cover", 0.85),
                 "roles": roles, "session": session, "long_term": long_term_pool(), "role": role_hint,
                 "plans": {r: self.game_plan(r) for r in ROLES}}
 
@@ -764,8 +777,10 @@ class Scorer:
                     if abs(d) >= 0.8: why.append(f"{'+' if d > 0 else ''}{d:.1f} vs {opp} ({m[1]} games)")
                 n_o, w_o = self.me.champ_vs_opp.get((my_role, name, opp), (0, 0))
                 if n_o >= 2:
-                    exp = m[0] if m else c["strength"]   # what this matchup usually gives
-                    d_o = ((w_o + K_ME * exp) / (n_o + K_ME) - exp) * 100 * W_PERSONAL
+                    # what the ladder had on those games' patches, plus what this matchup usually adds
+                    w_f, n_f, exp = self.me.opp_record[(my_role, name, opp)]
+                    exp += n_f * (m[0] - c["strength"]) if m else 0.0
+                    d_o = edge(w_f, n_f, exp) * 100 * W_PERSONAL
                     s_ += d_o
                     if abs(d_o) >= 0.5:
                         why.append(f"{'+' if d_o > 0 else ''}{d_o:.1f} you vs {opp} ({w_o}-{n_o - w_o})")
@@ -784,11 +799,10 @@ class Scorer:
                 if m_pts >= 0.3:
                     why.append(m_why)
             if c["my_games"] >= 5:
-                p_wr = (c["my_wins"] + K_ME * c["strength"]) / (c["my_games"] + K_ME)
-                d_me = (p_wr - c["strength"]) * 100 * W_PERSONAL
+                d_me = record_points(c) * W_PERSONAL
                 s_ += d_me
                 if abs(d_me) >= 0.5:
-                    why.append(f"{'+' if d_me > 0 else ''}{d_me:.1f} your record ({c['my_wins']}-{c['my_games'] - c['my_wins']})")
+                    why.append(f"{'+' if d_me > 0 else ''}{d_me:.1f} your record ({c['my_wins']}-{c['my_games'] - c['my_wins']}, old games count less)")
             for k in active:
                 d = c["sits"].get(k)
                 if d:

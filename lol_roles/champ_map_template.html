@@ -92,7 +92,7 @@ const TIERS=["OP","S","A","B","C","D"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pct=x=>(x*100).toFixed(1)+"%";
 const tr=c=>TIERS.indexOf(c.tier);
-const score=c=>(5-tr(c))*3+(c.tier_src==="SkillCapped"?1:0)+(c.strength-.5)*100+(c.blind-.85)*15-(c.small_sample&&c.tier_src!=="SkillCapped"?2:0);
+const score=c=>6+(3-tr(c))*D.tier_step+(c.tier_src==="SkillCapped"?1:0)+(c.strength-.5)*100+(c.blind-.85)*15-(c.small_sample&&c.tier_src!=="SkillCapped"?2:0);
 const NEEDS=[["any","Anything strong",c=>0],["blind","Blind pick",c=>(c.blind-.85)*30],["tank","Tank / frontline",null,c=>c.tank],["ap","AP damage",null,c=>c.dmg!=="AD"],["ad","AD damage",null,c=>c.dmg!=="AP"]]
   .concat(Object.entries(D.situations).map(([k,l])=>[k,l,c=>c.sits[k]??0]));
 let st={role:"BOTTOM",need:"any",sel:null};

@@ -318,7 +318,7 @@ function dropOrder(role,focus,A){
       if(st!==s.status.k&&(st==="Empty"||st==="Thin"))hurts.push(`${s.label} ${st.toLowerCase()}`);
     });
     const onlyTags=c.tags.filter(t=>A.tags.find(x=>x.k===t).n===1).map(t=>P.tags[t]);
-    const value=(TP[c.tier]??1)*3+(c.strength-0.5)*100+Math.min(c.my_games,30)/3+coverLoss*60+onlyTags.length*3+hurts.length*15;
+    const value=(TP[c.tier]??1)*P.tier_step+(c.strength-0.5)*100+Math.min(c.my_games,30)/3+coverLoss*60+onlyTags.length*3+hurts.length*15;
     return{...c,value,coverLoss,onlyTags,hurts};
   }).sort((a,b)=>a.value-b.value);
 }
@@ -363,7 +363,7 @@ function suggestions(role,focus,A){
     const cands=A.champs.filter(c=>!focus.includes(c.champion)&&(c.slot===s.k||c.slot2===s.k)).map(c=>{
       const closes=gaps.filter(g=>g.k===c.slot||g.k===c.slot2).length,brings=c.tags.filter(t=>missTags.includes(t));
       const gain=coverOf(s.main.concat(s.second,[c.champion]))-s.cover;
-      const score=(TP[c.tier]??1)*3+(c.strength-0.5)*100+Math.min(c.my_games,20)/4+closes*4+brings.length*2+gain*10-unav(c.champion)*10;
+      const score=(TP[c.tier]??1)*P.tier_step+(c.strength-0.5)*100+Math.min(c.my_games,20)/4+closes*4+brings.length*2+gain*10-unav(c.champion)*10;
       return{...c,score,closes,brings,gain};
     }).sort((a,b)=>b.score-a.score).slice(0,3);
     return{slot:s,cands};
@@ -375,7 +375,7 @@ function tagSuggestions(focus,A){
     const all=A.champs.filter(c=>c.tags.includes(t.k));
     const cands=all.filter(c=>!focus.includes(c.champion)).map(c=>{
       const fillsGap=gapKeys.includes(c.slot)||gapKeys.includes(c.slot2);
-      const score=(TP[c.tier]??1)*3+(c.strength-0.5)*100+Math.min(c.my_games,20)/4+(fillsGap?4:0)-unav(c.champion)*10;
+      const score=(TP[c.tier]??1)*P.tier_step+(c.strength-0.5)*100+Math.min(c.my_games,20)/4+(fillsGap?4:0)-unav(c.champion)*10;
       return{...c,score,fillsGap};
     }).sort((a,b)=>b.score-a.score).slice(0,3);
     return{tag:t,cands,inRole:all.length};

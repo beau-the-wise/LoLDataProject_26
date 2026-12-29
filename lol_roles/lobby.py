@@ -20,7 +20,8 @@ Every number is a win rate in percentage points, and every small sample is shrun
   synergy    the same with your lane partner (ADC for a support, support for an ADC).
   comp fit   the champion's win rate when your team has / lacks a frontline, or the enemy has heavy
              engage, dive or poke; prior: the same effect for every champion of that archetype in the role.
-  personal   your own record on the champion in that role, shrunk hard (k=25) towards base.
+  personal   your own record on the champion in that role against the ladder's on the patches you played, older
+             games counting less, shrunk hard (k=25): personal_edge.py.
   ban value  how many win-rate points a ban saves you on average: P(E is on the enemy team) x the loss
              when it is. Ranked per pool champion, so Senna support and Senna ADC get their own lists.
   blind risk the average of the three worst bot-lane matchups: what you risk by first-picking it.
@@ -36,6 +37,7 @@ import pandas as pd
 
 from .champ_map import current_patch, season_window
 from .my_comps import GOLD, SILVER, load_ddragon
+from .personal_edge import edge, record, with_expected
 
 HERE = Path(__file__).resolve().parent
 POOL_CSV, OVERRIDES_CSV, TEMPLATE = HERE / "lobby_pool.csv", HERE / "tier_overrides.csv", HERE / "lobby_template.html"
@@ -43,7 +45,7 @@ ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"]
 PARTNER = {"UTILITY": "BOTTOM", "BOTTOM": "UTILITY"}
 TIERS = ["S", "A", "B", "C", "D"]
 TIER_CUTS = [0.10, 0.30, 0.70, 0.90]  # percentile cut points of shrunk win rate -> S / A / B / C / D
-K_BASE, K_MATCH, K_SYN, K_CTX, K_ME = 150, 80, 60, 80, 25
+K_BASE, K_MATCH, K_SYN, K_CTX = 150, 80, 60, 80
 MIN_PICK_RATE = 0.005  # tier list: champions picked in at least 0.5% of games in that role
 CONTEXTS = {  # name -> (label, side, test on archetype counts excluding the champion itself)
     "no_frontline": ("Your team has no tank", "ally", lambda c: c["Tank"] == 0),
@@ -183,8 +185,8 @@ def personal(label: str | None):
     path = SILVER / "players" / label / "my_games.parquet" if label else SILVER / "my_games.parquet"
     if not path.exists():
         print(f"(no personal games at {path}; personal and variety terms are left out)")
-        return pd.DataFrame(columns=["game_date", "position", "champion", "win"])
-    return pd.read_parquet(path)
+        return pd.DataFrame(columns=["game_date", "position", "champion", "win", "expected", "weight"])
+    return with_expected(pd.read_parquet(path))
 
 
 def main() -> None:
@@ -234,7 +236,7 @@ def main() -> None:
             c = champ_tables(picks, bans, role, r.champion, recent)
             my = mrole[mrole["champion"] == r.champion]
             my_n, my_w = len(my), int(my["win"].sum())
-            my_delta = shrink(my_w, my_n, c["base"], K_ME) - c["base"] if my_n else 0.0
+            my_delta = edge(*record(my)) if my_n else 0.0
             share = float((last["champion"] == r.champion).mean()) if len(last) else 0.0
             tier = role_tiers["tier"].get(r.champion, "-")
             data_tier = role_tiers["data_tier"].get(r.champion, "-")

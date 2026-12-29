@@ -55,12 +55,12 @@ from .champ_map import (
 )
 from .my_comps import GOLD, SILVER, classify, load_ddragon, wilson
 from .patch_update import key_ok
+from .personal_edge import edge, record, with_expected
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_ROSTER = HERE / "team_roster.example.csv"
 TEMPLATE = HERE / "team_prep_template.html"
 TEAMS_DIR = GOLD / "teams"
-K_ME = 25
 
 
 def safe_name(name: str) -> str:
@@ -232,7 +232,7 @@ def load_player_games(label: str, has_riot_ids: bool = False) -> pd.DataFrame:
         hint = " (re-run with --fetch to download)" if has_riot_ids else ""
         print(f"  ! no personal history at {path}{hint}")
         return pd.DataFrame()
-    df = pd.read_parquet(path).copy()
+    df = with_expected(pd.read_parquet(path))
     df["win"] = df["win"].astype(int)
     return df
 
@@ -248,10 +248,10 @@ def analyze_player(slot: dict, ladder: dict) -> dict:
     personal = {}
     if len(rmg):
         for champ, grp in rmg.groupby("champion"):
-            personal[champ] = (len(grp), int(grp["win"].sum()))
+            personal[champ] = (len(grp), int(grp["win"].sum()), edge(*record(grp)))
 
     pool_names = list(slot["planned"])
-    for champ, (n, w) in sorted(personal.items(), key=lambda kv: -kv[1][0]):
+    for champ, (n, w, _) in sorted(personal.items(), key=lambda kv: -kv[1][0]):
         if champ not in pool_names and (n >= MY_POOL_MIN or (n >= MY_POOL_WINNING and w * 2 >= n)):
             pool_names.append(champ)
 
@@ -263,10 +263,10 @@ def analyze_player(slot: dict, ladder: dict) -> dict:
     entries = []
     for champ in pool_names:
         c = by_champ.get(champ)
-        n, w = personal.get(champ, (0, 0))
+        n, w, my_edge = personal.get(champ, (0, 0, 0.0))
         lo, hi = wilson(w, n) if n else (None, None)
         base_str = c["strength"] if c else 0.50
-        eff_wr = (w + K_ME * base_str) / (n + K_ME)
+        eff_wr = base_str + my_edge
         planned = champ in slot["planned"]
         entries.append({
             "role": role,

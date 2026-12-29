@@ -1,6 +1,6 @@
 # Status
 
-*Last updated: 2026-12-21. Update this file at the end of every work session.*
+*Last updated: 2026-12-28. Update this file at the end of every work session.*
 
 ## What this is
 **League role lab**: League of Legends analytics on Riot's official API, a Python pipeline
@@ -59,6 +59,14 @@ Before Jan 6:
       right after the reset (`RESET`, `RANKS_SETTLE` in `collect.py`). Saved player IDs only work with the API key that
       fetched them: if the Riot key changes to the personal one, crawl once on it before Jan 6.
 - [x] Pool review: break-even uses LP logged since the last ranked reset only (Riot promises much bigger LP gains).
+- [x] Buffs and nerfs move a champion's patch points, not my record (2026-12-28, `personal_edge.py`, scoring v3). Each of my
+      games is compared with the champion's shrunk ladder win rate as it stood on that game's patch, in every tool. About 570
+      of my 643 games are from before the crawl starts (26.15), so they are judged against 50%. My own games are left out of that
+      ladder. Simulated Lucian C to OP: patch part up 12 points, my
+      record +0.7 before and after (without fading: +3.0 both; the old way: +3.4 -> +2.1).
+- [x] My old games fade and tiers count half as much (2026-12-28, my choice): half after 12 patches, last season x0.5 again
+      (`FADE_PATCHES`, `FADE_SEASON` in `personal_edge.py`), and 1.5 points a tier step instead of 3 (`TIER_STEP` in
+      `champ_map.py`). SkillCapped stays the source of truth for tiers.
 - [ ] Save the final Season 3 rank, so rank tracking has a clean "before".
 
 After 27.1: enter SkillCapped's 27.1 tiers, crawl within the first few days, and again weekly.
@@ -225,7 +233,27 @@ original observations.
   Jungle (8-14) stay low on little data. The crawl can't measure how much players differ off-role (20 games each
   at most), so K = 50 stays a judgment call. The footnote now shows the formula.
 
+## Weighting tests (2026-12-28, `python -m lol_roles.weight_test`)
+Tested on games the estimate hadn't seen. Adopted as judgement calls: fading and the half-size tier step. Not adopted: the rest.
+- **Newer patches counting more: no.** It looks better at first, but only because it makes predictions more cautious. With
+  each version at its own best shrinkage, equal weights over 4 patches did better than every decay tried (13,777 matches,
+  26.22-26.24; x0.8 a patch: -0.15 per 1,000 matches, 95% -0.28 to -0.01). Using only the newest patch for champions
+  that clearly changed (z above 2) was worse too. All of this is mid-season; a season start may differ, so re-run it in 27.x.
+- **Fading my old games: can't tell.** 493 of my games, each predicted from earlier ones, fading by patch distance (half after
+  3, 6 or 12 patches) and/or halving last season: at today's `K_ME` every range includes 0 (12 patches plus last season x0.5:
+  +0.4 per 1,000, 95% -1.4 to +2.1). Harmless, unproven; adopted because I want my record to be current.
+- **My record counting more: no.** `K_ME` 10 instead of 25 predicted worse (-2.8, 95% -5.2 to -0.3). Leaving my record out
+  predicted better (+3.6, 95% +0.1 to +6.8): my champion records vary no more than luck would make them.
+- **A tier step looks overpriced.** The score gave 3 points a step (now 1.5). On the ladder a step was worth +0.4 win-rate points for data
+  tiers on the next patch (95% +0.2 to +0.6; 192,224 picks) and +1.5 for SkillCapped's 26.24 tiers on 26.24 (95% -0.9 to +3.7;
+  1,728 picks, so 3 isn't ruled out).
+- **Can't be tested yet:** my record against SkillCapped's tiers. Their tiers exist here only for 26.24 and I have 37 games on
+  it. Keep each patch's rows in `skillcapped_tiers.csv` so it can be.
+
 ## Open decisions
+- **Ladder win rates look too bold.** Shrinking them by 2,400 games instead of `K_BASE` 150 predicted better (+2.9 per 1,000
+  matches, 95% +1.3 to +4.6). It would make the win-rate points smaller, so tiers would matter relatively more, and it
+  touches every tool. Not changed.
 - `lol_roles/role_queue_odds/` (an `index.html` + `model_odds.json` from 2026-12-04) is committed as of 2026-12-20.
 
 ## How to run (PowerShell, project root)

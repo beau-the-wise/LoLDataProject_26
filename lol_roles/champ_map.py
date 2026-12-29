@@ -17,7 +17,8 @@ Each champion in a role gets:
               (each matchup shrunk towards the champion's own win rate). High = safe to pick first.
   situations  win-rate change when the game looks a certain way (enemy has 3+ melee, your team has no tank,
               enemy is AP-heavy, ...), shrunk hard towards 0 so only real effects survive.
-  you         your games and wins with it in that role, and whether it is in your pool.
+  you         your games and wins with it in that role, your edge over the ladder on the patches you played, older games
+              counting less (personal_edge.py), and whether it is in your pool.
 Also in live.json: the team-mix model (team_mix) that live_lobby uses for AP/AD balance and frontline.
 Patch numbers: Riot's API reports 16.x for the 2026 patches the client calls 26.x; the map shows the client's.
 """
@@ -37,6 +38,9 @@ HERE = Path(__file__).resolve().parent
 SC_CSV, POOL_CSV, TEMPLATE = HERE / "skillcapped_tiers.csv", HERE / "lobby_pool.csv", HERE / "champ_map_template.html"
 ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"]
 TIERS = ["OP", "S", "A", "B", "C", "D"]
+# Points between one tier and the next, in every tool that scores a champion for you. A judgement call (3 until
+# 2026-12-28): on the ladder a step was worth 0.4 to 1.5 win-rate points (weight_test).
+TIER_STEP = 1.5
 DATA_CUTS = [(0.10, "S"), (0.35, "A"), (0.70, "B"), (0.90, "C")]  # strength percentile -> tier; OP is SkillCapped's only
 K_BASE, K_BLIND, K_MU, K_SYN, K_SIT = 150, 20, 100, 150, 120
 SEASON_MIN_GAMES = 3000    # crawl games in a new season before the map drops the old season's patches
@@ -235,6 +239,8 @@ def build(label: str, n_patches: int) -> dict:
     my_path = SILVER / "players" / label / "my_games.parquet"
     if my_path.exists():
         mine = pd.read_parquet(my_path)
+        from .personal_edge import edge, record, with_expected   # here, not at the top: personal_edge builds on this module
+        mine = with_expected(mine, now=current)
         mine["win"] = mine["win"].astype(int)
     planned = set()
     if POOL_CSV.exists():
@@ -275,12 +281,14 @@ def build(label: str, n_patches: int) -> dict:
                                  "delta_pts": round(d * 100, 2)})
             my = mine[(mine["position"] == role) & (mine["champion"] == name)] if len(mine) else mine
             my_n, my_w = (len(my), int(my["win"].sum())) if len(my) else (0, 0)
+            my_rec = record(my) if len(my) else (0.0, 0.0, 0.0)
             ci = info.get(name, {"archetype": "?", "tags": [], "dmg": "Mixed", "ranged": True})
             rows.append({"role": role, "champion": name, "games": n, "pick_rate": round(n / max(n_role, 1), 4),
                          "wr_raw": round(w / n, 4), "strength": round(wr, 4), "blind": round(blind, 3),
                          "spread": round(spread, 4), "sc_tier": tier_sc or "", "dmg": ci["dmg"],
                          "ranged": ci["ranged"], "archetype": ci["archetype"], "tags": "/".join(ci["tags"]),
                          "tank": bool(ci.get("tank")), "my_games": my_n, "my_wins": my_w,
+                         "my_edge": round(edge(*my_rec) * 100, 3), "my_relevant": round(my_rec[1], 1),
                          "in_pool": bool(my_n >= MY_POOL_MIN or (my_n >= MY_POOL_WINNING and my_w * 2 >= my_n)
                                          or (role, name) in planned),
                          "worst": worst, "best": best, "sits": sits})
@@ -328,7 +336,7 @@ def build(label: str, n_patches: int) -> dict:
     role_share = {n: {r: round(float(v), 3) for r, v in (row / row.sum()).items() if v > 0}
                   for n, row in shares.iterrows()}
     live = {"patch": sc_patch or client_patch(patches[-1]), "built": date.today().isoformat(),
-            "scoring_version": "v2", "tier_trust": trust,
+            "scoring_version": "v3", "tier_trust": trust, "tier_step": TIER_STEP,
             "ids": {str(k): v["name"] for k, v in dd.items()}, "role_share": role_share,
             "matchups": matchups, "synergy": synergy,
             "situations": {k: v[0] for k, v in SITUATIONS.items()},
@@ -352,7 +360,7 @@ def build(label: str, n_patches: int) -> dict:
         "crawl": [client_patch(patches[0]), client_patch(patches[-1]), int(picks.match_id.nunique())],
         "sc_patch": sc_patch, "sc_count": len(sc), "record": record,
         "situations": {k: v[0] for k, v in SITUATIONS.items()},
-        "champs": df.to_dict(orient="records"),
+        "champs": df.to_dict(orient="records"), "tier_step": TIER_STEP,
     }
 
 

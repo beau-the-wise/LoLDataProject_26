@@ -15,10 +15,11 @@ Buckets, one row per champion AND role (Senna ADC and Senna support are differen
 
 Pick score: which champion to pick, next to the buckets' "how am I playing it". Same points as live champ select's
 game plan, from champ_map's live.json, in three parts:
-    patch   tier (3 points a tier) plus ladder win rate over 50%
+    patch   tier (champ_map's TIER_STEP points a tier) plus ladder win rate over 50%
     blind   blind-pick safety; labels as in live champ select: 90%+ Blind pick, under 80% Counterpick, else Either
-    you     your win rate on it against the ladder's, shrunk by 25 games (live champ select's K_ME): at 5 games your
-            record is 1/6 of the win-rate estimate, at 25 half, at 75 three quarters.
+    you     your wins on it against what the ladder won with it on the patches you played (personal_edge.py, as in
+            live champ select), older games counting less, shrunk by 25 games: with 5 recent games your record is 1/6
+            of the win-rate estimate, with 25 half, with 75 three quarters. A buff moves the patch part, not this one.
 Tier points don't fade as you play more, so a losing record can't sink an OP champion through points alone. Hence a
 rule: PROVEN_GAMES (30) or more games with a losing record is labelled "Work on it first", whatever the tier.
 Checked on 591 games to Dec 2026: champion records varied no more than luck would make them, so don't raise the
@@ -50,7 +51,8 @@ from datetime import datetime
 
 import pandas as pd
 
-from .live_lobby import K_ME, patch_points
+from .live_lobby import patch_points
+from .personal_edge import edge, record, with_expected
 from .champ_map import client_patch
 from .my_comps import BRONZE, GOLD, POSITION_LABELS, SILVER, load_ddragon, wilson
 
@@ -297,7 +299,7 @@ def pool_table(df: pd.DataFrame, need: float, ready: float, work: float, min_gam
         b, why = bucket(s, need, ready, work, min_games)
         role = POSITION_LABELS.get(pos, pos)
         rows.append({"bucket": b, "champion": champ, "role": role, **s,
-                     **pick_parts(ladder.get((champ, role)), s["wins"], s["games"], trust),
+                     **pick_parts(ladder.get((champ, role)), s["wins"], s["games"], edge(*record(g)), trust),
                      "last10_deaths": g["deaths"].tail(10).mean(), "last10_wins": int(g["win"].tail(10).sum()),
                      "last_played": g["start"].max().date(), "fix": why})
     t = pd.DataFrame(rows)
@@ -315,13 +317,13 @@ def load_ladder(label: str) -> tuple[dict, float]:
             d.get("tier_trust", 1.0))
 
 
-def pick_parts(c: dict | None, wins: int, games: int, trust: float = 1.0) -> dict:
+def pick_parts(c: dict | None, wins: int, games: int, my_edge: float, trust: float = 1.0) -> dict:
     if not c:
         return {"tier": "", "blind_safe": None, "pick_as": "", "pts_patch": None, "pts_blind": None, "pts_you": None,
                 "pick_score": None, "ladder_games": None}
     patch = patch_points(c, trust)
     blind = (c["blind"] - 0.85) * 15 * 1.7   # the game plan's first-pick weight
-    you = ((wins + K_ME * c["strength"]) / (games + K_ME) - c["strength"]) * 100
+    you = my_edge * 100
     losing = games >= PROVEN_GAMES and wins * 2 < games
     return {"tier": c["tier"], "blind_safe": c["blind"],
             "pick_as": "Work on it first" if losing else "Blind pick" if c["blind"] >= SAFE_BLIND else "Counterpick" if c["blind"] < RISKY_BLIND else "Either",
@@ -401,7 +403,7 @@ def pick_section(pool: pd.DataFrame, trust: float = 1.0) -> str:
             out += f"<h3 style='margin-top:14px'>{role}</h3>" + _table(["Champion", "Pick as", "Pick score", "Tier", "Blind safe",
                    "Patch pts", "Blind pts", "Your pts", "You", "Pool", ""], rows, {0, 1, 9, 10})
     return ("<section><h2>What to pick</h2><p>Champions you have 5+ games on. The score adds up the patch (tier and ladder win "
-            "rate), blind-pick safety and your own record. Your record counts for little at 5 games and for half of the "
+            "rate), blind-pick safety and your own record (against the ladder on the patches you played, older games counting less). Your record counts for little at 5 recent games and for half of the "
             "win-rate part at 25. A losing record over 30+ games shows Work on it first, whatever the tier. " + (f"<b>Early season: tiers count {trust:.0%} until there is enough new ladder data.</b> " 
             if trust < 1 else "") + "Read it as a ranking, not a promise. The pools below say how you're playing each one.</p>" + out + "</section>")
 
@@ -477,7 +479,7 @@ def main() -> None:
     if not src.exists():
         raise SystemExit(f"{src} not found: run my_history and my_comps with --label {args.label} first.")
     # sessions are cut on every ranked game first, so filtering to one queue can't split or renumber them
-    df = add_sessions(add_times(pd.read_parquet(src)), args.gap_hours)
+    df = add_sessions(add_times(with_expected(pd.read_parquet(src))), args.gap_hours)
     if args.queue != "all":
         df = df[df["queue"] == {"solo": "Solo/Duo", "flex": "Flex"}[args.queue]]
     if args.since_days:
