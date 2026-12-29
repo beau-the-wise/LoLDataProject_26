@@ -6,34 +6,44 @@
 #   Champions you have played less than their target recently get a small "variety" bonus in the picker.
 # style: shown in the page and used for the comp-fit hints (Enchanter, Engage, Peel tank, Ranged, Hypercarry, Lane bully, Utility).
 role,champion,target_share,style
-UTILITY,Senna,0.35,Ranged
-UTILITY,Nami,0.15,Enchanter
-UTILITY,Braum,0.10,Peel tank
-UTILITY,Leona,0.10,Engage
-UTILITY,Rell,0.10,Engage
-UTILITY,Galio,0.10,Peel tank
-UTILITY,Milio,0.05,Enchanter
-UTILITY,Lulu,0.05,Enchanter
-BOTTOM,Senna,0.25,Utility
-BOTTOM,Jinx,0.20,Hypercarry
-BOTTOM,Caitlyn,0.15,Lane bully
-BOTTOM,Ashe,0.15,Utility
-BOTTOM,Xayah,0.10,Hypercarry
-BOTTOM,Samira,0.05,Lane bully
-BOTTOM,Lucian,0.05,Lane bully
-BOTTOM,Miss Fortune,0.05,Lane bully
-TOP,Teemo,0.25,Ranged
-TOP,Kayle,0.25,Hypercarry
-TOP,Trundle,0.20,Lane bully
-TOP,Illaoi,0.15,Lane bully
-TOP,Renekton,0.15,Lane bully
-JUNGLE,Dr. Mundo,0.20,Peel tank
-JUNGLE,Cho'Gath,0.15,Peel tank
-JUNGLE,Lillia,0.20,Utility
-JUNGLE,Graves,0.15,Lane bully
-JUNGLE,Kindred,0.15,Hypercarry
-JUNGLE,Sion,0.15,Engage
-MIDDLE,Ekko,0.25,Lane bully
-MIDDLE,Fizz,0.25,Lane bully
-MIDDLE,Diana,0.25,Engage
-MIDDLE,Vex,0.25,Utility
+UTILITY,Senna,0.25,Ranged
+UTILITY,Nami,0.107,Enchanter
+UTILITY,Braum,0.071,Peel tank
+UTILITY,Leona,0.071,Engage
+UTILITY,Rell,0.071,Engage
+UTILITY,Galio,0.071,Peel tank
+UTILITY,Lux,0.089,Utility
+UTILITY,Soraka,0.089,Enchanter
+UTILITY,Janna,0.089,Enchanter
+UTILITY,Brand,0.089,Utility
+BOTTOM,Xayah,0.139,Hypercarry
+BOTTOM,Ziggs,0.173,Utility
+BOTTOM,Brand,0.173,Utility
+BOTTOM,Nilah,0.173,Lane bully
+BOTTOM,Smolder,0.173,Hypercarry
+BOTTOM,Ashe,0.168,Utility
+TOP,Teemo,0.152,Ranged
+TOP,Kayle,0.152,Hypercarry
+TOP,Illaoi,0.091,Lane bully
+TOP,Malphite,0.121,Peel tank
+TOP,Ornn,0.121,Peel tank
+TOP,Akali,0.121,Lane bully
+TOP,Zaahen,0.121,Lane bully
+TOP,Kennen,0.121,Ranged
+JUNGLE,Dr. Mundo,0.148,Peel tank
+JUNGLE,Cho'Gath,0.111,Peel tank
+JUNGLE,Lillia,0.148,Utility
+JUNGLE,Graves,0.111,Lane bully
+JUNGLE,Sion,0.111,Engage
+JUNGLE,Briar,0.123,Lane bully
+JUNGLE,Talon,0.123,Lane bully
+JUNGLE,Shaco,0.123,Lane bully
+MIDDLE,Ekko,0.111,Lane bully
+MIDDLE,Fizz,0.111,Lane bully
+MIDDLE,Diana,0.111,Engage
+MIDDLE,Malzahar,0.111,Utility
+MIDDLE,Veigar,0.111,Hypercarry
+MIDDLE,Galio,0.111,Engage
+MIDDLE,Akshan,0.111,Lane bully
+MIDDLE,Kennen,0.111,Engage
+MIDDLE,Lissandra,0.111,Utility

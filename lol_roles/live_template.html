@@ -277,7 +277,7 @@ function render(S){
   if(!(S.lobby&&!d))lastLobby="";
   if(!d){document.getElementById("h1").textContent="Live champ select";document.getElementById("timer").textContent="";
     if(S.lobby){const k=JSON.stringify(S.lobby);if(k!==lastLobby){lastLobby=k;app.innerHTML=gamePlanCard(S.lobby.game_plan,`Your ${RN[S.lobby.game_plan?S.lobby.game_plan.role:"?"]||""} game plan`)+planCard(S.lobby.plan)+lobbyCard(S.lobby)}return}
-    app.innerHTML=`<div class="status">${S.status==="client"?"League client not found. Open League; this page connects by itself.":S.status==="idle"?"Client connected. Waiting for champ select…":"Status: "+esc(S.status)}</div>`;return}
+    app.innerHTML=`<div class="status">${S.status==="client"?"League client not found. Open League; this page connects by itself.":S.status==="idle"?"Client connected. Waiting for champ select…":S.status==="norole"?"This mode has no roles (ARAM, for example), so there are no suggestions and the draft isn't logged. For a blind or custom Summoner's Rift game, start live_lobby with --role.":"Status: "+esc(S.status)}</div>`;return}
   document.getElementById("h1").textContent=`${RN[d.role]} · ${d.slot}${d.my_pick?" · locked "+d.my_pick:d.intent?" · hovering "+d.intent:""}`;
   document.getElementById("timer").textContent=d.time_left?d.time_left+"s":"";
   const max=Math.max(...d.picks.map(x=>x.score),1);

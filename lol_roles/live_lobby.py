@@ -1173,6 +1173,15 @@ class LobbyRecorder:
                 "got": got, "game_id": self.game_id}
 
 
+def is_role_draft(sess: dict | None, role_override: str | None) -> bool:
+    """True for a Summoner's Rift draft with roles. ARAM modes (Mayhem included) give nobody a position and have
+    a champion bench: no suggestions and no draft_log record for those. A blind or custom game without positions
+    counts only when --role says which role you play."""
+    if not sess or sess.get("benchEnabled") or sess.get("benchChampions"):
+        return False
+    return bool(role_override) or any(p.get("assignedPosition") for p in sess.get("myTeam") or [])
+
+
 # ---------------------------------------------------------------- server
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1262,7 +1271,8 @@ def main() -> None:
                         print(f"reload skipped: {e}")
                 with lock:
                     state["refresh"] = refresh_info()
-            evaluated = scorer.evaluate(sess, role) if sess else None
+            role_draft = is_role_draft(sess, role)
+            evaluated = scorer.evaluate(sess, role) if role_draft else None
             if recorder:
                 recorder.tick(client, sess, evaluated)
             if logger:
@@ -1272,7 +1282,7 @@ def main() -> None:
             if evaluated:
                 evaluated.pop("all_ranked", None)
             with lock:
-                state["status"] = status if status != "ok" else "draft"
+                state["status"] = status if status != "ok" else "draft" if role_draft else "norole"
                 state["draft"] = evaluated
                 state["lobby"] = lobby
                 state["at"] = time.strftime("%H:%M:%S")

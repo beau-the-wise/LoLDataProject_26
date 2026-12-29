@@ -45,6 +45,7 @@ TOP,Aurora,ranged,,default
 TOP,Brand,ranged,,default
 TOP,Cassiopeia,ranged,carry,default
 TOP,Corki,ranged,,default
+TOP,Ezreal,ranged,,rule
 TOP,Fiddlesticks,ranged,,default
 TOP,Heimerdinger,ranged,,default
 TOP,Jayce,ranged,bully,default
@@ -56,6 +57,7 @@ TOP,Teemo,ranged,side,default
 TOP,Twisted Fate,ranged,side,default
 TOP,Varus,ranged,,default
 TOP,Vayne,ranged,side,default
+TOP,Viktor,ranged,,rule
 TOP,Akali,side,bully,default
 TOP,Camille,side,bully,default
 TOP,Fiora,side,,default
@@ -194,6 +196,8 @@ MIDDLE,Teemo,bully,,default
 MIDDLE,Tristana,bully,carry,default
 MIDDLE,Tryndamere,bully,,default
 MIDDLE,Volibear,bully,,default
+MIDDLE,Xin Zhao,bully,,rule
+MIDDLE,Yorick,bully,,rule
 MIDDLE,Aurelion Sol,carry,control,default
 MIDDLE,Azir,carry,control,default
 MIDDLE,Cassiopeia,carry,control,default
@@ -226,6 +230,7 @@ MIDDLE,Malzahar,control,,default
 MIDDLE,Mel,control,,default
 MIDDLE,Morgana,control,,default
 MIDDLE,Orianna,control,,default
+MIDDLE,Seraphine,control,,rule
 MIDDLE,Swain,control,bully,default
 MIDDLE,Syndra,control,,default
 MIDDLE,Vel'Koz,control,,default
@@ -296,11 +301,13 @@ BOTTOM,Jhin,utility,,default
 BOTTOM,Senna,utility,carry,default
 BOTTOM,Tahm Kench,utility,,default
 BOTTOM,Varus,utility,,default
+UTILITY,Ahri,damage,,rule
 UTILITY,Anivia,damage,,default
 UTILITY,Annie,damage,engage,default
 UTILITY,Ashe,damage,engage,default
 UTILITY,Brand,damage,,default
 UTILITY,Ezreal,damage,,default
+UTILITY,Heimerdinger,damage,,rule
 UTILITY,Hwei,damage,,default
 UTILITY,LeBlanc,damage,,default
 UTILITY,Lux,damage,,default
