@@ -237,6 +237,11 @@ original observations.
   Needs work; size = games, ring = win rate) and Highlights now come before the numbers. Tables fold out under the cards. Code:
   `pool_art.py`, tests in `test_pool_art.py`. Verdicts and scoring didn't change.
 
+## Champion map portraits (2026-12-30)
+- The dots are now champion faces: ring = AP / AD / mixed, square = tank, glow = my pool, bigger = more of my games. Tiers
+  get room by how much they show, the 90-100% blind-safe end is stretched, and overlapping faces are nudged apart. Hover gives a
+  summary; the list and champion card have faces too. Tiers and scores didn't change. The page is about 7 MB because the icons are inside it.
+
 ## Playtest notes (2026-12-29 game, to review)
 - **Playing well in a lost game: `5708048498`** (Smolder bot, loss, 5/5/3, 29 min, grade A). Cataloged only,
   nothing analyzed or changed. Not in `my_games` yet when noted; the end-of-game file is saved in `data/bronze/eog/`.

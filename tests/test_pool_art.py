@@ -26,6 +26,7 @@ class PoolArt(unittest.TestCase):
             self.assertIn("Miss Fortune", pool_art.card(art, "Miss Fortune", "ADC", "1", "x"))
             art.cls("Jinx")
             self.assertEqual(get.call_count, 1)
+            self.assertEqual(art.icons(["Jinx", "Nobody"]), {})   # the champion map then draws plain dots
             self.assertNotIn("data:image", art.styles())
 
     def test_next_step_reads_as_something_to_do(self):

@@ -1,4 +1,4 @@
-"""The pool review's showpiece parts: champion art, the banner, the constellation, the highlights and the champion cards.
+"""Champion art for the pages, and the pool review's showpiece parts: champion art, the banner, the constellation, the highlights and the champion cards.
 
 Art is Riot's own, from Data Dragon. Each picture is downloaded once to data/bronze/ddragon/art/ and written into the
 page itself, so the page still opens offline. A picture that can't be downloaded leaves a plain dark card.
@@ -9,6 +9,7 @@ import base64
 import html
 import json
 import math
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 import requests
@@ -64,19 +65,23 @@ class Art:
     def __init__(self):
         self.css: dict[str, str] = {}
         self.offline = False
+        self.version = ""
         files = sorted((BRONZE / "ddragon").glob("*/champion.json"),
                        key=lambda p: [int(x) for x in p.parent.name.split(".") if x.isdigit()])
         data = json.loads(files[-1].read_text(encoding="utf-8"))["data"] if files else {}
+        self.version = files[-1].parent.name if files else ""
         self.ids = {v["name"]: k for k, v in data.items()} | {k: k for k in data}
 
     def _picture(self, kind: str, cid: str) -> bytes | None:
-        path = BRONZE / "ddragon" / "art" / kind / f"{cid}.jpg"
+        icon = kind == "icon"
+        path = BRONZE / "ddragon" / "art" / kind / f"{cid}.{'png' if icon else 'jpg'}"
         if path.exists():
             return path.read_bytes()
         if self.offline:
             return None
+        url = (ART_URL.replace("/cdn/", f"/cdn/{self.version}/") + f"/{cid}.png") if icon else f"{ART_URL}/{kind}/{cid}_0.jpg"
         try:
-            r = requests.get(f"{ART_URL}/{kind}/{cid}_0.jpg", timeout=10)
+            r = requests.get(url, timeout=10)
         except requests.RequestException:
             self.offline = True         # don't wait for a timeout on every champion
             return None
@@ -97,6 +102,13 @@ class Art:
             self.css[name] = (f".{name}{{background-image:url(data:image/jpeg;base64,{base64.b64encode(pic).decode()})}}"
                               if pic else "")
         return name
+
+    def icons(self, champions: list[str]) -> dict[str, str]:
+        """champion -> its square icon as a data: address, for pages that show nearly everyone (the champion map)."""
+        known = [c for c in champions if c in self.ids]
+        with ThreadPoolExecutor(8) as pool:
+            pics = pool.map(lambda c: self._picture("icon", self.ids[c]), known)
+        return {c: f"data:image/png;base64,{base64.b64encode(p).decode()}" for c, p in zip(known, pics) if p}
 
     def styles(self) -> str:
         return CSS + "\n".join(self.css.values())

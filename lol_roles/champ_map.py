@@ -33,6 +33,7 @@ import numpy as np
 import pandas as pd
 
 from .my_comps import BRONZE, GOLD, SILVER, load_ddragon
+from .pool_art import Art
 
 HERE = Path(__file__).resolve().parent
 SC_CSV, POOL_CSV, TEMPLATE = HERE / "skillcapped_tiers.csv", HERE / "lobby_pool.csv", HERE / "champ_map_template.html"
@@ -370,6 +371,7 @@ def main() -> None:
     ap.add_argument("--patches", type=int, default=4, help="newest crawl patches to use (default 4)")
     a = ap.parse_args()
     data = build(a.label, a.patches)
+    data["icons"] = Art().icons(sorted({c["champion"] for c in data["champs"]}))
     html = TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", json.dumps(data, separators=(",", ":")))
     path = GOLD / "players" / a.label / f"{a.label}_champ_map.html"
     path.write_text(html, encoding="utf-8")
