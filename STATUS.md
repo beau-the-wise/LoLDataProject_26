@@ -247,6 +247,12 @@ original observations.
   headline (72% with under 5 deaths, 35% with 5+) follows the filters and only appears when the two 95% ranges don't
   overlap. Key takeaways is unchanged apart from champion faces. Shared with other players' dashboards on their next rebuild.
 
+## Team comps opener (2026-12-30)
+- The page opens on a playable draft: click a champion to swap AD for AP and see the ladder win rate for that many AP champions
+  (0 AP: 43.2%). Then "Draft rules that hold up", only results clear of 50%, then the 15 charts as before.
+- `comp_traits --page-only` redraws the page without touching `comp_traits.json`, which live champ select scores from. The saved
+  numbers are from 2026-12-20 (patches 26.21-26.23); a full run adds 26.24 and moves live scoring's plan points a little.
+
 ## Playtest notes (2026-12-29 game, to review)
 - **Playing well in a lost game: `5708048498`** (Smolder bot, loss, 5/5/3, 29 min, grade A). Cataloged only,
   nothing analyzed or changed. Not in `my_games` yet when noted; the end-of-game file is saved in `data/bronze/eog/`.

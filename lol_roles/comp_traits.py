@@ -2,6 +2,7 @@
 
     python -m lol_roles.comp_traits                 # newest 3 crawl patches -> data/gold/comp_traits.json + .html
     python -m lol_roles.comp_traits --patches 4
+    python -m lol_roles.comp_traits --page-only     # redraw the page from the saved numbers; live champ select is untouched
 
 Also the five team identities (Plan: dive, poke & siege, protect the carry, teamfight, split push); live champ
 select reads their rows from data/gold/comp_traits.json to score picks that build towards (or over-stack) a plan.
@@ -24,6 +25,7 @@ import pandas as pd
 
 from .champ_map import ROLES, champ_info, client_patch, is_front, patch_key
 from .my_comps import GOLD, SILVER, load_ddragon
+from .pool_art import Art
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / "comp_traits_template.html"
@@ -90,13 +92,35 @@ for _k, (_label, _expl, _members) in IDENTITIES.items():
     TRAITS["id_" + _k] = (f"Plan: {_label}", _expl, lambda n, d, s=_members: n in s)
 
 
-def build(n_patches: int) -> dict:
-    info, dd = champ_info(), load_ddragon()
+def load_picks(n_patches: int) -> tuple[pd.DataFrame, list[str]]:
+    dd = load_ddragon()
     p = pd.read_parquet(SILVER / "draft_picks.parquet")
     p = p[p["queue"].eq(420) & p["position"].isin(ROLES)].copy()
     p["name"] = p["champion_id"].map(lambda i: dd.get(i, {}).get("name")).fillna(p["champion"])
     patches = sorted(p["patch"].unique(), key=patch_key)[-n_patches:]
-    p = p[p["patch"].isin(patches)].copy()
+    return p[p["patch"].isin(patches)].copy(), patches
+
+
+def showcase(p: pd.DataFrame) -> dict:
+    """Champions the page shows: the most-picked AD and AP one in each role, and the most-picked few of each trait."""
+    info, used, slots = champ_info(), set(), []
+    for role in ROLES:
+        order = p.loc[p["position"] == role, "name"].value_counts().index
+        slot = {"role": role}
+        for dmg in ("AD", "AP"):
+            slot[dmg] = next(n for n in order if n not in used and info.get(n, {}).get("dmg") == dmg)
+            used.add(slot[dmg])
+        slots.append(slot)
+    order = p["name"].value_counts().index
+    faces = {k: [n for n in order if test(n, info.get(n, {}))][:5] for k, (_, _, test) in TRAITS.items()}
+    art = Art()
+    return {"slots": slots, "faces": faces, "icons": art.icons(sorted({n for f in faces.values() for n in f})),
+            "portraits": {n: art.splash(n, "loading") for n in sorted(used)}}
+
+
+def build(n_patches: int) -> dict:
+    info = champ_info()
+    p, patches = load_picks(n_patches)
     p["win"] = p["win"].astype(int)
     for k, (_, _, test) in TRAITS.items():
         p[k] = [int(test(n, info.get(n, {}))) for n in p["name"]]
@@ -126,11 +150,17 @@ def build(n_patches: int) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--patches", type=int, default=3)
+    ap.add_argument("--page-only", action="store_true", help="redraw the page, keep the saved numbers")
     a = ap.parse_args()
-    data = build(a.patches)
-    GOLD.mkdir(parents=True, exist_ok=True)
-    (GOLD / "comp_traits.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
-    html = TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", json.dumps(data, separators=(",", ":")))
+    saved = GOLD / "comp_traits.json"
+    if a.page_only:
+        data = json.loads(saved.read_text(encoding="utf-8"))
+    else:
+        data = build(a.patches)
+        GOLD.mkdir(parents=True, exist_ok=True)
+        saved.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    page = {**data, "show": showcase(load_picks(a.patches)[0])}      # pictures go in the page only, not the saved numbers
+    html = TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", json.dumps(page, separators=(",", ":")))
     out = GOLD / "comp_traits.html"
     out.write_text(html, encoding="utf-8")
     for tr in data["traits"]:

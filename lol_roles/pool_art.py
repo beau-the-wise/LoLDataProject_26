@@ -110,9 +110,9 @@ class Art:
             pics = pool.map(lambda c: self._picture("icon", self.ids[c]), known)
         return {c: f"data:image/png;base64,{base64.b64encode(p).decode()}" for c, p in zip(known, pics) if p}
 
-    def splash(self, champion: str) -> str:
-        """The champion's wide picture as a data: address, or "" without one."""
-        pic = self._picture("splash", self.ids[champion]) if champion in self.ids else None
+    def splash(self, champion: str, kind: str = "splash") -> str:
+        """The champion's wide picture ("loading": the tall portrait) as a data: address, or "" without one."""
+        pic = self._picture(kind, self.ids[champion]) if champion in self.ids else None
         return f"data:image/jpeg;base64,{base64.b64encode(pic).decode()}" if pic else ""
 
     def styles(self) -> str:

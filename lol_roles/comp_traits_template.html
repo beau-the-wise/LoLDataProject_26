@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
 main{max-width:1180px;margin:0 auto;padding:24px 20px 40px}
-h1{font-size:24px;margin:0 0 4px}
+h1{font-size:24px;margin:0 0 12px}
 .lede{color:var(--mute);margin:0 0 6px;max-width:820px}
 .key{display:flex;gap:18px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin:10px 0 18px;align-items:center}
 .key svg{vertical-align:middle;margin-right:5px}
@@ -30,11 +30,45 @@ table{border-collapse:collapse;font-size:13px;margin-top:8px}
 th,td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 .foot{color:var(--mute);font-size:12.5px;margin-top:22px;max-width:860px}
+.hook,.rules{--win:#4fdc84;--loss:#ec6a5e;--ap:#7fa6ff;--ad:#ff6fb5;color:#eef1f4;background:radial-gradient(ellipse at 25% 0,#1b2a3d 0,#0d131b 70%);
+  border:1px solid #c8aa6e88;border-radius:16px;padding:26px 26px 20px;margin:0 0 18px}
+.kick{color:#c8aa6e;font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.hook h2{font-size:clamp(30px,4.8vw,54px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:6px 0 8px}
+.hook h2 em{font-style:normal;color:var(--loss)}.hook p{margin:0;font-size:16px;color:#c3ccd5;max-width:60ch}
+.team{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:18px 0}
+.slot{position:relative;height:270px;padding:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#18202a;border:2px solid var(--c);color:#fff;font:inherit;
+  text-align:left;box-shadow:0 0 18px -4px var(--c);transition:border-color .25s,box-shadow .25s,transform .15s}
+.slot:hover{transform:translateY(-4px)}.slot:focus-visible,.step:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.slot i{position:absolute;inset:0;background:center 12%/cover;opacity:0;transition:opacity .35s}.slot i.on{opacity:1}
+.slot:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0a0e13f5 0,#0a0e1300 55%)}
+.slot span{position:absolute;z-index:1;left:12px;right:8px;bottom:10px;font-size:12.5px;color:#c3ccd5}.slot b{display:block;font-size:18px;line-height:1.15;color:#fff}
+.slot u{position:absolute;z-index:1;top:10px;left:10px;text-decoration:none;font-weight:800;font-size:12.5px;padding:2px 9px;border-radius:99px;background:var(--c);color:#0a0e13}
+.result{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,1.7fr);gap:24px;align-items:center}
+.big{font-size:clamp(52px,8vw,84px);font-weight:800;line-height:1;letter-spacing:-.03em}.say{font-size:15px;color:#c3ccd5;margin-top:6px;min-height:3em}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.step{position:relative;height:128px;background:#ffffff08;border:1.5px solid transparent;border-radius:10px;color:#eef1f4;font:inherit;cursor:pointer;padding:0}
+.step[aria-pressed=true]{border-color:#c8aa6e;background:#c8aa6e1f}.step s{position:absolute;left:22%;right:22%;border-radius:4px;text-decoration:none}
+.step:before{content:"";position:absolute;left:0;right:0;top:44px;border-top:1px dashed #ffffff55}
+.step em{position:absolute;left:0;right:0;top:4px;font-style:normal;font-weight:700;font-size:13px}.step small{position:absolute;left:0;right:0;bottom:4px;color:#c3ccd5;font-size:12px}
+.fine{color:#9aa6b2!important;font-size:12.5px!important;margin-top:14px!important;max-width:none!important}
+.rules h2,.more{font-size:24px;margin:0 0 12px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px}.cols h3{margin:0 0 8px;font-size:15px}
+.rule{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:12px;align-items:center;background:#ffffff08;border-radius:10px;padding:10px 14px;margin-bottom:8px}
+.rule strong{font-size:24px;line-height:1}.rule small{display:block;color:#9aa6b2;font-size:12.5px}.pics{display:flex}.pics img{width:32px;height:32px;border-radius:50%;margin-left:-8px;border:2px solid #0d131b}
+.more{margin:26px 0 4px}
+@media(max-width:760px){.hook,.rules{padding:20px 16px}.team{gap:6px}.slot{height:170px}.slot b{font-size:12px;overflow-wrap:anywhere}.slot span{left:6px;right:4px;font-size:10.5px}.slot u{left:5px;top:6px;padding:1px 6px;font-size:11px}
+  .result,.cols{grid-template-columns:1fr}.steps{gap:4px}.say{min-height:0}.pics img:nth-child(n+4){display:none}}
+@media(prefers-reduced-motion:reduce){.slot,.slot i{transition:none}}
 </style>
 </head>
 <body>
 <main>
 <h1>Team comp vs win rate</h1>
+<section class="hook"><span class="kick" id="hk"></span><h2 id="hh"></h2><p>Click a champion to swap their damage type, and watch what it does to the team.</p>
+<div class="team" id="team"></div>
+<div class="result" aria-live="polite"><div><div class="big" id="big"></div><div class="say" id="say"></div></div><div class="steps" id="steps"></div></div>
+<p class="fine">The number is the ladder win rate of every team with that many mostly-AP champions, not a prediction for these five. It's a pattern, not proof.</p></section>
+<section class="rules" id="rules"></section>
+<h2 class="more">All the evidence</h2>
 <p class="lede" id="lede"></p>
 <div class="key">
   <span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--s1)"/></svg>clearly above or below 50%</span>
@@ -85,6 +119,37 @@ function panel(t){
   <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t.label}: team win rate by count">${g}</svg>
   <p class="verdict">${verdict(t)}</p>${champs}</div>`;
 }
+// ---------- the opening draft: swap damage types, see the win rate for that many AP champions
+const SHOW=D.show,AP=D.traits.find(t=>t.key==="ap"),ROLE={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support"},MIN=100;
+const row=c=>AP.rows.find(r=>r.count===c),sure=r=>r&&r.teams>=MIN&&(r.hi<.5||r.lo>.5),isAp=SHOW.slots.map(()=>false),r0=row(0);
+const bad=sure(r0)&&r0.wr<.5;
+document.getElementById("hk").textContent=bad&&D.traits[0].key==="ap"?"The costliest draft mistake we found":"Build a team";
+document.getElementById("hh").innerHTML=bad?`Teams with no AP win just <em>${Math.round(r0.wr*100)}%</em>`:"How much AP does your team need?";
+document.getElementById("team").innerHTML=SHOW.slots.map((s,i)=>`<button class="slot" data-i="${i}"><i data-d="AD"></i><i data-d="AP"></i><u></u><span><b></b>${ROLE[s.role]}</span></button>`).join("");
+document.querySelectorAll(".slot i").forEach(e=>{const pic=SHOW.portraits[SHOW.slots[e.parentNode.dataset.i][e.dataset.d]];if(pic)e.style.backgroundImage=`url(${pic})`});
+document.getElementById("steps").innerHTML=[0,1,2,3,4,5].map(c=>{const r=row(c),ok=r&&r.teams>=MIN,h=ok?Math.min(Math.abs(r.wr-.5)*600,44):0,up=ok&&r.wr>=.5;
+  return `<button class="step" data-c="${c}"><em>${ok?Math.round(r.wr*100)+"%":"?"}</em>${ok?`<s style="height:${Math.max(h,2)}px;top:${up?44-Math.min(h,18):44}px;background:var(--${up?"win":"loss"});opacity:${sure(r)?1:.45}"></s>`:""}<small>${c} AP</small></button>`}).join("");
+function team(){
+  const n=isAp.filter(Boolean).length,r=row(n),ok=r&&r.teams>=MIN,big=document.getElementById("big");
+  document.querySelectorAll(".slot").forEach((b,i)=>{const d=isAp[i]?"AP":"AD",name=SHOW.slots[i][d];b.style.setProperty("--c",`var(--${d.toLowerCase()})`);b.querySelector("b").textContent=name;b.querySelector("u").textContent=d;
+    b.querySelectorAll("i").forEach(e=>e.classList.toggle("on",e.dataset.d===d));b.setAttribute("aria-label",`${name}, ${d}, ${ROLE[SHOW.slots[i].role]}. Swap damage type`)});
+  document.querySelectorAll(".step").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.c===n));
+  big.textContent=ok?pc(r.wr):"Too rare";big.style.color=sure(r)?`var(--${r.wr>.5?"win":"loss"})`:"#eef1f4";
+  const who=n===0?"no AP champions":n===5?"five AP champions":`${n} AP champion${n>1?"s":""}`;
+  document.getElementById("say").textContent=ok?`won by teams with ${who} (${r.teams.toLocaleString()} teams). ${sure(r)?Math.abs(r.wr-.5)<.02?`A small ${r.wr<.5?"drop":"edge"}, but a real pattern.`:r.wr<.5?"Clearly below even.":"Clearly above even.":"Too close to 50% to call."}`:`Only ${r?r.teams:0} teams had ${who}, so there's no fair number.`;
+}
+document.getElementById("team").addEventListener("click",e=>{const b=e.target.closest(".slot");if(b){isAp[b.dataset.i]=!isAp[b.dataset.i];team()}});
+document.getElementById("steps").addEventListener("click",e=>{const b=e.target.closest(".step");if(!b)return;const order=[2,4,0,1,3];order.forEach((s,k)=>{isAp[s]=k<+b.dataset.c});team()});
+team();
+// ---------- the clear results, as draft rules (one per trait and side)
+(()=>{const seen=new Set(),lose=[],win=[];
+  for(const t of D.traits){const key=JSON.stringify(t.rows);if(seen.has(key))continue;seen.add(key);const s=t.rows.filter(sure);
+    const lo=s.filter(r=>r.wr<.5).sort((a,b)=>a.wr-b.wr)[0],hi=s.filter(r=>r.wr>.5).sort((a,b)=>b.wr-a.wr)[0];if(lo)lose.push([t,lo]);if(hi)win.push([t,hi])}
+  lose.sort((a,b)=>a[1].wr-b[1].wr);win.sort((a,b)=>b[1].wr-a[1].wr);
+  const rule=([t,r],c)=>`<div class="rule"><strong style="color:var(--${c})">${pc(r.wr)}</strong><div>${r.count===0?"No":r.count} ${/^A[PD]/.test(t.label)?t.label:t.label.toLowerCase()} champion${r.count===1?"":"s"}<small>${r.teams.toLocaleString()} teams</small></div><div class="pics">${(SHOW.faces[t.key]||[]).filter(n=>SHOW.icons[n]).map(n=>`<img src="${SHOW.icons[n]}" alt="" title="${n.replace(/"/g,"")}">`).join("")}</div></div>`;
+  const col=(h,l,c)=>`<div><h3 style="color:var(--${c})">${h}</h3>${l.slice(0,3).map(x=>rule(x,c)).join("")||"Nothing clear yet."}</div>`;
+  const el=document.getElementById("rules");el.innerHTML=`<h2>Draft rules that hold up</h2><div class="cols">${col("Avoid",lose,"loss")}${col("Aim for",win,"win")}</div>
+  <p class="fine">Only results whose 95% range is clear of 50%. The faces are popular champions with that trait. The "aim for" edges are small, about a point each.</p>`})();
 document.getElementById("grid").innerHTML=D.traits.map(panel).join("");
 document.addEventListener("mousemove",e=>{
   const el=e.target.closest("[data-tip]");
