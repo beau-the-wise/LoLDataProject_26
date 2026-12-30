@@ -334,7 +334,7 @@ function drawDots(gs, clear = dotsClear) {
     }));
     if (n >= 5 && cw > 34) svg.append(node("text", { x: cx, y: mid - 18 - Math.ceil(c.w.length / per) * pitch - 7 }, Math.round(c.w.length / n * 100) + "%"));
   });
-  svg.append(node("text", { x: W / 2, y: H - 4 }, "Deaths in the game" + (cw > 34 ? " (percentages = win rate)" : "")));
+  svg.append(node("text", { x: x + 12, y: H - 4, style: "text-anchor:start" }, "Deaths in the game" + (cw > 34 ? " (percentages = win rate)" : "")));
   const show = ev => {
     const g = ev.target.game;
     if (!g) { tip.style.display = "none"; return; }
