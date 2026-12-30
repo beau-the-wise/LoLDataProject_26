@@ -200,7 +200,12 @@ python -m lol_roles.my_comps    --label me
 python -m lol_roles.pool_review                                            # add --since-days 90 for recent form
 ```
 
-Open `data/gold/players/me/pool_review.html`. Each champion and role lands in **Ranked ready** (under 5.5 deaths a game
+Open `data/gold/players/me/pool_review.html`. It opens on your top pick, then the **champion constellation**: your pool as
+portraits grouped by the verdicts below (size = games played, ring = win rate, hover or tap for the rest), then
+**Highlights**. The full tables fold out under the cards. Champion art comes from Riot's Data Dragon, downloaded once to
+`data/bronze/ddragon/art/` and saved inside the page (`pool_art.py`), so it works offline.
+
+Each champion and role lands in **Ranked ready** (under 5.5 deaths a game
 and winning at least your break-even rate), **Close**, **Needs work** (6.5+ deaths a game) or **Too few games** (under 15).
 Picks with 5-14 games and a winning record show as **Keep playing**: signals to pursue in ranked, not proof yet.
 The bar moves with you: once 3 picks are ranked ready it steps to 5 / 6 deaths, then 4 / 5, and stays there.

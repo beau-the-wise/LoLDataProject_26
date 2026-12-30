@@ -51,6 +51,7 @@ from datetime import datetime
 
 import pandas as pd
 
+from . import pool_art
 from .live_lobby import patch_points
 from .personal_edge import edge, record, with_expected
 from .champ_map import client_patch
@@ -387,7 +388,7 @@ def _table(head: list[str], rows: list[list[str]], left: set[int], wrap: int = -
             + "</table></div>")
 
 
-def pick_section(pool: pd.DataFrame, trust: float = 1.0) -> str:
+def pick_section(pool: pd.DataFrame, art: pool_art.Art, trust: float = 1.0) -> str:
     t = pool[pool["pick_score"].notna() & (pool["games"] >= SIGNAL_GAMES)]
     t = t.assign(work=t["pick_as"] == "Work on it first").sort_values(["work", "pick_score"], ascending=[True, False])
     if t.empty:
@@ -402,10 +403,10 @@ def pick_section(pool: pd.DataFrame, trust: float = 1.0) -> str:
         if rows:
             out += f"<h3 style='margin-top:14px'>{role}</h3>" + _table(["Champion", "Pick as", "Pick score", "Tier", "Blind safe",
                    "Patch pts", "Blind pts", "Your pts", "You", "Pool", ""], rows, {0, 1, 9, 10})
-    return ("<section><h2>What to pick</h2><p>Champions you have 5+ games on. The score adds up the patch (tier and ladder win "
+    return ("<section><h2 class='big'>What to pick</h2>" + pool_art.top_picks(pool, art) + "<details><summary>Every pick, and how it's scored</summary><p>Champions you have 5+ games on. The score adds up the patch (tier and ladder win "
             "rate), blind-pick safety and your own record (against the ladder on the patches you played, older games counting less). Your record counts for little at 5 recent games and for half of the "
             "win-rate part at 25. A losing record over 30+ games shows Work on it first, whatever the tier. " + (f"<b>Early season: tiers count {trust:.0%} until there is enough new ladder data.</b> " 
-            if trust < 1 else "") + "Read it as a ranking, not a promise. The pools below say how you're playing each one.</p>" + out + "</section>")
+            if trust < 1 else "") + "Read it as a ranking, not a promise. The pools below say how you're playing each one.</p>" + out + "</details></section>")
 
 
 def render(df, pool, sess, tgt, args, events=()) -> str:
@@ -419,7 +420,12 @@ def render(df, pool, sess, tgt, args, events=()) -> str:
              "Keep playing": f"Winning so far, but under {args.min_games} games in that role. Signals to pursue in ranked, not proof yet.",
              "Too few games": f"Under {args.min_games} games in that role, so no verdict. None of these are ruled out."}
     score = lambda r: "" if pd.isna(r["pick_score"]) else f"{r['pick_score']:.1f}"
-    parts = [pick_section(pool, args.trust)]
+    art = pool_art.Art()
+    ranked = [e for e in events if (e.get("RANKED_SOLO_5x5") or {}).get("tier") in TIERS]
+    climb = tuple(rank_text(e).split(",")[0] for e in (ranked[0], ranked[-1])) if ranked else None
+    top = pool_art.banner(df, pool, art, climb, PROJECT_START)
+    top += pool_art.constellation(pool, art, {b: about[b] for b in BUCKETS}, tgt["need"], args.ready_deaths) + pool_art.highlights(df, pool, art)
+    parts = []
     for i, b in enumerate(BUCKETS):
         t = pool[pool["bucket"] == b].to_dict("records")
         rows = [[f"<b>{html.escape(r['champion'])}</b>", r["role"], str(r["games"]), rng(r), kda(r), f"{r['kda']:.1f}",
@@ -428,9 +434,14 @@ def render(df, pool, sess, tgt, args, events=()) -> str:
                 for r in t]
         body = _table(["Champion", "Role", "Games", "Win rate, 95% range", "Avg K / D / A", "KDA", "Deaths, last 10",
                        "Wins, last 10", "Last played", "Pick score", "Pick as", "What's holding it back"], rows, {0, 1, 11, 12}) if rows else "<p>None right now.</p>"
-        inner = f"<p>{about[b]}</p>{body}"
-        parts.append(f"<section><h2 class='b{i}'>{b} ({len(t)})</h2>" +
-                     (f"<details><summary>Show them</summary>{inner}</details>" if b == "Too few games" else inner) + "</section>")
+        if b == "Too few games" or not t:
+            inner = f"<p>{about[b]}</p>{body}"
+            inner = f"<details><summary>Show them</summary>{inner}</details>" if t else inner
+        else:
+            inner = (f"<p>{about[b]}</p>{pool_art.pool_cards(t, art, tgt['need'], args.ready_deaths)}"
+                     f"<details><summary>All the numbers</summary>{body}</details>")
+        parts.append(f"<section id='pool{i}'><h2 class='big b{i}'>{b} ({len(t)})</h2>{inner}</section>")
+    parts.append(pick_section(pool, art, args.trust))
     lp = (f"Your logged average: +{tgt['win']:.1f} LP per win, -{tgt['loss']:.1f} per loss" if tgt["measured"] else
           f"Assumes +{tgt['win']:g} / -{tgt['loss']:g} LP. Logged so far: {tgt['n_win']} wins, {tgt['n_loss']} losses (needs 5 of each)")
     tiles = [("Win rate you need to climb", f"over {tgt['need'] * 100:.1f}%", lp),
@@ -443,11 +454,12 @@ def render(df, pool, sess, tgt, args, events=()) -> str:
     srows = [[f"{r['day']} {r['date']}", f"{r['from']}-{r['to']}", str(r["games"]), f"{r['wins']}-{r['losses']}",
               pc(r["win_rate"]), kda(r), f"{r['kda']:.1f}", html.escape(r["champions"])] for r in sess.head(40).to_dict("records")]
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Champion pool review</title><style>{CSS}</style></head><body><header><h1>Champion pool review</h1>
+<title>Champion pool review</title><style>{CSS}{art.styles()}</style></head><body><header><h1>Champion pool review</h1>
 <p>{args.queue_text}, {df['start'].min().date()} to {df['start'].max().date()}. Updated {datetime.now():%Y-%m-%d %H:%M}. {args.bar_text}</p></header><main>
-<div class="tiles">{''.join(f"<div class='tile'><span>{a}</span><b>{b}</b><span>{c}</span></div>" for a, b, c in tiles)}</div>
-{progress_section(df, list(events), args.label, args.ids)}
+{top}
 {''.join(parts)}
+<section class="tiles">{''.join(f"<div class='tile'><span>{a}</span><b>{b}</b><span>{c}</span></div>" for a, b, c in tiles)}</section>
+{progress_section(df, list(events), args.label, args.ids)}
 <section><h2>What goes with winning</h2><p>Deaths and losses feed each other: losing games also cause deaths, so read this as a
 pattern, not proof. Where the 95% ranges overlap a lot, the difference may be luck.</p><div class="grid">{split}</div></section>
 <section><h2>Sessions</h2><p>Newest {len(srows)} of {len(sess)}. A new session starts after a break of {args.gap_hours:g}+ hours. All of them are in sessions.csv.</p>

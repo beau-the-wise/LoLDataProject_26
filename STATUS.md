@@ -1,6 +1,6 @@
 # Status
 
-*Last updated: 2026-12-28. Update this file at the end of every work session.*
+*Last updated: 2026-12-30. Update this file at the end of every work session.*
 
 ## What this is
 **League role lab**: League of Legends analytics on Riot's official API, a Python pipeline
@@ -231,6 +231,23 @@ original observations.
   of my games starts from the "some" drop (-3.4): Support 44.9% -> 47.5%, Top 44.3% -> 47.3%. Mid (4-4) and
   Jungle (8-14) stay low on little data. The crawl can't measure how much players differ off-role (20 games each
   at most), so K = 50 stays a judgment call. The footnote now shows the formula.
+
+## Pool review redesign (2026-12-30)
+- Champion art, a top-pick banner, a champion constellation (portraits grouped by Ranked ready / Keep playing / Close /
+  Needs work; size = games, ring = win rate) and Highlights now come before the numbers. Tables fold out under the cards. Code:
+  `pool_art.py`, tests in `test_pool_art.py`. Verdicts and scoring didn't change.
+
+## Playtest notes (2026-12-29 game, to review)
+- **Playing well in a lost game: `5708048498`** (Smolder bot, loss, 5/5/3, 29 min, grade A). Cataloged only,
+  nothing analyzed or changed. Not in `my_games` yet when noted; the end-of-game file is saved in `data/bronze/eog/`.
+  - *My read:* a good example of me doing well. 0/0/0 all through early lane, then I took on their 10-0 mid laner and
+    got a max-bounty trade. We lost after their team snowballed, and my later deaths felt like the result of a game
+    that was already lost.
+  - *End-of-game screen:* their Akali mid finished 28/3/4, our Aurelion Sol mid 5/19/2. My team had 15 kills and 48 deaths. I had
+    the most gold on my team (12,710) and was in on 8 of the 15 kills. It has no timings, so 0/0/0, the bounty and when
+    I died need the match timeline.
+  - *Idea to review:* could the model allow for this, so deaths in an already lost game count less against me than
+    deaths while it was still winnable?
 
 ## Weighting tests (2026-12-28, `python -m lol_roles.weight_test`)
 Tested on games the estimate hadn't seen. Adopted as judgement calls: fading and the half-size tier step. Not adopted: the rest.
