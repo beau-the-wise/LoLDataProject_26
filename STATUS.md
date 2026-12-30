@@ -111,7 +111,17 @@ After 27.1: enter SkillCapped's 27.1 tiers, crawl within the first few days, and
    `ranked` events `live_lobby` already logs (first entry: Silver I, 60 LP, 2026-12-21). Later: what to prioritize
    at each elo, Gold vs Platinum, from the ladder crawl's tendencies by tier.
 8. **ARAM Mayhem team analysis** (idea, 2026-12-27): a separate build, after the champ pool work.
-9. Possible later work (not started): move to Microsoft Fabric. The data is already laid out for a
+9. **League series episode: "How many teams are there?"** (idea, 2026-12-30). Build it before the next ladder crawl
+   (due about 2027-01-03), then rerun the numbers on the new data and release around Jan 3-4. The visual is a funnel that
+   narrows the total step by step. Numbers so far (patches 26.22-26.24, 173 champions in our champion data):
+   - Any 5 of 173 champions: 1,218,218,079.
+   - Sensible teams (each champion picked 100+ times in that role): 321,255,171.
+   - Ways to build each comp (3+ of 5 on the plan): dive 30,309,188; teamfight 26,785,755; poke 18,722,463;
+     protect 4,158,505; split push 2,245,006. A team can count as more than one comp.
+   - Then lock in picks: Smolder bot and Nami support leave 180,988 sensible teams, 5,168 of them dive.
+   - Hook: of 34,563 real ladder teams, only 15 line-ups of five showed up more than once.
+   After the crawl: `python -m lol_roles.comp_traits`, then copy the new numbers from the Team comps page.
+10. Possible later work (not started): move to Microsoft Fabric. The data is already laid out for a
    lakehouse; the README's design note lists the three steps.
 
 ## Playtest notes (2026-12-19 games, noted 2026-12-20)
@@ -250,7 +260,9 @@ original observations.
 ## Team comps opener (2026-12-30)
 - The page opens on a playable draft: click a champion to swap AD for AP and see the ladder win rate for that many AP champions
   (0 AP: 43.2%). Then "Draft rules that hold up", only results clear of 50%, then "Five ways to build a team" (each plan's
-  win rate by count, with a real winning ladder team at each count), then the 15 charts as before.
+  win rate by count, with a real winning ladder team at each count), then the
+  combinations (ways to build each comp, possible vs drafted share, and a counter you can lock champions into), then the
+  15 charts as before.
 - `comp_traits --page-only` redraws the page without touching `comp_traits.json`, which live champ select scores from. Refreshed 2026-12-30
   to patches 26.22-26.24 (17,281 games, 1,272 of them on 26.24). Replayed on 12,720 picks from 26.24, live scoring's plan
   points moved 0.12 on average, under 0.5 for 96% of picks, 1.35 at most.

@@ -4,7 +4,7 @@ import unittest
 import pandas as pd
 
 from lol_roles.champ_map import ROLES
-from lol_roles.comp_traits import IDENTITIES, example_teams
+from lol_roles.comp_traits import IDENTITIES, combinations, example_teams
 
 
 class ExampleTeams(unittest.TestCase):
@@ -20,6 +20,16 @@ class ExampleTeams(unittest.TestCase):
                 self.assertEqual(sum(on for _, on in team), count)
                 self.assertEqual([on for _, on in team], [n in IDENTITIES[plan][2] for n in won])
         self.assertIn(3, out["poke"])       # Lux, Ezreal, Karma
+
+    def test_combinations_count_repeats_whatever_the_roles(self):
+        a = ["Garen", "Vi", "Lux", "Ezreal", "Karma"]
+        b = ["Lux", "Vi", "Garen", "Ezreal", "Karma"]       # the same five, two roles swapped
+        c = ["Teemo", "Vi", "Lux", "Ezreal", "Karma"]
+        rows = [{"match_id": i, "team_id": 100, "position": r, "name": n}
+                for i, team in enumerate((a, b, c)) for r, n in zip(ROLES, team)]
+        out = combinations(pd.DataFrame(rows))
+        self.assertEqual((out["teams"], out["repeated"]), (3, 1))
+        self.assertEqual(out["roles"]["TOP"], [])           # nobody reached the minimum picks
 
 
 if __name__ == "__main__":

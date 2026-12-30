@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from datetime import date
 from pathlib import Path
 
@@ -29,6 +30,7 @@ from .pool_art import Art
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / "comp_traits_template.html"
+ROLE_PICKS = 100   # combinations: a champion counts as a real choice in a role from this many picks there
 
 HEALING = {"Soraka", "Yuumi", "Sona", "Nami", "Seraphine", "Milio", "Senna", "Rakan", "Taric", "Alistar", "Aatrox",
            "Warwick", "Vladimir", "Swain", "Dr. Mundo", "Sylas", "Fiddlesticks", "Briar", "Olaf", "Illaoi", "Trundle",
@@ -120,6 +122,19 @@ def example_teams(p: pd.DataFrame) -> dict:
     return out
 
 
+def combinations(p: pd.DataFrame) -> dict:
+    """What the page needs to count possible teams: who is a real choice in each role, and how often a five repeats."""
+    picks = p.groupby(["position", "name"]).size()
+    roles = {r: picks[r][picks[r] >= ROLE_PICKS].sort_values(ascending=False).index.tolist() for r in ROLES}
+    fives = p.groupby(["match_id", "team_id"])["name"].agg(lambda s: tuple(sorted(s)))
+    seen = fives[fives.map(len) == 5].value_counts()
+    n = len(load_ddragon())
+    names = {c for r in roles.values() for c in r}
+    return {"champions": n, "any_five": math.comb(n, 5), "roles": roles, "teams": int(seen.sum()),
+            "repeated": int((seen > 1).sum()), "min_picks": ROLE_PICKS,
+            "plans": {k: sorted(names & members) for k, (_, _, members) in IDENTITIES.items()}}
+
+
 def showcase(p: pd.DataFrame) -> dict:
     """Champions the page shows: the most-picked AD and AP one in each role, and the most-picked few of each trait."""
     info, used, slots = champ_info(), set(), []
@@ -132,9 +147,11 @@ def showcase(p: pd.DataFrame) -> dict:
         slots.append(slot)
     order = p["name"].value_counts().index
     faces = {k: [n for n in order if test(n, info.get(n, {}))][:5] for k, (_, _, test) in TRAITS.items()}
-    art, examples = Art(), example_teams(p)
+    art, examples, combos = Art(), example_teams(p), combinations(p)
     shown = {n for f in faces.values() for n in f} | {n for e in examples.values() for team in e.values() for n, _ in team}
-    return {"slots": slots, "faces": faces, "examples": examples, "icons": art.icons(sorted(shown)),
+    shown |= {n for r in combos["roles"].values() for n in r}
+    return {"slots": slots, "faces": faces, "examples": examples, "combos": combos,
+            "icons": art.icons(sorted(shown)),
             "portraits": {n: art.splash(n, "loading") for n in sorted(used)}}
 
 

@@ -61,6 +61,25 @@ th:first-child,td:first-child{text-align:left}
 .crew .in{color:#fff;font-weight:600}.crew .in img,.crew .in i{border-color:#c8aa6e;filter:none;box-shadow:0 0 14px -2px #c8aa6e}
 .plan .steps{grid-template-columns:repeat(4,1fr)}.plan .step{height:104px}.like{display:flex;margin:6px 0 0 8px}.like img{width:28px;height:28px;border-radius:50%;margin-left:-8px;border:2px solid var(--card)}
 .more{margin:26px 0 4px}
+.ways{overflow-x:auto}.ways table{width:100%;margin:0 0 6px;font-size:14px;font-variant-numeric:tabular-nums}.ways th{color:#9aa6b2;font-weight:600;font-size:12.5px;vertical-align:bottom}
+.ways th,.ways td{border-color:#ffffff1a;padding:10px 12px;white-space:nowrap}.ways td:first-child{font-weight:700;font-size:15px}.ways td small{display:block;color:#9aa6b2;font-weight:400;font-size:12px}
+.ways .tot{font-weight:700;color:#c8aa6e;font-size:16px}.ways .cmp{text-align:left;min-width:230px}.ways .cmp span{display:grid;grid-template-columns:64px 1fr 46px;gap:8px;align-items:center;font-size:12px;color:#c3ccd5}
+.ways .cmp i{height:8px;border-radius:4px;background:#7fa6ff}.ways .cmp span+span i{background:#c8aa6e}
+#combos h3{font-size:18px;margin:26px 0 2px}
+.count{text-align:center;margin:14px 0 4px;font-size:clamp(30px,5vw,48px);font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;color:#c8aa6e}
+.countsay{text-align:center;color:#c3ccd5;font-size:15px;min-height:3em}
+.locks{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0}
+.lock{text-align:center;background:#ffffff08;border:1.5px dashed #ffffff33;border-radius:12px;padding:14px 8px 10px}.lock.on{border:1.5px solid #c8aa6e;background:#c8aa6e14}
+.lock img,.lock i{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 8px;border-radius:50%;border:3px solid #3a4653;background:#18202a;font:800 30px "Segoe UI",sans-serif;color:#9aa6b2}
+.lock.on img,.lock.on i{border-color:#c8aa6e;box-shadow:0 0 16px -2px #c8aa6e}.lock small{display:block;color:#c3ccd5;margin-bottom:6px}
+.lock select{width:100%;font:inherit;font-size:13px;color:#eef1f4;background:#18202a;border:1px solid #3a4653;border-radius:7px;padding:6px 4px}
+.ask{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}.ask button{font:inherit;font-size:13px;color:#eef1f4;background:#ffffff0d;border:1px solid #3a4653;border-radius:99px;padding:7px 14px;cursor:pointer}
+.ask button:hover{border-color:#c8aa6e}.ask button[aria-pressed=true]{background:#c8aa6e;border-color:#c8aa6e;color:#0a0e13;font-weight:700}
+.scale{position:relative;height:14px;border-radius:99px;background:#ffffff12;margin:18px 0 4px;overflow:hidden}.scale i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:linear-gradient(90deg,#7fa6ff,#c8aa6e);transition:width .5s}
+.ticks{display:flex;justify-content:space-between;color:#9aa6b2;font-size:12px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.facts div{background:#ffffff08;border-radius:10px;padding:14px;font-size:13px;color:#c3ccd5}.facts b{display:block;font-size:24px;color:#eef1f4;line-height:1.2}
+@media(max-width:760px){.ways :is(th,td):is(:nth-child(3),:nth-child(4),:nth-child(5)){display:none}.ways th,.ways td{padding:10px 5px}.ways .cmp{min-width:0;width:46%}.ways .cmp span{grid-template-columns:52px 1fr 40px;gap:5px}.locks{grid-template-columns:repeat(2,1fr);gap:8px}.facts{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.scale i{transition:none}}
 @media(max-width:760px){.plan{grid-template-columns:1fr;gap:12px}}
 @media(max-width:760px){.hook,.rules{padding:20px 16px}.team{gap:6px}.slot{height:170px}.slot b{font-size:12px;overflow-wrap:anywhere}.slot span{left:6px;right:4px;font-size:10.5px}.slot u{left:5px;top:6px;padding:1px 6px;font-size:11px}
   .result,.cols{grid-template-columns:1fr}.steps{gap:4px}.say{min-height:0}.pics img:nth-child(n+4){display:none}}
@@ -77,6 +96,12 @@ th:first-child,td:first-child{text-align:left}
 <section class="rules" id="rules"></section>
 <section class="rules" id="plans"><h2>Five ways to build a team</h2><p class="sub">Tap a graph to see a real winning team from the ladder with that many champions on the plan. Gold ring = part of the plan.</p><div id="planlist"></div>
 <p class="fine">Each example is one team that won. The percentages count every team, wins and losses. Faded bars are too close to 50% to call. A champion can fit more than one plan.</p></section>
+<section class="rules" id="combos"><h2>How many ways can you build each comp?</h2><p class="sub" id="ch"></p>
+<div class="ways" id="ways"></div><p class="fine" id="wfine"></p>
+<h3>Try it with your own picks</h3><p class="sub">Lock in champions, or choose a comp, to see how many teams are left.</p>
+<div class="count" id="count"></div><div class="countsay" id="countsay" aria-live="polite"></div>
+<div class="scale"><i id="bar"></i></div><div class="ticks"><span>1</span><span>1 thousand</span><span>1 million</span><span>1 billion</span></div>
+<div class="locks" id="locks"></div><div class="ask" id="ask"></div><div class="facts" id="facts"></div><p class="fine" id="cfine"></p></section>
 <h2 class="more">All the evidence</h2>
 <p class="lede" id="lede"></p>
 <div class="key">
@@ -150,6 +175,54 @@ function team(){
 document.getElementById("team").addEventListener("click",e=>{const b=e.target.closest(".slot");if(b){isAp[b.dataset.i]=!isAp[b.dataset.i];team()}});
 document.getElementById("steps").addEventListener("click",e=>{const b=e.target.closest(".step");if(!b)return;const order=[2,4,0,1,3];order.forEach((s,k)=>{isAp[s]=k<+b.dataset.c});team()});
 team();
+// ---------- how many teams are there?
+(()=>{const C=SHOW.combos,R=Object.keys(ROLE),fmt=n=>n.toLocaleString("en-US"),$=id=>document.getElementById(id),lock={};let plan="";
+  const names=[...new Set(R.flatMap(r=>C.roles[r]))],mask=new Map(names.map(n=>[n,R.reduce((m,r,i)=>m|(C.roles[r].includes(n)?1<<i:0),0)]));
+  const planOf=Object.fromEntries(Object.entries(C.plans).map(([k,l])=>[k,new Set(l)]));
+  // Exact count, no champion used twice: add champions one at a time, tracking filled roles and how many are on the plan.
+  function spread(locks,want){
+    const taken=new Set(Object.values(locks)),on=n=>want&&planOf[want].has(n)?1:0;
+    const w=Array.from({length:32},()=>Array(6).fill(0));w[R.reduce((m,r,i)=>m|(locks[r]?1<<i:0),0)][[...taken].reduce((a,n)=>a+on(n),0)]=1;
+    for(const n of names){if(taken.has(n))continue;const m=mask.get(n),d=on(n);
+      for(let s=31;s>=0;s--)for(let i=0;i<5;i++)if(m>>i&1&&!(s>>i&1))for(let k=5-d;k>=0;k--)w[s|1<<i][k+d]+=w[s][k]}   // s only grows, so going down never reuses n
+    return w[31]}        // teams with 0, 1, ... 5 champions on the plan
+  const add=a=>a.reduce((x,y)=>x+y,0),count=(locks,want)=>add(spread(locks,want).slice(want?3:0));
+  window.countTeams=count;
+  const all=count({},""),mil=n=>n>=1e9?(n/1e9).toFixed(1)+" billion":n>=1e6?Math.round(n/1e6)+" million":fmt(n);
+$("ch").textContent=`Out of ${fmt(all)} sensible teams. A comp counts as poke, dive and so on when 3 or more of its 5 champions fit that plan.`;
+  const kinds=Object.keys(C.plans).map(k=>{const t=D.traits.find(t=>t.key==="id_"+k),w=spread({},k),tot=w[3]+w[4]+w[5];
+    return {k,label:t.label.replace("Plan: ",""),size:C.plans[k].length,w,tot,can:tot/all,real:t.rows.filter(r=>r.count>=3).reduce((a,r)=>a+r.teams,0)/D.teams}}).sort((a,b)=>b.tot-a.tot);
+  window.compWays=kinds;
+  const top=Math.max(...kinds.flatMap(x=>[x.can,x.real])),p1=x=>(x*100).toFixed(1)+"%",line=(l,v)=>`<span>${l}<b style="display:block"><i style="display:block;width:${Math.max(1,v/top*100)}%"></i></b>${p1(v)}</span>`;
+  $("ways").innerHTML=`<table><tr><th>Comp</th><th>Ways to build it</th><th>3 of 5</th><th>4 of 5</th><th>All 5</th><th class="cmp">Share of teams</th></tr>${kinds.map(x=>`<tr><td>${x.label}<small>${x.size} champions fit</small></td><td class="tot">${fmt(x.tot)}</td><td>${fmt(x.w[3])}</td><td>${fmt(x.w[4])}</td><td>${fmt(x.w[5])}</td><td class="cmp">${line("Possible",x.can)}${line("Drafted",x.real)}</td></tr>`).join("")}</table>`;
+  $("wfine").textContent=`Possible = its share of all sensible teams. Drafted = its share of ${fmt(D.teams)} real ladder teams, so a longer Drafted bar means players build it more often than chance. Popular champions move that too, so it isn't only a choice of comp. One team can count as two comps. Real drafts almost never repeat: only ${C.repeated} line-ups of five showed up more than once.`;
+  $("locks").innerHTML=R.map(r=>`<div class="lock" data-r="${r}"><div></div><small></small><select data-r="${r}" aria-label="${ROLE[r]} champion"></select></div>`).join("");
+  $("ask").innerHTML=[["","Any plan"],...Object.keys(C.plans).map(k=>[k,"3+ "+D.traits.find(t=>t.key==="id_"+k).label.replace("Plan: ","").toLowerCase()])].map(([k,l])=>`<button data-p="${k}">${l}</button>`).join("")+`<button data-p="next">Lock a popular pick</button><button data-p="reset">Start over</button>`;
+  const yrs=all/10/365,sq=R.map(r=>C.roles[r].length);
+  $("facts").innerHTML=`<div><b>${mil(C.any_five)}</b>ways to pick any 5 of ${C.champions} champions, ignoring roles</div><div><b>${sq.join(" × ")}</b>real choices for top, jungle, mid, bot and support, minus teams that would use a champion twice</div><div><b>${fmt(Math.round(yrs/1000)*1000)} years</b>to try every sensible team once, at 10 games a day</div>`;
+  $("cfine").textContent=`"Sensible" means each champion was picked at least ${C.min_picks} times in that role in these games. The bar is a log scale: each step is 1,000 times bigger.`;
+  let shown=all,raf=0;
+  function roll(to){cancelAnimationFrame(raf);const from=shown,t0=performance.now(),el=$("count");shown=to;if(matchMedia("(prefers-reduced-motion:reduce)").matches||from===to||document.hidden){el.textContent=fmt(to);return}
+    const f=t=>{const x=Math.min(1,Math.max(0,(t-t0)/600)),e=1-(1-x)**3;el.textContent=fmt(x===1?to:Math.round(Math.exp(Math.log(from+1)*(1-e)+Math.log(to+1)*e)-1));if(x<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+  function draw(){
+    const n=count(lock,plan),k=Object.keys(lock).length,base=count(lock,"");
+    for(const box of $("locks").children){const r=box.dataset.r,c=lock[r],used=new Set(Object.values(lock)),sel=box.querySelector("select");box.classList.toggle("on",!!c);
+      box.firstChild.innerHTML=c?(SHOW.icons[c]?`<img src="${SHOW.icons[c]}" alt="">`:"<i>✓</i>"):"<i>?</i>";
+      box.querySelector("small").textContent=c?ROLE[r]:`${ROLE[r]}: ${C.roles[r].filter(x=>!used.has(x)).length} choices`;
+      sel.replaceChildren(new Option("Anyone",""),...C.roles[r].filter(x=>x===c||!used.has(x)).sort().map(x=>new Option(x,x)));sel.value=c||""}
+    for(const b of $("ask").children)if(!["next","reset"].includes(b.dataset.p))b.setAttribute("aria-pressed",b.dataset.p===plan);
+    roll(n);$("bar").style.width=n?Math.min(100,Math.max(1.5,Math.log10(n)/9*100))+"%":"0";
+    let say=k===5?(n?"One team. That's your draft.":"This team doesn't fit that plan."):k?`teams left with ${Object.values(lock).join(", ")} locked in`:"sensible five-champion teams";
+    if(plan&&k<5){const t=D.traits.find(t=>t.key==="id_"+plan),real=t.rows.filter(r=>r.count>=3).reduce((a,r)=>a+r.teams,0)/D.teams;
+      say+=` with 3+ on the ${t.label.replace("Plan: ","").toLowerCase()} plan (${base?(n/base*100).toFixed(1):0}% of ${k?"what's left":"all of them"}`+(k?")":`). On the ladder, ${(real*100).toFixed(1)}% of teams are built that way`)}
+    $("countsay").textContent=say}
+  $("locks").addEventListener("change",e=>{const {r}=e.target.dataset;if(e.target.value)lock[r]=e.target.value;else delete lock[r];draw()});
+  $("ask").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const p=b.dataset.p;
+    if(p==="reset"){for(const r in lock)delete lock[r];plan=""}
+    else if(p==="next"){const r=["BOTTOM","UTILITY","MIDDLE","JUNGLE","TOP"].find(r=>!lock[r]);if(r)lock[r]=C.roles[r].find(x=>!Object.values(lock).includes(x))}
+    else plan=p;draw()});
+  $("count").textContent=fmt(all);draw();
+})();
 // ---------- the five plans, each with a real team at every count
 (()=>{const esc=s=>s.replace(/&/g,"&amp;").replace(/"/g,"&quot;"),box=document.getElementById("planlist"),at={};
   const plans=D.traits.filter(t=>t.key.startsWith("id_")).map(t=>[t.key.slice(3),t]).filter(([k])=>SHOW.examples[k]);
