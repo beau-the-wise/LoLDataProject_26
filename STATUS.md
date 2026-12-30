@@ -242,6 +242,11 @@ original observations.
   get room by how much they show, the 90-100% blind-safe end is stretched, and overlapping faces are nudged apart. Hover gives a
   summary; the list and champion card have faces too. Tiers and scores didn't change. The page is about 7 MB because the icons are inside it.
 
+## Dashboard opener (2026-12-30)
+- My dashboard opens on every game as a dot, by deaths (wins up, losses down), over my most-played champion's art. The
+  headline (72% with under 5 deaths, 35% with 5+) follows the filters and only appears when the two 95% ranges don't
+  overlap. Key takeaways is unchanged apart from champion faces. Shared with other players' dashboards on their next rebuild.
+
 ## Playtest notes (2026-12-29 game, to review)
 - **Playing well in a lost game: `5708048498`** (Smolder bot, loss, 5/5/3, 29 min, grade A). Cataloged only,
   nothing analyzed or changed. Not in `my_games` yet when noted; the end-of-game file is saved in `data/bronze/eog/`.

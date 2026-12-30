@@ -6,7 +6,8 @@ Reads data/silver/players/<label>/my_games.parquet (from my_comps --label) and w
 data/gold/players/<label>/<label>_league_dashboard.html. The data is embedded in the page, so the
 file opens in any browser with no internet connection, Python or Power BI - you can just send it.
 
-The page has filters for account, position, queue and time range, and sections for accounts,
+The page opens on every game as a dot, by deaths (wins up, losses down), with your most-played champion's art behind it.
+It has filters for account, position, queue and time range, and sections for accounts,
 win rate by position, one champion compared across lanes (default: --spotlight), champions,
 team comps and recent games.
 """
@@ -20,7 +21,9 @@ from pathlib import Path
 import pandas as pd
 
 from .my_comps import COMP_ORDER, GOLD, SILVER
+from .pool_art import Art
 
+FACE_GAMES = 5   # champions and lane opponents with this many games get a face; more would make the file heavy to send
 TEMPLATE = Path(__file__).resolve().parent / "dash_template.html"
 COLUMNS = ["game_date", "account", "queue", "champion", "position", "win", "duration_min",
            "my_comp", "enemy_comp", "enemy_damage", "kills", "deaths", "assists",
@@ -49,7 +52,11 @@ def main() -> None:
         df[c] = df[c].astype(str)
     df = df.where(df.notna(), None)
 
+    art = Art()
+    faces = {c for col in ("champion", "lane_opponent") for c, n in df[col].value_counts().items() if n >= FACE_GAMES}
     payload = {
+        "faces": art.icons(sorted(faces)),
+        "splash": art.splash(df["champion"].value_counts().index[0]),
         "title": args.title or f"{args.label} - League stats",
         "spotlight": args.spotlight,
         "comp_order": COMP_ORDER,

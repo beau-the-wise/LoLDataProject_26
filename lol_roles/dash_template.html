@@ -80,6 +80,25 @@
   #tip { position: fixed; pointer-events: none; background: #05080b; border: 1px solid var(--line); border-radius: 6px;
          padding: 7px 10px; font-size: 12.5px; display: none; z-index: 20; max-width: 280px; }
   #tip strong { display: block; font-size: 14px; }
+  /* the opening picture: every game as a dot */
+  .hook { position: relative; overflow: hidden; border-color: #c8aa6e88; padding: 28px 28px 18px; border-radius: 16px;
+          background: radial-gradient(ellipse at 20% 0, #1b2a3d 0, #0d131b 70%); }
+  .hook .art { position: absolute; top: 0; right: 0; width: min(68%, 820px); height: 330px; background: center 18% / cover; opacity: .75;
+          -webkit-mask: linear-gradient(90deg, #0000, #000 55%), linear-gradient(#000 35%, #0000); -webkit-mask-composite: source-in;
+          mask: linear-gradient(90deg, #0000, #000 55%), linear-gradient(#000 35%, #0000); mask-composite: intersect; }
+  .hook > :not(.art) { position: relative; }
+  .hook .kick { color: var(--gold); font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .hook h2 { font-size: clamp(30px, 4.6vw, 54px); line-height: 1.05; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 10px; max-width: 13em;
+          text-shadow: 0 2px 14px #000a; }
+  .hook h2 em { font-style: normal; color: var(--win); }
+  .hook p { font-size: 16px; margin: 0; max-width: 46ch; text-shadow: 0 1px 6px #000; }
+  .hook, .dots { --win: #4fdc84; --loss: #ec6a5e; }
+  .dots { margin-top: 14px; } .dots svg { display: block; width: 100%; }
+  .dots text { fill: var(--text-secondary); font-size: 12px; text-anchor: middle; } .dots .num { fill: var(--text-primary); font-weight: 700; font-size: 14px; }
+  .dots circle { transition: r .1s; } .dots circle:hover { stroke: #fff; stroke-width: 2; }
+  .hook .foot { color: var(--text-secondary); font-size: 12.5px; margin-top: 8px; max-width: none; }
+  .face { width: 26px; height: 26px; border-radius: 50%; vertical-align: middle; margin-right: 9px; }
+  #tip .face { width: 44px; height: 44px; float: left; margin: 2px 10px 2px 0; }
   .takeaways { border-color: var(--gold); }
   .verdict:empty { display: none; }
   footer { color: var(--text-secondary); font-size: 12px; margin-top: 28px; }
@@ -105,6 +124,15 @@
         <option value="30">Last 30 days</option>
       </select></div>
   </div>
+
+  <section class="hook" aria-labelledby="hook-title">
+    <div class="art" id="hook-art"></div>
+    <span class="kick" id="hook-kick"></span>
+    <h2 id="hook-title"></h2>
+    <p id="hook-sub"></p>
+    <div class="dots" id="hook-dots"></div>
+    <p class="foot">Each dot is one game: wins rise, losses fall. Hover or tap one to see it. Losing games also cause deaths, so this is a pattern to watch, not proof.</p>
+  </section>
 
   <div class="tiles" id="tiles"></div>
 
@@ -257,6 +285,67 @@ function attachTip(node, lines) {
   node.addEventListener("pointerleave", () => tip.style.display = "none");
   node.addEventListener("blur", () => tip.style.display = "none");
   node.tabIndex = 0;
+}
+
+// ---------- champion faces ----------
+function face(c) { return PAYLOAD.faces && PAYLOAD.faces[c] ? el("img", { class: "face", src: PAYLOAD.faces[c], alt: "" }) : null; }
+const withFace = c => c ? el("span", {}, face(c), c) : "";
+
+// ---------- the opening picture ----------
+const DEATH_LINE = 5, DEATH_CAP = 12;      // same split as the deaths takeaway; 12 and up share a column
+function renderHook(gs) {
+  const low = stats(gs.filter(g => g.deaths < DEATH_LINE)), high = stats(gs.filter(g => g.deaths >= DEATH_LINE));
+  const p0 = x => Math.round(x * 100) + "%", title = document.getElementById("hook-title"), sub = document.getElementById("hook-sub");
+  const clear = low.n >= 10 && high.n >= 10 && low.lo > high.hi;       // only claim it when the 95% ranges are apart
+  document.getElementById("hook-kick").textContent = clear ? `The ${DEATH_LINE}-death line` : "Every game, by deaths";
+  if (clear) {
+    title.replaceChildren(`When you die fewer than ${DEATH_LINE} times, you win `, el("em", {}, p0(low.wr)));
+    sub.textContent = `At ${DEATH_LINE} or more, it drops to ${p0(high.wr)}. That's from ${low.n} low-death games and ${high.n} others.`;
+  } else {
+    title.textContent = gs.length ? `${stats(gs).w} wins in ${gs.length} games` : "No games for this selection";
+    sub.textContent = gs.length ? "No clear gap between low-death and high-death games in this selection yet." : "";
+  }
+  drawDots(gs, clear);
+}
+let dotsClear = false;
+function drawDots(gs, clear = dotsClear) {
+  dotsClear = clear;
+  const box = document.getElementById("hook-dots"), W = box.clientWidth, NS = "http://www.w3.org/2000/svg";
+  if (!W || !gs.length) { box.replaceChildren(); return; }
+  const cw = W / (DEATH_CAP + 1), side = W < 600 ? 130 : 170, cols = Array.from({ length: DEATH_CAP + 1 }, () => ({ w: [], l: [] }));
+  for (const g of gs) cols[Math.min(g.deaths, DEATH_CAP)][g.win ? "w" : "l"].push(g);
+  const most = Math.max(...cols.flatMap(c => [c.w.length, c.l.length]));
+  let pitch = 16, per;
+  do { pitch -= .5; per = Math.max(1, Math.floor(cw * .86 / pitch)); } while (pitch > 3 && Math.ceil(most / per) * pitch > side);
+  const up = Math.max(...cols.map(c => Math.ceil(c.w.length / per))) * pitch, down = Math.max(...cols.map(c => Math.ceil(c.l.length / per))) * pitch;
+  const mid = up + 40, H = mid + down + 46, node = (tag, attrs, text) => {
+    const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+  const svg = node("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Games by number of deaths: wins above the line, losses below" });
+  const x = DEATH_LINE * cw;
+  if (clear) svg.append(node("rect", { x: 0, y: 0, width: x, height: H, rx: 10, fill: "var(--win)", "fill-opacity": .06 }),
+             node("line", { x1: x, x2: x, y1: 0, y2: H, stroke: "var(--gold)", "stroke-width": 1.5, "stroke-dasharray": "5 5" }));
+  cols.forEach((c, i) => {
+    const cx = (i + .5) * cw, n = c.w.length + c.l.length;
+    svg.append(node("text", { x: cx, y: mid + 5, class: "num" }, i === DEATH_CAP ? i + "+" : i));
+    [["w", -1, "var(--win)"], ["l", 1, "var(--loss)"]].forEach(([k, dir, fill]) => c[k].sort((a, b) => b.t - a.t).forEach((g, j) => {
+      const row = Math.floor(j / per), inRow = Math.min(per, c[k].length - row * per);
+      const dot = node("circle", { cx: cx + (j % per - (inRow - 1) / 2) * pitch, cy: mid + dir * (18 + (row + .5) * pitch), r: pitch * .41, fill });
+      dot.game = g; svg.append(dot);
+    }));
+    if (n >= 5 && cw > 34) svg.append(node("text", { x: cx, y: mid - 18 - Math.ceil(c.w.length / per) * pitch - 7 }, Math.round(c.w.length / n * 100) + "%"));
+  });
+  svg.append(node("text", { x: W / 2, y: H - 4 }, "Deaths in the game" + (cw > 34 ? " (percentages = win rate)" : "")));
+  const show = ev => {
+    const g = ev.target.game;
+    if (!g) { tip.style.display = "none"; return; }
+    tip.replaceChildren(...[face(g.champion), el("strong", {}, `${g.champion} · ${g.win ? "Win" : "Loss"}`), el("div", {}, `${g.kills} / ${g.deaths} / ${g.assists}` + (g.lane_opponent ? ` vs ${g.lane_opponent}` : "")),
+      el("div", {}, `${POS_LABEL[g.position]} · ${g.game_date}`)].filter(Boolean));
+    tip.style.display = "block"; tip.style.left = Math.max(8, Math.min(ev.clientX + 14, innerWidth - 290)) + "px";
+    tip.style.top = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8) + "px";
+  };
+  svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show);
+  svg.addEventListener("pointerleave", () => tip.style.display = "none");
+  box.replaceChildren(svg);
 }
 
 // ---------- interval bar chart ----------
@@ -463,7 +552,7 @@ function renderChamps(gs) {
     const s = el("span", {}, pct(r.wr)); const t = verdictTag(r); return t ? el("span", {}, s, t) : s;
   };
   document.getElementById("champs").replaceChildren(rows.length ? table([
-    { key: "champion", label: "Champion" }, { key: "n", label: "Games", num: true },
+    { key: "champion", label: "Champion", fmt: r => withFace(r.champion) }, { key: "n", label: "Games", num: true },
     { key: "wr", label: "Win rate", num: true, fmt: wrCell },
     { key: "lo", label: "95% range", num: true, fmt: r => `${pct(r.lo)} – ${pct(r.hi)}` },
     { key: "kda", label: "KDA", num: true, fmt: r => f2(r.kda) },
@@ -496,7 +585,7 @@ function renderRecent(gs) {
   const rows = [...gs].sort((a, b) => b.t - a.t).slice(0, 25);
   document.getElementById("recent").replaceChildren(rows.length ? table([
     { key: "game_date", label: "Date" }, { key: "account", label: "Account" },
-    { key: "champion", label: "Champion" }, { key: "position", label: "Lane", fmt: r => POS_LABEL[r.position] },
+    { key: "champion", label: "Champion", fmt: r => withFace(r.champion) }, { key: "position", label: "Lane", fmt: r => POS_LABEL[r.position] },
     { key: "win", label: "Result", fmt: r => r.win ? "Win" : "Loss", cls: r => r.win ? "cell-up" : "cell-down" },
     { key: "kda", label: "K / D / A", num: true, fmt: r => `${r.kills} / ${r.deaths} / ${r.assists}` },
     { key: "lane_opponent", label: "Vs", cls: () => "muted" },
@@ -538,7 +627,7 @@ function renderTakeaways(gs) {
   let opp = [...groupBy(gs.filter(g => g.lane_opponent), "lane_opponent")].map(([c, l]) => ({ c, ...stats(l) }));
   if (opp.filter(o => o.n >= minG).length < 6) minG = 5;
   opp = opp.filter(o => o.n >= minG);
-  const cols = [{ key: "c", label: "Opponent" }, { key: "n", label: "Games", num: true },
+  const cols = [{ key: "c", label: "Opponent", fmt: r => withFace(r.c) }, { key: "n", label: "Games", num: true },
                 { key: "wr", label: "Win rate", num: true, fmt: r => pct(r.wr) },
                 { key: "kda", label: "KDA", num: true, fmt: r => f2(r.kda) }];
   const best = [...opp].sort((a, b) => b.wr - a.wr || b.n - a.n).slice(0, 5);
@@ -560,7 +649,7 @@ function renderTakeaways(gs) {
 
 function render() {
   const gs = filtered();
-  renderTiles(gs); renderTakeaways(gs); renderAccounts(); renderPositions(gs);
+  renderHook(gs); renderTiles(gs); renderTakeaways(gs); renderAccounts(); renderPositions(gs);
   fillSpotChamps(); renderSpotlight(); renderChamps(gs); renderComps(gs); renderRecent(gs);
 }
 
@@ -581,7 +670,10 @@ document.getElementById("f-time").onchange = e => { state.time = e.target.value;
 document.getElementById("champ-min").oninput = () => renderChamps(filtered());
 spotChamp.onchange = () => { fillSpotLanes(); renderSpotlight(); };
 spotA.onchange = spotB.onchange = () => renderSpotlight();
+if (PAYLOAD.splash) document.getElementById("hook-art").style.backgroundImage = `url(${PAYLOAD.splash})`;
 render();
+let hookWidth = 0;      // League Lab loads pages in hidden tabs, so draw again once there is a width
+new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (w && w !== hookWidth) { hookWidth = w; drawDots(filtered()); } }).observe(document.getElementById("hook-dots"));
 </script>
 </body>
 </html>
