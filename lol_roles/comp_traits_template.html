@@ -54,7 +54,14 @@ th:first-child,td:first-child{text-align:left}
 .rules h2,.more{font-size:24px;margin:0 0 12px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px}.cols h3{margin:0 0 8px;font-size:15px}
 .rule{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:12px;align-items:center;background:#ffffff08;border-radius:10px;padding:10px 14px;margin-bottom:8px}
 .rule strong{font-size:24px;line-height:1}.rule small{display:block;color:#9aa6b2;font-size:12.5px}.pics{display:flex}.pics img{width:32px;height:32px;border-radius:50%;margin-left:-8px;border:2px solid #0d131b}
+.plan{display:grid;grid-template-columns:minmax(170px,.8fr) minmax(0,1.5fr) minmax(0,1.3fr);gap:22px;align-items:center;padding:16px 0;border-top:1px solid #ffffff1a}
+.plan h3{font-size:20px;margin:0}.plan h3+p,.rules>p.sub{color:#c3ccd5;font-size:14px;margin:2px 0 0}.rules>p.sub{margin-bottom:16px}.plan .res{font-size:13px;margin-top:8px;color:#c3ccd5}.plan .res b{font-size:20px;color:#eef1f4;margin-right:4px}
+.crew{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center;font-size:12px;color:#c3ccd5}.crew div{overflow-wrap:anywhere;line-height:1.25}
+.crew img,.crew i{display:block;width:100%;max-width:72px;aspect-ratio:1;margin:0 auto 6px;border-radius:50%;border:3px solid #3a4653;background:#18202a;filter:grayscale(.75) brightness(.7)}
+.crew .in{color:#fff;font-weight:600}.crew .in img,.crew .in i{border-color:#c8aa6e;filter:none;box-shadow:0 0 14px -2px #c8aa6e}
+.plan .steps{grid-template-columns:repeat(4,1fr)}.plan .step{height:104px}.like{display:flex;margin:6px 0 0 8px}.like img{width:28px;height:28px;border-radius:50%;margin-left:-8px;border:2px solid var(--card)}
 .more{margin:26px 0 4px}
+@media(max-width:760px){.plan{grid-template-columns:1fr;gap:12px}}
 @media(max-width:760px){.hook,.rules{padding:20px 16px}.team{gap:6px}.slot{height:170px}.slot b{font-size:12px;overflow-wrap:anywhere}.slot span{left:6px;right:4px;font-size:10.5px}.slot u{left:5px;top:6px;padding:1px 6px;font-size:11px}
   .result,.cols{grid-template-columns:1fr}.steps{gap:4px}.say{min-height:0}.pics img:nth-child(n+4){display:none}}
 @media(prefers-reduced-motion:reduce){.slot,.slot i{transition:none}}
@@ -68,6 +75,8 @@ th:first-child,td:first-child{text-align:left}
 <div class="result" aria-live="polite"><div><div class="big" id="big"></div><div class="say" id="say"></div></div><div class="steps" id="steps"></div></div>
 <p class="fine">The number is the ladder win rate of every team with that many mostly-AP champions, not a prediction for these five. It's a pattern, not proof.</p></section>
 <section class="rules" id="rules"></section>
+<section class="rules" id="plans"><h2>Five ways to build a team</h2><p class="sub">Tap a graph to see a real winning team from the ladder with that many champions on the plan. Gold ring = part of the plan.</p><div id="planlist"></div>
+<p class="fine">Each example is one team that won. The percentages count every team, wins and losses. Faded bars are too close to 50% to call. A champion can fit more than one plan.</p></section>
 <h2 class="more">All the evidence</h2>
 <p class="lede" id="lede"></p>
 <div class="key">
@@ -115,7 +124,7 @@ function panel(t){
        `<rect x="${cx-18}" y="${mt}" width="36" height="${H-mt-mb}" fill="transparent" data-tip="${encodeURIComponent(JSON.stringify([t.label,r]))}"/>`;
   }
   const champs=t.champions.length?`<details><summary>Champions counted (${t.champions.length})</summary>${t.champions.join(", ")}</details>`:"";
-  return `<div class="panel"><h2>${t.label}</h2><p class="ex">${t.explain}</p>
+  return `<div class="panel"><h2>${t.label}</h2><p class="ex">${t.explain}</p><div class="like">${(SHOW.faces[t.key]||[]).filter(n=>SHOW.icons[n]).map(n=>`<img src="${SHOW.icons[n]}" alt="" title="${n.replace(/"/g,"")}">`).join("")}</div>
   <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${t.label}: team win rate by count">${g}</svg>
   <p class="verdict">${verdict(t)}</p>${champs}</div>`;
 }
@@ -141,6 +150,20 @@ function team(){
 document.getElementById("team").addEventListener("click",e=>{const b=e.target.closest(".slot");if(b){isAp[b.dataset.i]=!isAp[b.dataset.i];team()}});
 document.getElementById("steps").addEventListener("click",e=>{const b=e.target.closest(".step");if(!b)return;const order=[2,4,0,1,3];order.forEach((s,k)=>{isAp[s]=k<+b.dataset.c});team()});
 team();
+// ---------- the five plans, each with a real team at every count
+(()=>{const esc=s=>s.replace(/&/g,"&amp;").replace(/"/g,"&quot;"),box=document.getElementById("planlist"),at={};
+  const plans=D.traits.filter(t=>t.key.startsWith("id_")).map(t=>[t.key.slice(3),t]).filter(([k])=>SHOW.examples[k]);
+  const get=(t,c)=>t.rows.find(r=>r.count===c);
+  const html=([k,t])=>{const c=at[k],r=get(t,c),ok=r&&r.teams>=MIN,team=SHOW.examples[k][c]||[];
+    const bars=[1,2,3,4].map(n=>{const q=get(t,n),good=q&&q.teams>=MIN,up=good&&q.wr>=.5,h=good?Math.max(2,Math.min(Math.abs(q.wr-.5)*600,up?20:34)):0;
+      return `<button class="step" data-k="${k}" data-c="${n}" aria-pressed="${n===c}" ${SHOW.examples[k][n]?"":"disabled"} aria-label="${n} on the plan"><em>${good?Math.round(q.wr*100)+"%":"?"}</em>${good?`<s style="height:${h}px;top:${up?44-h:44}px;background:var(--${up?"win":"loss"});opacity:${sure(q)?1:.45}"></s>`:""}<small>${n} of 5</small></button>`}).join("");
+    return `<div><h3>${t.label.replace("Plan: ","")}</h3><p>${t.explain}</p><div class="res">${ok?`<b>${pc(r.wr)}</b> with ${c} on the plan (${r.teams.toLocaleString()} teams)${sure(r)?"":", too close to call"}`:`Only ${r?r.teams:0} teams had ${c}, too few for a fair number`}</div></div>
+      <div class="crew">${team.map(([n,on])=>`<div class="${on?"in":""}">${SHOW.icons[n]?`<img src="${SHOW.icons[n]}" alt="">`:"<i></i>"}${esc(n)}</div>`).join("")}</div><div class="steps">${bars}</div>`};
+  box.innerHTML=plans.map(([k])=>`<div class="plan" id="p_${k}"></div>`).join("");
+  const draw=p=>{document.getElementById("p_"+p[0]).innerHTML=html(p)};
+  for(const p of plans){const r=get(p[1],3);at[p[0]]=SHOW.examples[p[0]][3]&&r&&r.teams>=MIN?3:2;draw(p)}
+  box.addEventListener("click",e=>{const b=e.target.closest(".step");if(!b)return;const {k,c}=b.dataset;at[k]=+c;draw(plans.find(p=>p[0]===k));box.querySelector(`[data-k="${k}"][data-c="${c}"]`).focus()});
+})();
 // ---------- the clear results, as draft rules (one per trait and side)
 (()=>{const seen=new Set(),lose=[],win=[];
   for(const t of D.traits){const key=JSON.stringify(t.rows);if(seen.has(key))continue;seen.add(key);const s=t.rows.filter(sure);

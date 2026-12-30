@@ -101,6 +101,25 @@ def load_picks(n_patches: int) -> tuple[pd.DataFrame, list[str]]:
     return p[p["patch"].isin(patches)].copy(), patches
 
 
+def example_teams(p: pd.DataFrame) -> dict:
+    """plan -> count -> a real winning ladder team with that many of the plan's champions, in role order.
+    Well-known champions first, and ones already shown count against a team, so the examples vary."""
+    t = p[p["win"].astype(bool)].assign(o=lambda d: d["position"].map({r: i for i, r in enumerate(ROLES)})).sort_values("o")
+    teams = sorted({tuple(g) for g in t.groupby(["match_id", "team_id"])["name"].agg(list) if len(g) == 5})
+    fame, used, out = np.log(p["name"].value_counts()), {}, {}
+    base = np.array([sum(fame[n] for n in team) for team in teams])
+    for k, (_, _, members) in IDENTITIES.items():
+        count = np.array([sum(n in members for n in team) for team in teams])
+        out[k] = {}
+        for c in (3, 4, 2, 1):
+            at = np.flatnonzero(count == c)
+            if len(at):
+                best = teams[max(at, key=lambda i: base[i] - 1.5 * sum(used.get(n, 0) for n in teams[i]))]
+                used.update({n: used.get(n, 0) + 1 for n in best})
+                out[k][c] = [[n, n in members] for n in best]
+    return out
+
+
 def showcase(p: pd.DataFrame) -> dict:
     """Champions the page shows: the most-picked AD and AP one in each role, and the most-picked few of each trait."""
     info, used, slots = champ_info(), set(), []
@@ -113,8 +132,9 @@ def showcase(p: pd.DataFrame) -> dict:
         slots.append(slot)
     order = p["name"].value_counts().index
     faces = {k: [n for n in order if test(n, info.get(n, {}))][:5] for k, (_, _, test) in TRAITS.items()}
-    art = Art()
-    return {"slots": slots, "faces": faces, "icons": art.icons(sorted({n for f in faces.values() for n in f})),
+    art, examples = Art(), example_teams(p)
+    shown = {n for f in faces.values() for n in f} | {n for e in examples.values() for team in e.values() for n, _ in team}
+    return {"slots": slots, "faces": faces, "examples": examples, "icons": art.icons(sorted(shown)),
             "portraits": {n: art.splash(n, "loading") for n in sorted(used)}}
 
 
