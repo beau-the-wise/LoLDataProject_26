@@ -250,8 +250,9 @@ original observations.
 ## Team comps opener (2026-12-30)
 - The page opens on a playable draft: click a champion to swap AD for AP and see the ladder win rate for that many AP champions
   (0 AP: 43.2%). Then "Draft rules that hold up", only results clear of 50%, then the 15 charts as before.
-- `comp_traits --page-only` redraws the page without touching `comp_traits.json`, which live champ select scores from. The saved
-  numbers are from 2026-12-20 (patches 26.21-26.23); a full run adds 26.24 and moves live scoring's plan points a little.
+- `comp_traits --page-only` redraws the page without touching `comp_traits.json`, which live champ select scores from. Refreshed 2026-12-30
+  to patches 26.22-26.24 (17,281 games, 1,272 of them on 26.24). Replayed on 12,720 picks from 26.24, live scoring's plan
+  points moved 0.12 on average, under 0.5 for 96% of picks, 1.35 at most.
 
 ## Playtest notes (2026-12-29 game, to review)
 - **Playing well in a lost game: `5708048498`** (Smolder bot, loss, 5/5/3, 29 min, grade A). Cataloged only,
