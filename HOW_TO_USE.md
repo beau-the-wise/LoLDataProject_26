@@ -6,6 +6,7 @@ for each, and starts live champ select for you. No terminal needed. Along the to
 - **Run ladder crawl:** shows how overdue it is and about how long it takes, then counts down while it runs.
 - **Riot key:** green when it works. Paste a new one when it expires (development keys last 24 hours).
 - **Open Power BI report:** opens `LoL_dash_v1.pbix` in Power BI Desktop. Click **Refresh** there for your newest games.
+- **Overlay: on / off:** the panel beside the League client ([sheet 1a](#1a-champ-select-overlay)).
 - **Add desktop icon:** puts League Lab on your desktop.
 
 Close the window when you're done: it shuts down about 10 minutes later. The commands below still work too.
@@ -125,6 +126,40 @@ points (3 until 2026-12-28), so your recent record and the matchup weigh relativ
 the data couldn't pick a fading speed. To change them, edit the settings above, then rebuild the map and restart `live_lobby`.
 
 Bans: champions in your role (not in your pool) scored by their expected threat (`0.5 × pick_rate × (strength + pool_hurt + tier)`). Enemy roles: each enemy champion gets the role it is most often played in.
+
+### 1a. Champ select overlay
+
+**What it's for:** the live page's key numbers in a slim panel beside the League client, so you don't have to switch windows.
+League Lab starts it. It shows up by itself in a role-queue lobby and in champ select, and hides when the game starts, the
+client is minimised or another window is in front.
+
+- **In the lobby:** the chance of each role for your queue, your best three queues, and your pool in starting order.
+- **While drafting:** the draft's win chance, both teams' types, your options with the odds next to each, and what matters.
+- **After you lock:** your pick, the finished read of both teams, and how to play it.
+
+Drag the top bar, or hold Shift or Ctrl and drag anywhere on the panel, to move it (it remembers), **–** folds it, and **All champions / Pool only** switches the list. Gold names
+are in your pool. Options keep the live page's order, which also counts your record and comfort, so the top one isn't
+always the one with the highest win chance.
+
+**What the percentages mean:** the chance an average ladder team wins with that draft. The small number is the change from a
+usual pick in your role. Unknown picks count as what the role usually plays. Your own record isn't in it. Checked on
+games it hadn't seen, favourites given 53% won 53%, but drafts decide little: 90% land between 44% and 56%.
+
+**Team types** are the dashboard's comp classes, from 3 known champions on. Gold dots are measured on the ladder; grey dots
+are rules of thumb, and the wording is yours to edit (`PLAYBOOK` in `lol_roles/draft_read.py`).
+
+**Without League Lab, or to see it without a game** (two terminals):
+```powershell
+python -m lol_roles.live_lobby --demo --port 8834
+```
+```powershell
+python -m lol_roles.overlay --demo --port 8834
+```
+
+**Update the odds** (the weekly crawl and `patch_update` do this for you; about 30 seconds):
+```powershell
+python -m lol_roles.win_odds
+```
 
 ### 1b. Draft win-rate tracker
 

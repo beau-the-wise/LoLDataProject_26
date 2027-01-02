@@ -1,6 +1,6 @@
 # Status
 
-*Last updated: 2026-12-30. Update this file at the end of every work session.*
+*Last updated: 2027-01-01. Update this file at the end of every work session.*
 
 ## What this is
 **League role lab**: League of Legends analytics on Riot's official API, a Python pipeline
@@ -91,7 +91,7 @@ After 27.1: enter SkillCapped's 27.1 tiers, crawl within the first few days, and
    Mid no scaling carry or lane bully, Bot no mage.
 4. **Dodge advisor** (agreed 2026-12-21; the missing lobby decision). In champ select: is this draft bad enough
    that the dodge penalty beats playing it? Pieces, in order:
-   - *Score → win chance.* Calibrate the pick score into a probability (ladder backtest first, then my logged
+   - *Score → win chance.* **Done 2027-01-01** (`win_odds.py`). Was: calibrate the pick score into a probability (ladder backtest first, then my logged
      drafts), so "EV" is literal. Needs the whole draft (both teams' picks, my pick), not just my pick's rank.
    - *LP context.* The same dodge costs differently at 0 LP and at 60 LP: demotion risk, the LP cushion, games to
      recover. Riot's current dodge penalties (LP and queue lockout, first vs repeat dodge in a day) go in a
@@ -241,6 +241,16 @@ original observations.
   of my games starts from the "some" drop (-3.4): Support 44.9% -> 47.5%, Top 44.3% -> 47.3%. Mid (4-4) and
   Jungle (8-14) stay low on little data. The crawl can't measure how much players differ off-role (20 games each
   at most), so K = 50 stays a judgment call. The footnote now shows the formula.
+
+## Champ select overlay and draft win chance (2027-01-01)
+- `overlay.py`: an always-on-top panel beside the client (role odds and best queues in the lobby; win chance, team types, options
+  with odds and tips in champ select). Tested with the demo, a stand-in client window and a replay of my logged drafts. **Not
+  yet tested on a real client**: first real draft is the test.
+- `win_odds.py`: the "score to win chance" step of the dodge advisor (roadmap 4). Logistic fit on champion strength, lane and
+  team mix, each game described by the 4 patches before it; 23,251 games, 26.20-26.24. Beats a coin flip by 1.7 +-0.9 per
+  1,000 games. Said 52.9% / won 52.7%, said 54.9% / won 54.0%, said 58.4% / won 56.9%. Team plans added nothing, so they're out.
+  Shown next to the ranking, not used in it. `draft_log.jsonl` now keeps `draft_odds`, so my own drafts can check it later.
+- `draft_read.py`: team types (my_comps' classes from 3 champions on) and tips. Playstyle tips are judgement calls, not measured.
 
 ## Pool review redesign (2026-12-30)
 - Champion art, a top-pick banner, a champion constellation (portraits grouped by Ranked ready / Keep playing / Close /

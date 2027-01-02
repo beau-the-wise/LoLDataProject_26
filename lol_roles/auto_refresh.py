@@ -114,6 +114,7 @@ def run(a, out: Path, prev: dict) -> None:
         busy = "a League game was running" if in_game() else None
         step("ladder crawl", "collect", needs_key=True, skip=busy)
         step("draft table", "draft_data", skip=busy)
+        step("draft win odds", "win_odds", skip=busy)
         step("role tables", "build_tables", skip=busy)
         step("role model refit", "mixture", "--min-games", "5", "--boot", "200", "--jobs", "4", skip=busy)
         step("Power BI ladder tables", "export_pbi", skip=busy)

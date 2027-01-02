@@ -115,6 +115,7 @@ def main() -> None:
     if not a.no_collect:
         run("collect")
         run("draft_data")
+        run("win_odds")
     if a.riot_id:
         run("my_history", "--label", a.label, "--riot-id", *a.riot_id)
         run("my_comps", "--label", a.label)

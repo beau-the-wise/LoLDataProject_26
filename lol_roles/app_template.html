@@ -23,7 +23,7 @@ dialog h2{margin:0 0 8px;font-size:17px}dialog input{width:100%;margin:10px 0}di
 </style></head><body>
 <header><div class="row"><h1>League Lab</h1><span id="when" class="muted"></span>
 <button id="daily">Update my games</button><button id="weekly">Run ladder crawl</button>
-<button id="key"><i class="dot" id="keydot"></i><span id="keytext">Riot key</span></button><button id="pbi" hidden>Open Power BI report</button><button id="icon">Add desktop icon</button></div>
+<button id="key"><i class="dot" id="keydot"></i><span id="keytext">Riot key</span></button><button id="pbi" hidden>Open Power BI report</button><button id="overlay" title="The panel beside the League client in the lobby and champ select">Overlay</button><button id="icon">Add desktop icon</button></div>
 <nav role="tablist" id="tabs"></nav><div id="note" role="status" hidden><span></span><button id="stop">Stop</button><button id="dismiss">OK</button></div></header>
 <main id="main"><div class="empty" id="empty" hidden></div></main>
 <dialog id="keybox"><form method="dialog" id="keyform"><h2>Riot key</h2><p class="muted">Development keys last 24 hours. Get a new one at
@@ -56,7 +56,7 @@ function draw(){
   }
   const off=tab==="live"&&!S.live;$("empty").hidden=!off;
   if(off&&!$("empty").childElementCount){$("empty").innerHTML="<h2>Live draft is starting</h2><p class='muted'>This takes a few seconds. If it doesn't appear, start it again. Details are in data\\logs\\live_lobby.log.</p>";const b=document.createElement("button");b.textContent="Start it again";b.onclick=()=>post("/api/live");$("empty").append(b)}
-  $("pbi").hidden=!S.power_bi;
+  $("pbi").hidden=!S.power_bi;$("overlay").textContent="Overlay: "+(S.overlay?"on":"off");
   const J=S.job,busy=!!J||S.busy_elsewhere;$("daily").disabled=$("weekly").disabled=busy;
   if(hadJob&&!J&&S.last_job)message=NAMES[S.last_job.mode]+" "+S.last_job.text+".";hadJob=!!J;
   const text=J?`${NAMES[J.mode]} running, ${J.minutes} min: ${J.step}${J.line?" ("+J.line+")":""}${J.left?`. About ${mins(J.left)} left`:""}`:message||(S.busy_elsewhere?"A scheduled update is running.":"");
@@ -70,7 +70,8 @@ async function run(mode){message="";const e=await post("/api/run",{mode});if(e)m
 $("daily").onclick=()=>run("daily");$("weekly").onclick=()=>{const l=S.last_weekly;$("crawleta").innerHTML=`<b>About ${mins(S.crawl_minutes)}</b> ${S.crawl_timed?"(from your last crawls)":"(a first guess: it learns from each crawl)"}. ${l?"Last crawl: "+new Date(l).toLocaleDateString([],{month:"long",day:"numeric"})+", "+crawlText():"You haven't run one yet"}.`;$("crawlbox").showModal()};$("crawlno").onclick=()=>$("crawlbox").close();$("crawlyes").onclick=()=>{$("crawlbox").close();run("weekly")};
 $("stop").onclick=async()=>{await post("/api/stop");tick()};$("dismiss").onclick=()=>{message="";draw()};
 $("key").onclick=()=>{$("keyin").value="";$("keyerr").textContent="";$("keybox").showModal()};$("keycancel").onclick=()=>$("keybox").close();
-$("keyform").onsubmit=async e=>{e.preventDefault();$("keysave").disabled=true;$("keyerr").textContent="";const x=await post("/api/key",{key:$("keyin").value});$("keysave").disabled=false;$("keyerr").textContent=x;if(!x){$("keyin").value="";$("keybox").close();message="Riot key saved.";tick()}};
+$("keyform").onsubmit=async e=>{e.preventDefault();$("keysave").disabled=true;$("keyerr").textContent="Testing with Riot. A new key can take up to 20 seconds.";const x=await post("/api/key",{key:$("keyin").value});$("keysave").disabled=false;$("keyerr").textContent=x;if(!x){$("keyin").value="";$("keybox").close();message="Riot key saved.";tick()}};
+$("overlay").onclick=async()=>{message=await post("/api/overlay");tick()};
 $("pbi").onclick=async()=>{const e=await post("/api/powerbi");message=e||"Opening Power BI. Click Refresh there to load your newest games.";draw()};
 $("icon").onclick=async()=>{const e=await post("/api/shortcut");message=e||"League Lab is on your desktop.";draw()};
 tick();setInterval(tick,3000);

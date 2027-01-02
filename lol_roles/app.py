@@ -3,7 +3,7 @@
     python -m lol_roles.app              # what the .cmd runs
     python -m lol_roles.app --no-window  # server only, then open http://127.0.0.1:8830 yourself
 
-Tabs: live champ select (started for you), pool review, champion map and the other pages, reloaded when they are rebuilt.
+Tabs: live champ select (started for you, with its overlay beside the League client), pool review, champion map and the other pages, reloaded when they are rebuilt.
 Buttons: update your games (auto_refresh daily), run the ladder crawl (auto_refresh weekly), save a new Riot key.
 
 It runs on this computer only (127.0.0.1). Close the window and it shuts down about 10 minutes later, once any
@@ -36,12 +36,14 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 GOLD, LOGS, ENV = ROOT / "data" / "gold", ROOT / "data" / "logs", ROOT / ".env"
 PORT, LIVE_PORT = 8830, 8833
+OVERLAY_OFF = ROOT / "data" / "overlay.off"   # exists = overlay hidden (overlay.py checks it)
 PBIX = ROOT / "LoL_dash_v1.pbix"
 IDLE_EXIT = 600                      # seconds without the window asking for news before the app shuts down
 APP_ID = "league-lab"
 # First-run guess for a crawl, in minutes: 150 players at up to 21 requests each on a 100-requests-per-2-minutes key,
 # then the rebuild. Finished crawls replace it (data/logs/crawl_times.json).
 CRAWL_GUESS, REBUILD_GUESS, CRAWL_TIERS = 63, 15, 5
+KEY_TRIES, KEY_WAIT = 6, 4           # a brand-new key can be refused at first: test it for about 20 seconds
 HIDE = getattr(subprocess, "CREATE_NO_WINDOW", 0)   # Windows: no console windows popping up
 
 
@@ -81,6 +83,7 @@ class Lab:
     def __init__(self, label: str):
         self.label = label
         self.live: subprocess.Popen | None = None
+        self.overlay: subprocess.Popen | None = None
         self.job: dict | None = None        # {mode, proc, started}
         self.last_job: dict | None = None
         self.key = {"status": "checking", "at": 0.0}
@@ -94,6 +97,25 @@ class Lab:
         with (LOGS / "live_lobby.log").open("w", encoding="utf-8") as log:
             self.live = subprocess.Popen([python_exe(), "-u", "-m", "lol_roles.live_lobby", "--label", self.label], cwd=ROOT,
                                          stdout=log, stderr=subprocess.STDOUT, creationflags=HIDE)
+
+    def start_overlay(self) -> None:
+        """The panel beside the League client. It stays hidden until there is a lobby or a draft to show."""
+        if os.name != "nt" or (self.overlay and self.overlay.poll() is None):
+            return
+        with (LOGS / "overlay.log").open("w", encoding="utf-8") as log:
+            self.overlay = subprocess.Popen([python_exe(), "-u", "-m", "lol_roles.overlay", "--port", str(LIVE_PORT)], cwd=ROOT,
+                                            stdout=log, stderr=subprocess.STDOUT, creationflags=HIDE)
+
+    def toggle_overlay(self) -> str:
+        try:
+            if OVERLAY_OFF.exists():
+                OVERLAY_OFF.unlink()
+                self.start_overlay()
+            else:
+                OVERLAY_OFF.touch()
+        except OSError:
+            return "Couldn't change the overlay setting."
+        return ""
 
     # --- Riot key ----------------------------------------------------------
     @staticmethod
@@ -114,9 +136,15 @@ class Lab:
         key = key.strip()
         if not re.fullmatch(KEY_PATTERN, key):
             return "That doesn't look like a Riot key. It should start with RGAPI-."
-        status = self.try_key(key)
+        for i in range(KEY_TRIES):
+            status = self.try_key(key)
+            if status != "expired":
+                break
+            if i < KEY_TRIES - 1:
+                time.sleep(KEY_WAIT)
         if status != "ok":
-            return "Riot rejected that key." if status == "expired" else "Couldn't reach Riot to test it. Try again."
+            return ("Riot is still refusing that key. If you just made it, wait a minute and try again; otherwise make a "
+                    "new one.") if status == "expired" else "Couldn't reach Riot to test it. Try again."
         lines = ENV.read_text(encoding="utf-8-sig").splitlines() if ENV.exists() else []
         lines = [x for x in lines if not re.match(r"\s*RIOT_API_KEY\s*=", x)] + [f"RIOT_API_KEY={key}"]
         tmp = ENV.with_name(".env.tmp")
@@ -247,7 +275,7 @@ class Lab:
                 "busy_elsewhere": not job and self.other_refresh(),
                 "last_daily": r.get("last_daily"), "last_weekly": r.get("last_weekly"),
                 "crawl_every": crawl_every(), "crawl_minutes": round(self.expected()[0]), "crawl_timed": bool(self.crawl_times()),
-                "power_bi": PBIX.exists()}
+                "power_bi": PBIX.exists(), "overlay": not OVERLAY_OFF.exists()}
 
 
 def add_shortcut() -> str:
@@ -343,6 +371,8 @@ def make_handler(lab: Lab):
                 err = lab.save_key(str(req.get("key", "")))
             elif self.path == "/api/live":
                 lab.start_live()
+            elif self.path == "/api/overlay":
+                err = lab.toggle_overlay()
             elif self.path == "/api/powerbi":
                 err = open_power_bi()
             elif self.path == "/api/shortcut":
@@ -396,6 +426,7 @@ def main() -> None:
     lab = Lab(a.label)
     srv = Server(("127.0.0.1", PORT), make_handler(lab))
     lab.start_live()
+    lab.start_overlay()
     threading.Thread(target=lab.check_key, daemon=True).start()
     threading.Thread(target=watch, args=(lab, srv), daemon=True).start()
     if not a.no_window:
@@ -405,8 +436,9 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
-        if lab.live and lab.live.poll() is None:
-            lab.live.terminate()
+        for proc in (lab.live, lab.overlay):
+            if proc and proc.poll() is None:
+                proc.terminate()
 
 
 def start() -> None:

@@ -167,7 +167,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const RN={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support","?":"?"};
 const app=document.getElementById("app");
 const tierTag=x=>`<span class="tier ${x.sc?"sc":""}">${esc(x.tier)}</span>`;
-function big(x){return `<div class="big ${esc(x.dmg)}"><div class="h"><span class="nm">${esc(x.champion)}</span>${tierTag(x)}${x.pool?'<span class="pool">pool</span>':""}<span class="num" style="color:var(--mute);font-size:13px">${(x.wr*100).toFixed(1)}% · ${esc(x.dmg)}${x.tank?" · tank":""}${x.me[0]?` · you ${x.me[1]}-${x.me[0]-x.me[1]}`:""}</span></div><div class="why">${x.why.map(esc).join(" · ")}</div></div>`}
+function big(x){return `<div class="big ${esc(x.dmg)}"><div class="h"><span class="nm">${esc(x.champion)}</span>${tierTag(x)}${x.pool?'<span class="pool">pool</span>':""}<span class="num" style="color:var(--mute);font-size:13px">${(x.wr*100).toFixed(1)}% · ${esc(x.dmg)}${x.tank?" · tank":""}${x.me[0]?` · you ${x.me[1]}-${x.me[0]-x.me[1]}`:""}</span>${x.odds!=null?`<span class="num" style="margin-left:auto;font-weight:800" title="Draft win chance with this pick, for an average ladder team (change from a usual pick in your role)">${(x.odds*100).toFixed(1)}% <small style="color:var(--${x.odds_gain>=.003?"good":x.odds_gain<=-.003?"bad":"mute"})">${x.odds_gain>=0?"+":""}${(x.odds_gain*100).toFixed(1)}</small></span>`:""}</div><div class="why">${x.why.map(esc).join(" · ")}</div></div>`}
 function mixCard(M,locked){
   if(!M)return "";
   const RS={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support"};
@@ -193,6 +193,13 @@ function teamPlanCard(P,locked){
   return `<div class="card"><h2>Team plan <span style="font-weight:400;color:var(--mute);font-size:12px">from locked and hovered teammates</span></h2>
   <p class="hint" style="font-size:14px;color:var(--ink)">${head}</p><ul class="team">${li}</ul>${fit}
   <p class="hint">Points: how much ladder teams' win rate moves with one more champion of that plan (rare counts trusted less). Teamfight keeps paying (3 on a team: 51.7%, 4: 54.6%); dive turns bad at 4, poke at 3.</p></div>`;
+}
+function readCard(d){
+  if(!d.ours)return "";
+  const O=d.odds,t=(who,x)=>`<li><span class="r">${who}</span><span><b>${esc(x.type||"Too early to tell")}</b>${x.type&&!x.final?" so far":""} <span style="color:var(--mute);font-size:12px">${x.n?`${x.ap} AP · ${x.ad} AD · ${x.front} frontline`:""}</span></span></li>`;
+  return `<div class="card"><h2>The draft so far${O?` <span class="num">${Math.round(O.now*100)}%</span>`:""}</h2><ul class="team">${t("Your team",d.ours)}${t("Enemy",d.theirs)}</ul>
+  ${d.tips.map(x=>`<p style="margin:0 0 4px">${esc(x.text)}</p>`).join("")}
+  <p class="hint">${O?`Win chance for an average ladder team with this draft, checked on ${O.games.toLocaleString()} games: 90% of drafts land between ${Math.round(O.range90[0]*100)}% and ${Math.round(O.range90[1]*100)}%. Your own record isn't in it. `:""}How-to-play tips are rules of thumb.</p></div>`;
 }
 function rows(list,max){return `<ul class="rows">${list.map(x=>`<li><span><b>${esc(x.champion)}</b> ${x.pool?'<span class="pool">pool</span>':""}${x.slot_label?`<span class="slt">${esc(x.slot_label)}</span>`:""}</span><span class="bar"><i style="width:${Math.max(4,Math.min(100,(x.score/max)*100))}%"></i></span>${tierTag(x)}</li>`).join("")}</ul>`}
 const LR={TOP:"Top",JUNGLE:"Jungle",MIDDLE:"Mid",BOTTOM:"Bot",UTILITY:"Support",FILL:"Fill",UNSELECTED:"not set","":"not set"};
@@ -294,7 +301,7 @@ function render(S){
   <div>`:`<div class="cols"><div>${banBox}<div class="ph"><h2>Pick now</h2>${pickSeg}</div>${poolOnly&&!d.pool.length?'<p class="hint">No pool champions left for this role, so showing all.</p>':""}<div class="top3">${list.slice(0,3).map(big).join("")}</div>
   ${rows(list.slice(3),max)}</div>
   <div><div class="card"><h2>From your pool</h2>${poolExtras(d)}${d.pool.length?rows(d.pool.slice(0,6),max):'<p class="hint">No pool champions for this role yet.</p>'}</div>`}
-  ${teamPlanCard(d.plan,!!d.my_pick)}${mixCard(d.mix,!!d.my_pick)}<div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
+  ${readCard(d)}${teamPlanCard(d.plan,!!d.my_pick)}${mixCard(d.mix,!!d.my_pick)}<div class="card"><h2>Your team</h2>${team(d.allies,false)}<h2>Enemy team</h2>${team(d.enemy,true)}<p class="hint">Enemy roles are guessed from where each champion is usually played.</p>
   <h2 style="margin-top:8px">Bans</h2><p class="hint" style="font-size:14px;color:var(--ink)">${d.bans.map(esc).join(", ")||"none yet"}</p></div></div></div>`;
 }
 // ------------------------------------------------------------ Pool tab

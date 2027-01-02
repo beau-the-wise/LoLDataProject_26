@@ -43,6 +43,10 @@ Pool slots (pool_slots.py), shown but not scored (the scores above already count
 Shown but not scored: your record against the enemy's comp class (my_comps' classes, once all 5 enemies are in),
 since a few hundred games split eight ways can't separate one class from another yet.
 
+Win chance (win_odds.py), shown but not part of the ranking: each option's and the whole draft's odds for an average
+ladder team, from champion strength, lane matchups and team mix. Team types and tips come from draft_read.py. overlay.py
+draws all of it beside the client.
+
 Between drafts, in a role-queue lobby, it reads your primary and secondary role and shows how often each lands,
 from the role-queue model (mixture.py -> data/gold/model_odds.json), fitted for your solo/duo tier where possible.
 Enemy roles aren't shown in champ select, so each enemy champion is assigned the role it is most played in.
@@ -65,6 +69,7 @@ from pathlib import Path
 
 from .my_comps import EOG, GOLD, SILVER, classify, find_grade, load_ddragon, wilson
 from .comp_traits import IDENTITIES
+from . import draft_read, win_odds
 from .champ_map import TIER_STEP
 from .personal_edge import edge, record, with_expected
 from .pool_slots import (OUT_JSON as SLOTS_JSON, load_session, load_slots, long_term_pool, save_all_long_term,
@@ -534,6 +539,7 @@ class Scorer:
             pass
         self.nid = {v: int(k) for k, v in self.ids.items()}
         self.load_slot_data()
+        self.odds = win_odds.load()
         # team identities: measured win rate by how many of a plan's champions a team has (comp_traits.py)
         self.plan_wr = {}
         try:
@@ -688,6 +694,37 @@ class Scorer:
                         out[k] += p * v
             return out
         return expected
+
+    def win_chance(self, role: str, allies: dict[str, str], enemy: dict[str, str], mix_e):
+        """Returns odds(champion) for your role: the ladder's win chance for the whole draft with that pick, or with a
+        typical pick in your role for None. allies and enemy are role -> champion, known ones only (an unknown one
+        counts as its role's usual pick). None without a fit."""
+        if not self.odds:
+            return None
+        edge_of = lambda r, n: self.by_role.get(r, {}).get(n, {}).get("strength", 0.5) - 0.5
+        info, mu = self.L["info"], self.L["matchups"]
+
+        def lane(r, a, b):
+            m, back = mu.get(r, {}).get(a, {}).get(b), mu.get(r, {}).get(b, {}).get(a)
+            return (m[0] - 0.5 - edge_of(r, a) if m else 0.0) - (back[0] - 0.5 - edge_of(r, b) if back else 0.0)
+
+        champ = sum(edge_of(r, n) for r, n in allies.items()) - sum(edge_of(r, n) for r, n in enemy.items())
+        lanes = sum(lane(r, n, enemy[r]) for r, n in allies.items() if r in enemy)
+        kept = getattr(self, "_mix_dist", None)
+        enemy_mix = self.team_mix(list(enemy.values()), [r for r in ROLES if r not in enemy])
+        self._mix_dist = kept       # the Team mix panel is about your team
+        theirs = sum(enemy_mix("", False).values()) if enemy_mix else 0.0
+        ours = lambda dmg, front: sum(mix_e(dmg, front).values()) if mix_e else 0.0
+        usual = sum(p * ours(d, bool(f)) for d, f, p in (self.L.get("mix") or {}).get("role_prior", {}).get(role, []))
+
+        def odds(name: str | None) -> float:
+            if not name:
+                return win_odds.chance(self.odds["weights"], champ, lanes, (usual - theirs) / 100)
+            i = info.get(name, {})
+            mine = lane(role, name, enemy[role]) if role in enemy else 0.0
+            return win_odds.chance(self.odds["weights"], champ + edge_of(role, name), lanes + mine,
+                                   (ours(i.get("dmg", "Mixed"), bool(i.get("front"))) - theirs) / 100)
+        return odds
 
     def evaluate(self, s: dict, role_override: str | None) -> dict:
         me = s["localPlayerCellId"]
@@ -942,6 +979,26 @@ class Scorer:
             lead_step = self.plan_step(lead, len(plan_n[lead])) if lead else 0.0
             plan = {"lead": lead, "label": IDENTITIES[lead][0] if lead else None, "rows": rows_p,
                     "fit": fit if lead_step > -0.5 else [], "full": lead_step <= -0.5}
+        # win chance per option and for the whole draft, both teams' types, and what to do about them
+        role_of = lambda c: POS.get((mine[c].get("assignedPosition") or "").lower())
+        ally_by_role = {role_of(c): n for c in sorted(allies)
+                        if (n := picks.get(c) or self.name(mine[c].get("championPickIntent"))) and role_of(c)}
+        enemy_by_role = {r: n for n, r in e_roles.items()}
+        odds = self.win_chance(my_role, ally_by_role, enemy_by_role, mix_e)
+        draft_odds = None
+        if odds:
+            usual = odds(None)
+            for x in out:
+                x["odds"] = round(odds(x["champion"]), 4)
+                x["odds_gain"] = round(x["odds"] - usual, 4)
+            draft_odds = {"now": round(odds(my_pick), 4), "range90": self.odds["check"]["range90"],
+                          "games": self.odds["check"]["games"]}
+        hover = next((self.name(a["championId"]) for g in s["actions"] for a in g if a["actorCellId"] == me
+                      and a["type"] == "pick" and not a["completed"] and a["championId"]), None) \
+            or self.name(mine.get(me, {}).get("championPickIntent"))
+        ours = draft_read.team_type(known + ([my_pick] if my_pick else []), self.L["info"], self.nid, self.ddragon,
+                                    my_pick if my_role == "UTILITY" else ally_by_role.get("UTILITY"))
+        theirs = draft_read.team_type(enemy, self.L["info"], self.nid, self.ddragon, enemy_by_role.get("UTILITY"))
         slot = (["B1", "R1", "R2", "B2", "B3", "R3", "R4", "B4", "B5", "R5"][my_idx] if my_idx < 10 else "?")
         phase = s.get("timer", {}).get("phase", "")
         in_ban = any(a["type"] == "ban" and a.get("isInProgress") for g in s["actions"] for a in g)
@@ -956,7 +1013,9 @@ class Scorer:
                 "replacements": replacements, "pool_needs": pool_needs,
                 # once you've locked: your champion's own row (its notes still follow the enemy picks)
                 "mine": next((x for x in out if x["champion"] == my_pick), None) if my_pick else None,
-                "mix": mix_panel, "plan": plan,
+                "mix": mix_panel, "plan": plan, "odds": draft_odds, "ours": ours, "theirs": theirs,
+                "hover": next((x for x in out if x["champion"] == hover), None) if hover and not my_pick else None,
+                "tips": draft_read.tips(ours, theirs, enemy, mix_panel, bool(my_pick)),
                 "all_ranked": [(x["champion"], x["score"]) for x in out],
                 "time_left": round(s.get("timer", {}).get("adjustedTimeLeftInPhase", 0) / 1000)}
 
@@ -996,6 +1055,7 @@ class DraftLogger:
             "my_pick_rank": rank,
             "my_pick_pool_rank": pool_rank,
             "my_pick_score": scores.get(my_pick),
+            "draft_odds": (d.get("odds") or {}).get("now"),
         }
 
     def update(self, draft: dict | None, extra: dict | None = None) -> None:
@@ -1203,7 +1263,7 @@ def main() -> None:
     # Files the scoring is built from. auto_refresh (or a manual run) rewrites them; the page reloads them between
     # drafts, so it never needs a restart to pick up new data.
     watched = [live_path, SILVER / "players" / a.label / "my_games.parquet", SILVER / "players" / a.label / "mastery.json",
-               ODDS, SILVER / "player_games.parquet", SLOTS_JSON]
+               ODDS, SILVER / "player_games.parquet", SLOTS_JSON, win_odds.OUT]
     status_path = GOLD / "players" / a.label / "refresh_status.json"
     sig = lambda: tuple(f.stat().st_mtime if f.exists() else 0 for f in watched)
 
