@@ -244,13 +244,18 @@ original observations.
 
 ## Champ select overlay and draft win chance (2027-01-01)
 - `overlay.py`: an always-on-top panel beside the client (role odds and best queues in the lobby; win chance, team types, options
-  with odds and tips in champ select). Tested with the demo, a stand-in client window and a replay of my logged drafts. **Not
-  yet tested on a real client**: first real draft is the test.
+  with odds and tips in champ select). Tested with the demo, a stand-in client window and a replay of my logged drafts. Used
+  in one real draft (dodged); hiding when a real game starts is not confirmed yet.
 - `win_odds.py`: the "score to win chance" step of the dodge advisor (roadmap 4). Logistic fit on champion strength, lane and
   team mix, each game described by the 4 patches before it; 23,251 games, 26.20-26.24. Beats a coin flip by 1.7 +-0.9 per
   1,000 games. Said 52.9% / won 52.7%, said 54.9% / won 54.0%, said 58.4% / won 56.9%. Team plans added nothing, so they're out.
   Shown next to the ranking, not used in it. `draft_log.jsonl` now keeps `draft_odds`, so my own drafts can check it later.
 - `draft_read.py`: team types (my_comps' classes from 3 champions on) and tips. Playstyle tips are judgement calls, not measured.
+
+## Recent games page (2027-01-01)
+- Totals for the last 40 games (each next to the same number for all earlier games) and six highlight cards now sit above the
+  table. Code: `recent_games.py` (moved out of `my_comps.py`), tests in `test_recent_games.py`. Dates there are UTC, so a
+  late-evening game can show the next day.
 
 ## Pool review redesign (2026-12-30)
 - Champion art, a top-pick banner, a champion constellation (portraits grouped by Ranked ready / Keep playing / Close /

@@ -340,6 +340,9 @@ python -m lol_roles.my_history  --label me --riot-id "Beau the Wise#NA1"
 python -m lol_roles.my_comps    --label me
 python -m lol_roles.player_dash --label me --title "Beau's League Lab" --spotlight Senna
 ```
+**Recent games** (its own tab in League Lab): totals and highlights of your last 40 games, then every one of them. `my_comps`
+rebuilds it; `python -m lol_roles.recent_games` redraws it alone.
+
 Configured by: `lol_roles/archetype_overrides.csv` (champion class fixes for the comp rules).
 
 ---
